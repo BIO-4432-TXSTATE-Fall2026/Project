@@ -3,7 +3,8 @@
 `--pipeline filter` streams each HMP sample through the gate built from the panel,
 `--pipeline alleles` measures the repeat length of every kept read between its locus's two
 anchors, and `--pipeline spike` scores that caller against simulated genomes of known
-lengths and mixes them into the real samples as labelled contaminants. The process and
+lengths and mixes kit-like batches of them into the real samples as labelled contaminants,
+each host with its own draw. The process and
 parameter reference is in [workflows/pipeline/README.md](../workflows/pipeline/README.md);
 the panel they read is built in [catalog.md](catalog.md); how to launch a head job is in
 [README.md](README.md).
@@ -23,7 +24,8 @@ sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-spike -o nf-spike-%j.log \
           -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 ```
 
-`spike` reads `results/alleles/alleles.tsv` for its hosts, so it runs after `alleles`.
+`spike` reads `results/alleles/alleles.tsv` for its hosts and `results/catalog/genome-taxa.tsv`
+for the kit genera, so it runs after `alleles` and the catalog.
 
 Outputs:
 
@@ -31,7 +33,7 @@ Outputs:
 |---|---|
 | `results/filter/` | `reads/<sample>.loci.fastq.gz`, `counts/`, `filter-summary.tsv` |
 | `results/alleles/` | `alleles.tsv` (`sample, locus_id, allele_bp, reads`), `allele-stats.tsv` |
-| `results/spike/` | `spike-check.tsv`, `alleles-spiked.tsv`, `spike-labels.tsv`, and the simulated reads' own `spike-alleles.tsv` and `spike-allele-stats.tsv` |
+| `results/spike/` | `spike-check.tsv`, `alleles-spiked.tsv`, `spike-labels.tsv` (`sample, host, batch, depth, locus_id, genome, spike_reads, host_reads, panel_member`), `spike-batches.tsv` (`batch, genome, genus, weight`), and the simulated reads' own `spike-alleles.tsv` and `spike-allele-stats.tsv` |
 
 ## Parameters
 
@@ -41,9 +43,11 @@ Outputs:
 | `filter_k`, `filter_hdist`, `filter_flank` | 25, 1, 50 |
 | `alleles_anchor`, `alleles_mismatches` | unset (the `loci_anchor` of 20), 1 |
 | `spike_spec` | `reference/kit` (30 genomes) |
-| `spike_reads` | 1,000, 10,000 and 100,000 read pairs per genome |
-| `spike_seed` | 1 |
-| `spike_hosts` | unset: every sample in `alleles.tsv` |
+| `spike_reads` | 1,000, 10,000 and 100,000 read pairs: the check's depths and the contamination depths |
+| `spike_pool` | 2,000,000 read pairs per genome, the pool each host's draw is taken from |
+| `spike_seed` | 1 (simulation, batches and draws) |
+| `spike_duplicates`, `spike_alpha` | 2 duplicate-kit batches, Dirichlet concentration 1.0 |
+| `spike_hosts`, `spike_host_pattern` | unset and `^SRS`: every HMP sample in `alleles.tsv` |
 
 The gate builds a hdist-1 index of the panel of about 224 million k-mers. `TR_FILTER` and
 `TR_GATE` give bbduk a heap of three quarters of the task memory, and every Java step exits
@@ -97,7 +101,8 @@ are rare (0 to 5 per sample).
 
 ### Spike-in check
 
-`spike-check.tsv` has one row per kit genome and depth (30 genomes). The fractions are over
+`spike-check.tsv` has one row per kit genome and size: each depth, and the pool
+(`spike_pool` pairs), which is the file the mixes are drawn from (30 genomes). The fractions are over
 called loci, and a genome has 547 to 1,540 expected loci, so depth shows in how many are
 called.
 

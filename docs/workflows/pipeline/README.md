@@ -5,8 +5,8 @@ repeat loci the gate looks for. Its second, `filter`, streams the HMP1 shotgun r
 S3 through a k-mer gate built from that panel and keeps only the reads that touch a locus,
 plus per-sample read counts. The third, `alleles`, measures each kept read's repeat between
 the locus's two anchors and tabulates the lengths per sample. The fourth, `spike`, scores
-that caller against simulated genomes of known lengths and mixes them into the real samples
-as labelled contaminants. The stutter model and everything after read the allele tables.
+that caller against simulated genomes of known lengths and mixes kit-like batches of them
+into the real samples as labelled contaminants, each host with its own draw. The stutter model and everything after read the allele tables.
 
 ```sh
 pixi run pipeline --stage pipeline -profile slurm,apptainer --slurm_queue shared
@@ -55,10 +55,10 @@ Two properties of the tarballs shape the pipe:
 | `FILTER_SUMMARY` | `filter`  | Every sample's counts in one table                           | `results/filter/filter-summary.tsv`         |
 | `TR_ALLELES`     | `filter`  | One sample: anchors in the gated reads, repeat lengths       | (per-sample tables feed `ALLELE_TABLE`)     |
 | `ALLELE_TABLE`   | `filter`  | Every sample's alleles and read statistics in two tables     | `results/alleles/{alleles.tsv,allele-stats.tsv}` |
-| `SIMULATE_READS` | `filter`  | Paired reads from each kit genome at each depth              | (feeds `TR_GATE`)                           |
+| `SIMULATE_READS` | `filter`  | Paired reads from each kit genome at each depth and as a large pool | (feeds `TR_GATE`)                           |
 | `TR_GATE`        | `filter`  | A local FASTQ through the gate (`filter --fastq`)            | (feeds `TR_ALLELES`)                        |
 | `SPIKE_CHECK`    | `filter`  | Called alleles against the simulated genomes' true lengths   | `results/spike/spike-check.tsv`             |
-| `SPIKE_MIX`      | `filter`  | Spike-in alleles added to each host, with labels             | `results/spike/{alleles-spiked.tsv,spike-labels.tsv}` |
+| `SPIKE_MIX`      | `filter`  | Kit-like batches of genomes drawn into each host, with labels | `results/spike/{alleles-spiked.tsv,spike-labels.tsv,spike-batches.tsv}` |
 
 ```
 catalog : TR_CATALOG (one task per panel spec) ─┐
@@ -68,13 +68,14 @@ catalog : TR_CATALOG (one task per panel spec) ─┐
 filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-panel.fa) → FILTER_SUMMARY
 alleles : TR_ALLELES (one task per sample) → ALLELE_TABLE
 spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → ALLELE_TABLE (alias SPIKE_TABLE)
-          → SPIKE_CHECK, SPIKE_MIX (the hosts' alleles.tsv comes from the alleles part)
+          → SPIKE_CHECK, SPIKE_MIX (the hosts' alleles.tsv comes from the alleles part,
+            genome-taxa.tsv from the catalog part)
 ```
 
 `--pipeline` takes one part or a comma-separated list. A part that runs without the one
 before it reads that part's published output under `results/`: `filter` the panel,
 `alleles` the panel and `results/filter/reads/`, `spike` the panel and
-`results/alleles/alleles.tsv`.
+`results/alleles/alleles.tsv` and `results/catalog/genome-taxa.tsv`.
 
 The filter itself is three processes, which is as far as it divides. The one boundary that
 must not exist is between decompressing and gating, because a process emitting
@@ -254,13 +255,15 @@ length, in the shell style of `FILTER_SUMMARY`. Run again by alias for the spike
 ### `SIMULATE_READS`
 
 One task over `--spike_spec` (the kit): sync, then for each genome and each depth in
-`--spike_reads`, `randomreads.sh` draws that many paired 100 bp reads with sequencing
-errors into `<genome>@<reads>.fastq.gz`, and the genomes are deleted. The genome name is
+`--spike_reads` and once at `--spike_pool`, `randomreads.sh` draws that many paired 100 bp
+reads with sequencing errors into `<genome>@<reads>.fastq.gz`, and the genomes are deleted.
+The depths are what `SPIKE_CHECK` scores; the pool is the one large draw per genome that
+`SPIKE_MIX` subsamples. The genome name is
 `genomes --name-from auto`'s, the `genome` column of `tr-panel.tsv`. It is one task, not
 one per genome: sync fetches a spec whole and the kit is 195 MB, so a task per genome
 would fetch all of it thirty times. The files then cross as a flat channel, one gate and
 one caller task each. A depth is a contamination level: the default is a thousand reads to
-a hundred thousand, tumor-like contaminant depth.
+a hundred thousand, tumor-like contaminant depth, from a pool of two million.
 
 ### `TR_GATE`
 
@@ -281,14 +284,32 @@ them, so a call that is not the true length is a bug in one of them.
 
 ### `SPIKE_MIX`
 
-For each host (`--spike_hosts`, default every sample in `results/alleles/alleles.tsv` that matches `--spike_host_pattern`, `^SRS`, so Salter's runs are not spiked),
-simulated genome and depth, the host's allele counts and the genome's are summed into the
-sample `<host>+<genome>@<reads>`. `alleles-spiked.tsv` has the shape of `alleles.tsv`.
-`spike-labels.tsv` (`sample, host, batch, reads, locus_id, contaminant`) has one row per
-locus with reads in the mix: `batch` is the genome, `reads` the simulated pairs added, and
-`contaminant` is `true` when the locus is a member of that genome in the panel. These are
-the labels the contamination model trains on. Mixing after the gate is the same as mixing
-the reads before it, because the gate and the caller judge each read on its own.
+`--pipeline spike` calls the simulated files with `TR_ALLELES --fragments`, so each file
+also gets a `<genome>@<reads>.fragments.tsv.gz` (`fragment, locus_id, allele_bp`, one row
+per spanning fragment and locus). `SPIKE_MIX` reads the pools' (the `--spike_pool` files),
+`genome-taxa.tsv` and the hosts' `alleles.tsv`.
+
+- **Batches.** A batch is a kit: one species of each of the five kit genera, dealt without
+  replacement, so six batches use all 30 genomes once. `--spike_duplicates` (2) more
+  batches reuse another batch's genome set, the same clone in a second kit. A batch's genus
+  weights are a seeded Dirichlet draw (`--spike_alpha`), fixed for its hosts. Hosts (sorted;
+  `--spike_hosts`, default every sample in `results/alleles/alleles.tsv` that matches
+  `--spike_host_pattern`, `^SRS`, so Salter's runs are not spiked) are dealt to the batches
+  round-robin. `spike-batches.tsv` is the design: `batch, genome, genus, weight`.
+- **Draws.** For each host and depth `D`, a genome of weight `w` contributes `D * w` read
+  pairs drawn without replacement from its pool, seeded from (`--spike_seed`, host, genome,
+  depth). The sample `<host>+<batch>@<D>` is the host's alleles plus those draws, in the
+  shape of `alleles.tsv`. Hosts of one batch share the clone and differ by sampling and
+  sequencing-error noise. The pool is finite, so two hosts' draws overlap by about
+  `k^2 / pool` pairs (5,000 of 100,000 at the default pool).
+- **Labels.** `spike-labels.tsv` is `sample, host, batch, depth, locus_id, genome,
+  spike_reads, host_reads, panel_member`: for each locus in the mix, one row per genome
+  that contributed to it (`spike_reads` fragments), or one row with an empty `genome` and
+  `spike_reads` 0 when only the host has it. `panel_member` is whether the locus is a
+  member of that genome in the panel. The contaminant label is `spike_reads > 0`.
+
+Mixing after the gate is the same as mixing the reads before it, because the gate and the
+caller judge each read on its own.
 
 ## Parts and parameters
 
@@ -326,7 +347,10 @@ reads to the caller directly.
 | `alleles_mismatches`   | 1                    | Hamming distance allowed per anchor             |
 | `spike_spec`           | `reference/kit`      | The genomes the reads are simulated from        |
 | `spike_reads`          | `1000 10000 100000`  | Read pairs simulated per genome, space-separated |
-| `spike_seed`           | 1                    | `randomreads` seed                              |
+| `spike_pool`           | 2000000              | Read pairs in each genome's pool; must be at least the largest depth |
+| `spike_seed`           | 1                    | `randomreads` seed, and the seed of the batches and draws |
+| `spike_duplicates`     | 2                    | Duplicate-kit batches, each reusing another batch's genomes |
+| `spike_alpha`          | 1.0                  | Dirichlet concentration of a batch's genus weights |
 | `spike_hosts`          | null                 | Comma-separated samples to mix into; null is the samples matching `spike_host_pattern` |
 | `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 
