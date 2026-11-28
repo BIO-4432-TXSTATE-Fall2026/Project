@@ -24,7 +24,7 @@ THIN_FRACTIONS = (1.0, 0.5, 0.25, 0.1, 0.05, 0.01)
 #: ``SALTER_MIN_FRAGMENTS`` spanning fragments in at least ``SALTER_MIN_RUNS`` runs of one kit.
 SALTER_MIN_LOCI = 20
 SALTER_MIN_FRAGMENTS = 3
-SALTER_MIN_RUNS = 3
+SALTER_MIN_RUNS = 5
 
 #: The sensitivity grid: every pair of these is rerun.
 SENSITIVITY_MIN_READS = (2, 3, 5)

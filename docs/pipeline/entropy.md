@@ -25,9 +25,13 @@ samples whose contaminant loci should show no between-sample divergence.
 | `entropy_thin_fractions` | 1 0.5 0.25 0.1 0.05 0.01 | depth titration |
 | `entropy_salter_min_loci` | 20 | loci a kit genus needs to be measurable |
 | `entropy_salter_min_fragments` | 3 | fragments per such locus in a run |
-| `entropy_salter_min_runs` | 3 | runs of one kit holding them |
+| `entropy_salter_min_runs` | 5 | runs of one kit holding them |
 | `entropy_sensitivity_min_reads` | 2 3 5 | grid axis |
 | `entropy_sensitivity_min_samples` | 3 5 10 | grid axis |
+
+The values were approved at gate G2 with one change, made before any tongue, stool or
+Salter data was seen: `entropy_salter_min_runs` was raised from 3 to 5 so that the Salter
+criterion matches `entropy_min_samples`.
 
 Changing any value after the first tongue, stool or Salter result is a deviation and has
 to be reported as one; the sensitivity grid is the pre-declared way to show how much the
@@ -55,7 +59,7 @@ Commit: `ae6ad5ef947bdddb5c4b7077622de648be0f0ac9`
   28, 4, 0, 0 at 0.5, 0.25, 0.1, 0.05, 0.01. The smallest fractions are expected to carry
   information only on deeper cohorts; they are kept so that the titration shows where
   the metrics vanish.
-- **Salter criterion.** No Salter data was used. Applied to the clone spike with its 7
+- **Salter criterion.** No Salter data was used. Applied at 3 runs to the clone spike with its 7
   hosts as runs, 29 of 30 genomes meet the criterion at 100,000 read pairs and none at
   10,000 or fewer.
 - **Sensitivity grid.** All nine cells run on the pilot in 0.5 to 12 s; cells with
