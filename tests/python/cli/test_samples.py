@@ -1,0 +1,72 @@
+import json
+
+from hmp_project.cli import main
+from hmp_project.cli.samples import COLUMNS
+
+
+def write(path, header, rows):
+    path.write_text("\n".join(["\t".join(header), *("\t".join(map(str, r)) for r in rows)]) + "\n")
+
+
+def test_samples_command(tmp_path):
+    for site, keys in {"tongue-dorsum": ["SRS1", "SRS2"], "stool": ["SRS3"]}.items():
+        lock = {
+            "spec": f"hmp/{site}.json",
+            "files": [{"key": f"HHS/HMASM/WGS/x/{k}.tar.bz2"} for k in keys],
+        }
+        (tmp_path / f"{site}.lock.json").write_text(json.dumps(lock))
+    (tmp_path / "salter.lock.json").write_text(
+        json.dumps(
+            {
+                "spec": "contaminants/salter-reads.json",
+                "files": [{"key": "sra/ERR1/ERR1"}, {"key": "sra/ERR2/ERR2"}],
+            }
+        )
+    )
+    cols = ["run", "sample", "study", "center", "platform", "assay_type", "kit", "dilution"]
+    write(
+        tmp_path / "hmp-runs.tsv",
+        cols,
+        [
+            ["R1", "SRS1", "SRP002163", "BI", "ILLUMINA", "WGS", "", ""],
+            ["R2", "SRS1", "SRP002163", "BI", "ILLUMINA", "WGS", "", ""],
+            ["R3", "SRS1", "SRP002163", "WUGSC", "ILLUMINA", "WGS", "", ""],
+            ["R4", "SRS2", "SRP002163", "WUGSC", "LS454", "WGS", "", ""],
+            ["R5", "SRS3", "SRP002163", "WUGSC", "ILLUMINA", "WGS", "", ""],
+            ["R6", "SRS3", "SRP002163", "BI", "ILLUMINA", "WGS", "", ""],
+        ],
+    )
+    write(
+        tmp_path / "salter-runs.tsv",
+        cols,
+        [
+            ["ERR1", "ERS1", "ERP", "UBP", "ILLUMINA", "WGS", "QIAGEN", "3"],
+            ["ERR2", "ERS2", "ERP", "UBP", "ILLUMINA", "WGS", "", ""],
+        ],
+    )
+    out = tmp_path / "samples.tsv"
+    main(
+        [
+            "samples",
+            "--hmp-lock",
+            str(tmp_path / "tongue-dorsum.lock.json"),
+            str(tmp_path / "stool.lock.json"),
+            "--hmp-runs",
+            str(tmp_path / "hmp-runs.tsv"),
+            "--salter-lock",
+            str(tmp_path / "salter.lock.json"),
+            "--salter-runs",
+            str(tmp_path / "salter-runs.tsv"),
+            "--out",
+            str(out),
+        ]
+    )
+    rows = [line.split("\t") for line in out.read_text().splitlines()]
+    assert rows[0] == list(COLUMNS)
+    assert rows[1:] == [
+        ["SRS1", "hmp", "tongue-dorsum", "BI", "", ""],
+        ["SRS2", "hmp", "tongue-dorsum", "", "", ""],
+        ["SRS3", "hmp", "stool", "BI", "", ""],
+        ["ERR1", "salter", "", "UBP", "QIAGEN", "3"],
+        ["ERR2", "salter", "", "UBP", "", ""],
+    ]
