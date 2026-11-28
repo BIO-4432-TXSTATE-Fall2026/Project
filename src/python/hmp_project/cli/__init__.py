@@ -17,7 +17,9 @@ from hmp_project.cli import (
     loci,
     new,
     panel,
+    samples,
     screen,
+    screen_report,
     spike_check,
     spike_mix,
     sync,
@@ -31,11 +33,13 @@ SUBCOMMANDS = (
     genomes,
     loci,
     screen,
+    screen_report,
     panel,
     filter,
     alleles,
     spike_check,
     spike_mix,
+    samples,
 )
 
 
