@@ -94,41 +94,51 @@ What the stage builds is in `docs/workflows/preprocess/`.
 
 ## The read filter
 
-`--stage pipeline` has two parts. `--pipeline catalog` builds the panel of TR loci: one
-catalog per spec in `--panel_specs`, merged into loci, screened against CHM13 and the mock
-community. `--pipeline filter` then streams each HMP sample from S3 through a gate built
-from the panel, one array task per sample. The default, `all`, runs both. What they run and
-why is in `docs/workflows/pipeline/`.
+`--stage pipeline` has four parts, and `--pipeline` takes one or a comma-separated list:
+`catalog` builds the panel of TR loci (a catalog per spec in `--panel_specs`, merged into
+loci, screened against CHM13 and the mock community); `filter` streams each HMP sample from
+S3 through a gate built from the panel, one array task per sample; `alleles` measures each
+kept read's repeat between its locus's anchors; `spike` scores the caller on simulated
+kit genomes and mixes them into the samples. The default, `all`, runs them in that order.
+What they run and why is in `docs/workflows/pipeline/`, and the commands and run records
+for each are in `docs/pipeline/`.
 
-**Before the first run, refresh the images.** The run needs `catalog` and `filter` images
-new enough to have the `loci`, `screen` and `panel` subcommands. Run the Containers workflow
-in GitHub Actions on the pushed commit, then delete any `catalog` and `filter` image
-Apptainer already converted: images are pulled by the `latest` tag, and a cached copy is
-reused rather than pulled again.
+Images are pulled by the `latest` tag and a cached copy is reused. After code baked into an
+image changes (`src/python`), run the Containers workflow in GitHub Actions on the pushed
+commit, then delete the cached `catalog` and `filter` images:
 
 ```sh
 rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-{catalog,filter}-latest*
 ```
 
-Then, from the clone:
+Then, from the clone, as detached head jobs:
 
 ```sh
-# 1. the plaque pilot, everything: catalogs, panel, 7 samples, summary
-sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-filter -o nf-filter-%j.log \
-  --wrap "pixi run pipeline --stage pipeline -profile slurm,apptainer \
-          --slurm_queue shared -ansi-log false -resume"
+# 1. the panel
+sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-catalog -o nf-catalog-%j.log \
+  --wrap "pixi run pipeline --stage pipeline --pipeline catalog \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 
-# 2. read the pass fraction, then decide on stool and tongue
+# 2. the plaque pilot: gate and allele calls
+sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-alleles -o nf-alleles-%j.log \
+  --wrap "pixi run pipeline --stage pipeline --pipeline filter,alleles \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
+
+# 3. the spike-in check and mixes, then read the pass fraction
+sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-spike -o nf-spike-%j.log \
+  --wrap "pixi run pipeline --stage pipeline --pipeline spike \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 column -t results/filter/filter-summary.tsv
 ```
 
-Then the rest, a site or two at a time, by what the pass fraction projects for disk. The
-panel is cached, so `-resume` goes straight to the new samples; `--pipeline filter` alone
-does the same from the `results/catalog/tr-panel.fa` an earlier run published:
+A part that runs without the one before it reads that part's published output under
+`results/`. The rest of the samples, a site or two at a time by what the pass fraction
+projects for disk (see `docs/pipeline/alleles.md`):
 
 ```sh
-sbatch -p shared -c 1 --mem=4G -t 2-00:00:00 -J nf-filter -o nf-filter-%j.log \
-  --wrap "pixi run pipeline --stage pipeline --filter_body_sites stool,tongue-dorsum \
+sbatch -p shared -c 1 --mem=4G -t 2-00:00:00 -J nf-alleles -o nf-alleles-%j.log \
+  --wrap "pixi run pipeline --stage pipeline --pipeline filter,alleles \
+          --filter_body_sites stool,tongue-dorsum \
           -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 ```
 

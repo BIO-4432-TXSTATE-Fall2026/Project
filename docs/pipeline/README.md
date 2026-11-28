@@ -7,6 +7,7 @@ they produced.
 | Page | Part | Output |
 |---|---|---|
 | [catalog.md](catalog.md) | `--pipeline catalog` | `results/catalog/`: the human-screened locus panel |
+| [alleles.md](alleles.md) | `--pipeline filter`, `alleles`, `spike` | `results/{filter,alleles,spike}/`: gated reads, allele tables, the spike-in check |
 
 Setup that is done once per clone (Pixi, Apptainer, `.env`, registry access) is in
 [HPC/RUNNING.md](../HPC/RUNNING.md). The process and parameter reference is

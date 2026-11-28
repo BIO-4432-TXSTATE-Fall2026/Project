@@ -8,9 +8,11 @@ Steps for the project in `docs/documents/proposal.pdf`, in rough order. Data cho
 ## The measurements
 
 What the project has to measure, and against what, to say anything about H1 or H2. The
-sections below are the machinery; this is the experiment. Nothing here has been done —
-there is no allele caller, no entropy code and no classifier in the repository.
-`--stage pipeline` runs the catalog and the streaming read filter, and stops there.
+sections below are the machinery; this is the experiment. The entropy and classification
+measurements have not been done: there is no entropy code and no classifier in the
+repository. `--stage pipeline` runs the catalog, the streaming read filter, the allele caller and the spike-in check, and stops
+there: allele tables for the plaque samples exist, and the stutter model and everything
+after read them.
 
 1. **Does a catalog locus exist where we say it does?** Call loci in the 22 mock-community
    strains, then screen them back against those same genomes. The only ground truth
@@ -400,10 +402,10 @@ fixing before adding a fifth, and each of these makes the microbial path cheaper
 - [x] Stream HMP1 reads from S3 through a locus filter, one SLURM array task per sample,
       keeping only locus-hitting reads and per-sample read counts
       (`--stage pipeline`, `docs/workflows/pipeline/`)
-- [ ] Run it on `subgingival_plaque` first: check lbzip2 against bzip2 on the cluster, then
+- [x] Run it on `subgingival_plaque` first: check lbzip2 against bzip2 on the cluster, then
       read the pass fraction from `filter-summary.tsv` to size the stool and tongue runs
-- [ ] Anchor reads to cataloged loci
-- [ ] Measure allele lengths per sample
+- [x] Anchor reads to cataloged loci
+- [x] Measure allele lengths per sample
 - [ ] Apply a stutter model adapted from STRling and HipSTR
 
 ## 4. Confounder control
@@ -415,7 +417,7 @@ fixing before adding a fifth, and each of these makes the microbial path cheaper
 
 ## 5. Classification and validation
 
-- [ ] Build the spike-in benchmark: clonal contaminant reads on HMP samples, one strain
+- [x] Build the spike-in benchmark: clonal contaminant reads on HMP samples, one strain
       per synthetic batch, titrated to tumor-like depths
 - [ ] Build TR diversity and batch features. The fork's
       `modeling/unsupervised/isolation_forest` already has the feature registry, motif
