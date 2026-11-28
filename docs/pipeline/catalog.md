@@ -61,7 +61,7 @@ Outputs, in `results/catalog/`:
 | Parameter | Value |
 |---|---|
 | `panel_specs` | `reference/hmp-target,reference/kit` |
-| `catalog_max_extension` | `0` (no extension; set in `nextflow.config`) |
+| `catalog_max_extension` | unset: the pinned inTRuder's default, which is 0 (no extension) |
 | `loci_anchor` | 20 |
 | `loci_max_rep_length` | 60 |
 | `filter_flank` | 50 |
