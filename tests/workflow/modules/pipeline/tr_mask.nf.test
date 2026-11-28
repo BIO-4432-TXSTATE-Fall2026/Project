@@ -1,0 +1,28 @@
+nextflow_process {
+
+    name "TR_MASK"
+    script "workflows/modules/pipeline/tr_mask.nf"
+    process "TR_MASK"
+
+    // Stubbed: this checks the wiring -- that the reference and the loci table are staged
+    // and the masked reference comes back named. Which bases become N is
+    // tests/python/cli/test_screen.py's business.
+    test("emits the masked reference") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.fa")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.fasta[0].endsWith('tr-loci.masked.fa')
+            assert path(process.out.fasta[0]).text.startsWith('>')
+        }
+    }
+}
