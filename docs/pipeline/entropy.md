@@ -37,7 +37,7 @@ Changing any value after the first tongue, stool or Salter result is a deviation
 to be reported as one; the sensitivity grid is the pre-declared way to show how much the
 choice matters.
 
-Commit: `ae6ad5ef947bdddb5c4b7077622de648be0f0ac9`
+Commit: `e674e21df4e4041c227628a8312d89d06454ef8c`
 
 ### What the pilot data showed
 
