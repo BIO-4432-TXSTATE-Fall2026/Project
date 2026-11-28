@@ -1,0 +1,33 @@
+nextflow_process {
+
+    name "GENOME_TAXA"
+    script "workflows/modules/pipeline/genome_taxa.nf"
+    process "GENOME_TAXA"
+
+    // Stubbed: the real script syncs genomes from S3. This checks the wiring -- that every
+    // spec, the listing and their locks are staged, kit being a spec nobody has locked
+    // here, and that the table comes back named. How genomes are named is
+    // tests/python/cli/test_taxa.py's business.
+    test("emits the genome taxa table") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("${projectDir}/manifests/reference/hmp-target.json"),
+                    file("${projectDir}/manifests/reference/kit.json")]
+                input[1] = [file("${projectDir}/manifests/reference/hmp-target.lock.json")]
+                input[2] = file("${projectDir}/manifests/reference/hmp-list.json")
+                input[3] = file("${projectDir}/manifests/reference/hmp-list.lock.json")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.table[0].endsWith('genome-taxa.tsv')
+            assert path(process.out.table[0]).text.startsWith('genome\tspec\torganism\tspecies\tgenus\trole')
+        }
+    }
+}

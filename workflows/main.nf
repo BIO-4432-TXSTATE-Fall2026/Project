@@ -4,6 +4,7 @@ include { TR_SWEEP } from './modules/preprocess/tr_sweep'
 include { TR_LOCI } from './modules/pipeline/tr_loci'
 include { TR_SCREEN as SCREEN_HUMAN } from './modules/pipeline/tr_screen'
 include { TR_SCREEN as SCREEN_MOCK } from './modules/pipeline/tr_screen'
+include { GENOME_TAXA } from './modules/pipeline/genome_taxa'
 include { TR_PANEL } from './modules/pipeline/tr_panel'
 include { TR_FILTER } from './modules/pipeline/tr_filter'
 include { FILTER_SUMMARY } from './modules/pipeline/filter_summary'
@@ -142,13 +143,16 @@ workflow CATALOG {
                 params.screen_fragment, params.screen_overlap,
                 params.filter_k, params.filter_hdist)
 
+    hmp_list_spec = manifestSpec(params.taxa_hmp_list_spec)
+    GENOME_TAXA(panel_specs, panel_locks, hmp_list_spec, specLock(hmp_list_spec))
+
     TR_PANEL(TR_LOCI.out.table, TR_LOCI.out.fasta,
-             SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen)
+             SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_TAXA.out.table)
 
     emit:
     catalogs = TR_CATALOG.out.catalog
     beds = TR_CATALOG.out.bed
-    loci = TR_LOCI.out.table.mix(TR_LOCI.out.fasta, TR_LOCI.out.stats)
+    loci = TR_LOCI.out.table.mix(TR_LOCI.out.fasta, TR_LOCI.out.stats, GENOME_TAXA.out.table)
     screens = SCREEN_HUMAN.out.screen.mix(SCREEN_MOCK.out.screen)
     panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.fasta), 'TR panel')
     panel_table = TR_PANEL.out.table

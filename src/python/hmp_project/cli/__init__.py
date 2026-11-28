@@ -23,6 +23,7 @@ from hmp_project.cli import (
     spike_check,
     spike_mix,
     sync,
+    taxa,
 )
 
 SUBCOMMANDS = (
@@ -34,6 +35,7 @@ SUBCOMMANDS = (
     loci,
     screen,
     screen_report,
+    taxa,
     panel,
     filter,
     alleles,

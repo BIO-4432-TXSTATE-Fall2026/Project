@@ -32,8 +32,17 @@ def inputs(tmp_path):
     return tmp_path, table, fasta
 
 
-def run_panel(inputs, human: str, mock: str) -> tuple:
+TAXA = (
+    "genome\tspec\torganism\tspecies\tgenus\trole\n"
+    "a\thmp-target\tStreptococcus mitis\tStreptococcus mitis\tStreptococcus\ttarget\n"
+    "b\thmp-target\tPrevotella melaninogenica\tPrevotella melaninogenica\tPrevotella\ttarget\n"
+    "c\tkit\tBradyrhizobium japonicum\tBradyrhizobium japonicum\tBradyrhizobium\tkit\n"
+)
+
+
+def run_panel(inputs, human: str, mock: str, taxa: str = TAXA) -> tuple:
     tmp, table, fasta = inputs
+    (tmp / "taxa.tsv").write_text(taxa)
     (tmp / "human.tsv").write_text(human)
     (tmp / "mock.tsv").write_text(mock)
     main(
@@ -43,6 +52,7 @@ def run_panel(inputs, human: str, mock: str) -> tuple:
             str(fasta),
             f"--human={tmp / 'human.tsv'}",
             f"--mock={tmp / 'mock.tsv'}",
+            f"--taxa={tmp / 'taxa.tsv'}",
             f"--table={tmp / 'tr-panel.tsv'}",
             f"--out={tmp / 'tr-panel.fa'}",
         ]
@@ -71,7 +81,7 @@ def test_the_mock_screen_annotates_and_never_excludes(inputs):
 
     header = table[0].split("\t")
     assert header[:14] == LOCI_HEADER.rstrip("\n").split("\t")
-    assert header[14:] == ["human_fragments", "mock_fragments"]
+    assert header[14:16] == ["human_fragments", "mock_fragments"]
     rows = [dict(zip(header, line.split("\t"), strict=True)) for line in table[1:]]
     assert [r["locus_id"] for r in rows] == ["L000001", "L000001", "L000002", "L000003"]
     assert [r["mock_fragments"] for r in rows] == ["0", "0", "5", "0"]
@@ -81,3 +91,52 @@ def test_the_mock_screen_annotates_and_never_excludes(inputs):
 def test_a_screen_from_another_table_is_refused(inputs):
     with pytest.raises(SystemExit, match="human screen names loci not in"):
         run_panel(inputs, human="locus_id\tfragments\nL009999\t1\n", mock="locus_id\tfragments\n")
+
+
+def test_each_group_is_labelled_with_its_genera_role_and_whether_it_is_shared(inputs):
+    table, _ = run_panel(inputs, human="locus_id\tfragments\n", mock="locus_id\tfragments\n")
+
+    header = table[0].split("\t")
+    assert header[16:] == ["genera", "role", "shared"]
+    rows = [dict(zip(header, line.split("\t"), strict=True)) for line in table[1:]]
+    labels = {r["locus_id"]: (r["genera"], r["role"], r["shared"]) for r in rows}
+    # L000001 spans a and b: two genera, one role. Every member row carries the label.
+    assert labels == {
+        "L000001": ("Prevotella;Streptococcus", "target", "true"),
+        "L000002": ("Streptococcus", "target", "false"),
+        "L000003": ("Bradyrhizobium", "kit", "false"),
+    }
+    assert [r["genera"] for r in rows if r["locus_id"] == "L000001"] == [
+        "Prevotella;Streptococcus"
+    ] * 2
+
+
+def test_a_group_mixing_roles_joins_them(inputs):
+    taxa = TAXA.replace(
+        "c\tkit\tBradyrhizobium japonicum\tBradyrhizobium japonicum\tBradyrhizobium\tkit",
+        "c\tkit\tStreptococcus mitis\tStreptococcus mitis\tStreptococcus\tkit",
+    ).replace(
+        "b\thmp-target\tPrevotella melaninogenica\tPrevotella melaninogenica\tPrevotella\ttarget",
+        "b\tkit\tStreptococcus mitis\tStreptococcus mitis\tStreptococcus\tkit",
+    )
+    table, _ = run_panel(
+        inputs, human="locus_id\tfragments\n", mock="locus_id\tfragments\n", taxa=taxa
+    )
+    header = table[0].split("\t")
+    rows = [dict(zip(header, line.split("\t"), strict=True)) for line in table[1:]]
+    first = next(r for r in rows if r["locus_id"] == "L000001")
+    assert (first["genera"], first["role"], first["shared"]) == (
+        "Streptococcus",
+        "kit;target",
+        "false",
+    )
+
+
+def test_a_genome_without_a_taxon_is_refused(inputs):
+    with pytest.raises(SystemExit, match="genome c of L000003 is not in the taxa table"):
+        run_panel(
+            inputs,
+            human="locus_id\tfragments\n",
+            mock="locus_id\tfragments\n",
+            taxa="".join(TAXA.splitlines(keepends=True)[:3]),
+        )

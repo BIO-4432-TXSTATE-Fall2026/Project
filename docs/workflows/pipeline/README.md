@@ -48,8 +48,9 @@ Two properties of the tarballs shape the pipe:
 | ---------------- | --------- | ------------------------------------------------------------ | ------------------------------------------- |
 | `TR_CATALOG`     | `catalog` | One task per `--panel_specs` spec: its TR catalog and BED   | `results/catalog/tr-catalog.<spec>.{tsv,bed}` |
 | `TR_LOCI`        | `catalog` | Merge the catalogs into loci; anchors; padded FASTA          | `results/catalog/{tr-loci.tsv,tr-loci.fa,tr-loci-stats.tsv}` |
+| `GENOME_TAXA`    | `catalog` | Each genome's species, genus and role                        | `results/catalog/genome-taxa.tsv`           |
 | `TR_SCREEN`      | `filter`  | Screen the loci against a genome spec (run as two aliases)   | `results/catalog/<spec>.screen.tsv`         |
-| `TR_PANEL`       | `filter`  | Drop human-screened loci, annotate with the mock screen      | `results/catalog/{tr-panel.tsv,tr-panel.fa}` |
+| `TR_PANEL`       | `filter`  | Drop human-screened loci; annotate with the mock screen and taxa | `results/catalog/{tr-panel.tsv,tr-panel.fa}` |
 | `TR_FILTER`      | `filter`  | One sample: stream, gate, write                              | `results/filter/{reads,counts}/`            |
 | `FILTER_SUMMARY` | `filter`  | Every sample's counts in one table                           | `results/filter/filter-summary.tsv`         |
 | `TR_ALLELES`     | `filter`  | One sample: anchors in the gated reads, repeat lengths       | (per-sample tables feed `ALLELE_TABLE`)     |
@@ -62,7 +63,8 @@ Two properties of the tarballs shape the pipe:
 ```
 catalog : TR_CATALOG (one task per panel spec) ─┐
           TR_LOCI (merge + anchors + FASTA) ◄───┘
-          TR_SCREEN ×2 (chm13 = exclude, hmp-mock = annotate) → TR_PANEL
+          TR_SCREEN ×2 (chm13 = exclude, hmp-mock = annotate) ─┐
+          GENOME_TAXA (genome → species, genus, role) ─────────┴→ TR_PANEL
 filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-panel.fa) → FILTER_SUMMARY
 alleles : TR_ALLELES (one task per sample) → ALLELE_TABLE
 spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → ALLELE_TABLE (alias SPIKE_TABLE)
@@ -145,14 +147,28 @@ the loci that own the k-mers it hit.
 It runs twice, by alias, over `--screen_human_spec` (CHM13) and `--screen_mock_spec` (the
 mock community), under the `screen` label (4 CPUs, 32 GB, 12 h).
 
+### `GENOME_TAXA`
+
+Names each genome in `--panel_specs` for the panel: `hmp_project taxa` writes
+`genome-taxa.tsv`, one row per genome with `genome, spec, organism, species, genus, role`.
+HMP genomes take their organism from the HMP reference listing (`--taxa_hmp_list_spec`),
+falling back to the FASTA header for a genome the listing lacks; slacken genomes take it
+from the first FASTA header. The genus is the organism's first word and the species adds
+the epithet, or is the whole name when the epithet is `sp.` or a strain. The role is
+`target` for an HMP spec and the spec's own name (`kit`, `misclassified`, `bongori`) for a
+slacken one. Same sync, reduce, delete shape as `TR_LOCI`, and the same genome names.
+
 ### `TR_PANEL`
 
-Joins `tr-loci.tsv` with both screens. A group a human fragment hits is excluded: a read
+Joins `tr-loci.tsv` with both screens and the genome taxa. A group a human fragment hits is excluded: a read
 that matches it cannot be told from host. The mock screen **annotates only**. Most target
 genera and every kit genus are not in the mock community, so filtering on it would drop
 most of the panel; a locus with no mock hit is the usual case, not a failed one.
-`tr-panel.tsv` is the `tr-loci.tsv` columns of the kept loci plus `human_fragments` and
-`mock_fragments`, and `tr-panel.fa` is their records from `tr-loci.fa`: the gate's
+`tr-panel.tsv` is the `tr-loci.tsv` columns of the kept loci plus `human_fragments`,
+`mock_fragments` and, per group, `genera` (sorted, `;`-joined), `role` (the members' roles,
+sorted and `;`-joined, so a group of kit and target genomes reads `kit;target`) and
+`shared` (`true` when the group spans more than one genus; taxon tests leave those out).
+Every member row of a group carries the same three values. `tr-panel.fa` is `tr-panel.fa` is their records from `tr-loci.fa`: the gate's
 reference.
 
 ### `TR_FILTER`
@@ -295,6 +311,7 @@ reads to the caller directly.
 | `loci_anchor`          | 20                   | Anchor length; calls closer than this merge     |
 | `loci_max_rep_length`  | 60                   | Groups with a longer member are dropped         |
 | `filter_flank`         | 50                   | Bases kept either side of each locus in the reference |
+| `taxa_hmp_list_spec`   | `reference/hmp-list` | The HMP listing that names HMP genomes' organisms |
 | `screen_human_spec`    | `reference/chm13`    | The spec whose hits exclude a locus             |
 | `screen_mock_spec`     | `reference/hmp-mock` | The spec whose hits annotate a locus            |
 | `screen_fragment`, `screen_overlap` | 100, 50 | Fragment length and overlap                     |

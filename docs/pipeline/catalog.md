@@ -26,8 +26,11 @@ is in [README.md](README.md).
    - Over `reference/hmp-mock`, a hit only annotates the locus with the fragments that
      recover it. Most kit and target genera are not in the mock community, so excluding on
      it would drop most of the panel.
-4. `TR_PANEL` joins the loci with both screens, drops the groups with human fragments, and
-   writes the panel and its gate reference.
+4. `GENOME_TAXA` maps each panel genome to its species, genus and role (`target`, `kit`,
+   `misclassified` or `bongori`), from the HMP reference listing and the FASTA headers.
+5. `TR_PANEL` joins the loci with both screens and the taxa, drops the groups with human
+   fragments, labels each group with its genera, role and whether it is `shared` (more than
+   one genus), and writes the panel and its gate reference.
 
 BBDuk credits a k-mer shared by several references to the first one loaded, so a human hit
 can land on a sibling locus that shares the k-mer. The screen is conservative in that
@@ -52,7 +55,8 @@ Outputs, in `results/catalog/`:
 | `tr-loci.tsv`, `tr-loci.fa` | One row per member of every locus group, and the padded FASTA |
 | `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, long_groups, long_members, groups, members, for `all` and each spec |
 | `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
-| `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments` and `mock_fragments`, and the gate reference |
+| `genome-taxa.tsv` | `genome, spec, organism, species, genus, role` for every panel genome |
+| `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`) and `shared`; and the gate reference |
 
 `--pipeline filter` reads `results/catalog/tr-panel.fa` when `catalog` is not in the run.
 
