@@ -1,0 +1,124 @@
+# The locus panel
+
+`--pipeline catalog` builds the reference the read gate matches against: every tandem-repeat
+locus in the panel genomes that has unique flanking sequence and is absent from the human
+genome. The process and parameter reference is in
+[workflows/pipeline/README.md](../workflows/pipeline/README.md); how to launch a head job
+is in [README.md](README.md).
+
+## What it does
+
+1. `TR_CATALOG` runs once per panel spec (`reference/hmp-target` and `reference/kit`). It
+   syncs the spec's genomes into the task directory, runs the repeat finder on each, and
+   deletes the genomes. It publishes one catalog per spec.
+2. `TR_LOCI` merges every spec's calls into loci and cuts each locus's flanking anchors
+   from the genomes. Calls on one contig closer than `loci_anchor` become one locus, so an
+   anchor never contains called repeat. Loci whose anchor runs off a contig are dropped, as
+   are loci whose longest member repeat exceeds `loci_max_rep_length`, which a read cannot
+   span. Members across genomes that share a canonical motif (circular, reverse
+   complement) and an anchor pair get one `locus_id`.
+3. `TR_SCREEN` runs twice. It cuts a genome spec into `screen_fragment` bp fragments
+   (`shred.sh`) and runs them through the gate's own BBDuk match against `tr-loci.fa`, at
+   the gate's `k` and Hamming distance. A fragment hit counts for the locus it names. The
+   genomes are synced inside the task and deleted at its end.
+   - Over `reference/chm13`, a hit means a read of that locus cannot be told from host
+     DNA, so the locus is excluded.
+   - Over `reference/hmp-mock`, a hit only annotates the locus with the fragments that
+     recover it. Most kit and target genera are not in the mock community, so excluding on
+     it would drop most of the panel.
+4. `TR_PANEL` joins the loci with both screens, drops the groups with human fragments, and
+   writes the panel and its gate reference.
+
+BBDuk credits a k-mer shared by several references to the first one loaded, so a human hit
+can land on a sibling locus that shares the k-mer. The screen is conservative in that
+direction: it can exclude a sibling, never keep a locus the human genome matches.
+
+## Command
+
+On the cluster, from `~/Project` at the commit to build (see [README.md](README.md) for
+the pull and image refresh):
+
+```sh
+sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-catalog -o nf-catalog-%j.log \
+  --wrap "~/.pixi/bin/pixi run pipeline --stage pipeline --pipeline catalog \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
+```
+
+Outputs, in `results/catalog/`:
+
+| File | Content |
+|---|---|
+| `tr-catalog.<spec>.tsv` | The finder's calls for one panel spec |
+| `tr-loci.tsv`, `tr-loci.fa` | One row per member of every locus group, and the padded FASTA |
+| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, long_groups, long_members, groups, members, for `all` and each spec |
+| `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
+| `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments` and `mock_fragments`, and the gate reference |
+
+`--pipeline filter` reads `results/catalog/tr-panel.fa` when `catalog` is not in the run.
+
+## Parameters
+
+| Parameter | Value |
+|---|---|
+| `panel_specs` | `reference/hmp-target,reference/kit` |
+| `catalog_max_extension` | `0` (no extension; set in `nextflow.config`) |
+| `loci_anchor` | 20 |
+| `loci_max_rep_length` | 60 |
+| `filter_flank` | 50 |
+| `screen_human_spec` | `reference/chm13` |
+| `screen_mock_spec` | `reference/hmp-mock` |
+| `screen_fragment`, `screen_overlap` | 100, 50 |
+| `filter_k`, `filter_hdist` (the screen reuses them) | 25, 1 |
+
+Resources: `catalog` tasks use 4 GB. The `screen` label is 4 CPUs, 32 GB and 12 h, because
+bbduk's index of the loci at hdist 1 needs a heap of about 12 GB and `shred` holds a whole
+CHM13 chromosome. A Java out-of-memory error exits the JVM, so it fails the task instead of
+leaving a pipe idle.
+
+## Run record
+
+RECORD_PLACEHOLDER
+
+## Earlier hand runs
+
+Before the `catalog` part, the per-spec catalogs were built by running the `loci` part once
+per spec on 2026-11-25 (clone at `14e71b622a`, `--catalog_max_extension 0`), with the table,
+BED and FASTA names set by hand. They are superseded by the `catalog` part, which runs the
+specs in one invocation and adds the merge and the screens. The commands, from
+`nextflow log`:
+
+| Run | Spec | Result |
+|---|---|---|
+| `zen_mestorf` | default catalog spec (hmp-target) | OK |
+| `serene_baekeland` | `reference/hmp-target` | OK, 16,790 loci |
+| `extravagant_cuvier` | `reference/hmp-mock` | OK, 33,362 loci |
+| `jovial_torricelli` | `reference/kit` (after two failed attempts) | OK, 76,742 loci |
+| `jolly_visvesvaraya` | `reference/misclassified` | OK, 8,264 loci |
+
+Each ran the form below with the spec and file names changed (`hmp-target` shown;
+`--catalog_genome_from` was `dir` for the target and mock specs and `file` for the others):
+
+```sh
+nextflow run . --stage pipeline --pipeline loci \
+  --catalog_spec manifests/reference/hmp-target.json --catalog_genome_from dir \
+  --catalog_max_extension 0 --catalog_table tr-catalog-hmp-target.tsv \
+  --catalog_bed tr-catalog-hmp-target.bed --loci_fasta tr-loci-hmp-target.fa \
+  -profile slurm,apptainer --slurm_queue shared -ansi-log false
+```
+
+A sweep of the finder's identity and seed parameters over the target spec preceded them
+(`festering_franklin`, 14 minutes):
+
+```sh
+nextflow run . --stage preprocess --preprocess sweep \
+  --catalog_spec manifests/reference/hmp-target.json --sweep_identities 0.8 \
+  --sweep_seed_units 3 --sweep_seed_lengths 12 --sweep_table tr-sweep-target.tsv \
+  -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume
+```
+
+The per-spec outputs are in `results/filter/` on the cluster, with a combined
+`tr-loci-candidates.fa` of 120,450 records. The seven-sample subgingival plaque pilot ran
+against the mock-community gate alone: 0.20 to 0.67 percent of reads passed, 23,000 to
+190,000 reads kept per sample. Its commands were not recorded, and the filter is rerun
+against the panel from `results/catalog/` (see the read-filter section of
+[HPC/RUNNING.md](../HPC/RUNNING.md)).
