@@ -172,12 +172,19 @@ workflow FILTER {
     // site's spec sits beside its lock, and `filter` reads both.
     // One file per site rather than a brace glob: Nextflow leaves a one-site `{x}`
     // unexpanded, and a site named wrongly should say which one.
-    locks = params.filter_sample_locks
+    hmp_locks = params.filter_sample_locks
         ? channel.fromPath(params.filter_sample_locks, checkIfExists: true)
         : channel.fromList(params.filter_body_sites.tokenize(',')).map { site ->
             file("${projectDir}/../manifests/hmp/${site.trim()}.lock.json",
                  checkIfExists: true)
         }
+    // SRA specs add one sample per run, named by its accession, to the HMP samples. Each
+    // run is fetched into its task and unpacked there, so nothing is streamed.
+    sra_locks = channel.fromList(params.filter_sra_specs.tokenize(',')).map { name ->
+        def spec = manifestSpec(name)
+        file("${spec.parent}/${spec.simpleName}.lock.json", checkIfExists: true)
+    }
+    locks = hmp_locks.mix(sra_locks)
     samples = locks.flatMap { lock ->
         def spec = file("${lock.parent}/${lock.name.replace('.lock.json', '.json')}",
                         checkIfExists: true)
@@ -259,7 +266,8 @@ workflow SPIKE {
                 params.spike_alleles_table, params.spike_stats_table)
 
     SPIKE_CHECK(panel_table.first(), SPIKE_TABLE.out.alleles, SPIKE_TABLE.out.stats)
-    SPIKE_MIX(panel_table.first(), host_alleles.first(), SPIKE_TABLE.out.alleles, hosts)
+    SPIKE_MIX(panel_table.first(), host_alleles.first(), SPIKE_TABLE.out.alleles, hosts,
+              params.spike_host_pattern)
 
     emit:
     check = announceDone(SPIKE_CHECK.out.check, 'Spike-in check')

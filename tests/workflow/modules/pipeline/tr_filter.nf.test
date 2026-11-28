@@ -39,4 +39,35 @@ nextflow_process {
                 'sample\tspec\tkey\treads_1\treads_2\treads_singleton\treads_seen\treads_passed')
         }
     }
+
+    // An SRA run goes through the same process: the sample is the run accession and the
+    // key is the .sra object's.
+    test("emits reads and counts for an SRA run") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = channel.of(tuple(
+                    'ERR588920',
+                    file("${projectDir}/manifests/contaminants/salter-reads.json"),
+                    file("${projectDir}/manifests/contaminants/salter-reads.lock.json"),
+                    'sra/ERR588920/ERR588920',
+                    'ca4f8210a2d0b6892b913eaa48ac6ce6-7'))
+                input[1] = file("${projectDir}/tests/workflow/fixtures/filter/tr-catalog.tsv")
+                input[2] = 25
+                input[3] = 1
+                input[4] = 2
+                input[5] = 'lbzip2'
+                input[6] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.reads[0].endsWith('ERR588920.loci.fastq.gz')
+            assert path(process.out.counts[0]).text.contains('ERR588920\tsalter-reads\tsra/ERR588920/ERR588920')
+        }
+    }
 }

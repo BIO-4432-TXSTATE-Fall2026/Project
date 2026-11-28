@@ -12,14 +12,17 @@ process SPIKE_MIX {
     path panel             // tr-panel.tsv
     path hosts             // results/alleles/alleles.tsv
     path spikes            // the spike samples' alleles
-    val host_samples       // comma-separated; '' for every sample in the table
+    val host_samples       // comma-separated; '' for the samples matching host_pattern
+    val host_pattern       // regex, used only when host_samples is ''
 
     output:
     path 'alleles-spiked.tsv', emit: alleles
     path 'spike-labels.tsv', emit: labels
 
     script:
-    def hosts_option = host_samples == '' ? '' : " --host-samples ${host_samples}"
+    def hosts_option = host_samples == ''
+        ? " --host-pattern '${host_pattern}'"
+        : " --host-samples ${host_samples}"
     """
     ${params.cli} spike-mix --panel ${panel} --hosts ${hosts} --spikes ${spikes}${hosts_option} \\
         --out alleles-spiked.tsv --labels spike-labels.tsv

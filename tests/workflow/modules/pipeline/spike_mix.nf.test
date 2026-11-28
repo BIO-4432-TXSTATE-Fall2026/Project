@@ -5,7 +5,7 @@ nextflow_process {
     process "SPIKE_MIX"
 
     // Stubbed: the mixing is tests/python/cli/test_spike.py's business. This checks that
-    // the inputs are staged, an empty host list crosses as '', and both tables come back.
+    // the inputs are staged, an empty host list crosses as '' and the pattern with it, and both tables come back.
     test("emits the mixed alleles and their labels") {
         options "-stub"
 
@@ -16,6 +16,7 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
                 input[2] = file("${projectDir}/tests/workflow/fixtures/alleles/S2.alleles.tsv")
                 input[3] = ''
+                input[4] = '^SRS'
                 """
             }
         }

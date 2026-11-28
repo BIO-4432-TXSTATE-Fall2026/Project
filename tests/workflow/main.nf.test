@@ -88,6 +88,27 @@ nextflow_pipeline {
         }
     }
 
+    // An SRA spec adds one filter sample per run beside the HMP ones, and the spike mix
+    // is handed a host pattern instead of a host list.
+    test("filters an SRA spec's runs beside the HMP samples") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter'
+                filter_sra_specs = 'contaminants/salter-reads'
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Seven plaque samples and Salter's 35 runs.
+            assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:TR_FILTER') } == 42
+            assert workflow.trace.succeeded().any { it.name.contains('ERR588920') }
+        }
+    }
+
     test("stops when one part of the list does not exist") {
         when {
             params {
