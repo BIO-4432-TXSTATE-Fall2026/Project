@@ -11,8 +11,10 @@ from __future__ import annotations
 import csv
 import re
 from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 from pathlib import Path
 
+from hmp_project.datasets.base import FileProfile
 from hmp_project.manifest.dataset import open_dataset
 from hmp_project.manifest.lock import read_lock
 from hmp_project.manifest.spec import Spec
@@ -46,8 +48,10 @@ def accessions_in_lock(path: Path) -> set[str]:
     return {a for record in lock["files"] for a in ACCESSION.findall(record["key"])}
 
 
-def default_output(spec: Spec, data_dir: Path) -> Path:
-    return data_dir / DERIVED / f"{spec.name}.tsv"
+def default_output(spec: Spec, data_dir: Path, table: str | None = None) -> Path:
+    """``<data_dir>/derived/<spec>.tsv``, or ``<table>.tsv`` for a file-table profile,
+    which is a table in its own right rather than a reduction of the spec's catalog."""
+    return data_dir / DERIVED / f"{table or spec.name}.tsv"
 
 
 def extract(
@@ -61,7 +65,8 @@ def extract(
     provider: Provider | None = None,
 ) -> ExtractResult:
     """Write the rows of ``spec``'s synced files that ``accessions`` names to ``out``,
-    with the extra columns of the extraction ``profile`` if one is named.
+    with the extra columns of the extraction ``profile`` if one is named. A file-table
+    profile ignores ``accessions`` and writes the table it reads from its source file.
 
     Works from the lock, like ``convert``, so it runs offline. Files the lock lists but
     that are not on disk are reported as missing rather than silently skipped, since a
@@ -71,12 +76,14 @@ def extract(
     lock = read_lock(spec.lock_path)
     if lock is None:
         raise ValueError(f"{spec.lock_path} not found; sync the spec first")
-    if not accessions:
-        raise ValueError("no accessions to look for; give --accession or --from-lock")
     dataset = open_dataset(spec, provider)
     selected = dataset.extract_profile(profile)
+    if not accessions and not isinstance(selected, FileProfile):
+        raise ValueError("no accessions to look for; give --accession or --from-lock")
     root = data_dir / spec.name
-    out = out or default_output(spec, data_dir)
+    out = out or default_output(
+        spec, data_dir, selected.table if isinstance(selected, FileProfile) else None
+    )
 
     result = ExtractResult(output=out)
     if not force and out.is_file() and out.stat().st_mtime >= spec.lock_path.stat().st_mtime:
@@ -86,12 +93,16 @@ def extract(
     paths = []
     for record in lock["files"]:
         path = dataset.local_path(record["key"], root)
+        if isinstance(selected, FileProfile) and not fnmatchcase(path.name, selected.source):
+            continue
         if path.is_file():
             paths.append(path)
         else:
             result.missing.append(record["key"])
 
     columns = dataset.EXTRACT_COLUMNS + (selected.columns if selected else ())
+    if isinstance(selected, FileProfile) and not paths:
+        raise ValueError(f"no synced file matches {selected.source!r}; sync the spec first")
     rows: dict[tuple[str, ...], dict[str, str]] = {}
     for path in paths:
         for row in dataset.extract(path, accessions, profile=selected):

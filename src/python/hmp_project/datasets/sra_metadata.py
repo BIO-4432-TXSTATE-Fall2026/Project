@@ -7,7 +7,7 @@ from collections.abc import Container, Iterator
 from pathlib import Path
 from typing import Any, ClassVar
 
-from hmp_project.datasets.base import Profile, S3Dataset
+from hmp_project.datasets.base import FileProfile, Profile, S3Dataset
 
 # The identifying accessions of a row, searched without parsing it. Rows that match
 # neither are the overwhelming majority, and parsing all of them is the slow part.
@@ -93,7 +93,11 @@ class SRAMetadataDataset(S3Dataset):
     }
 
     def extract(
-        self, path: Path, accessions: Container[str], *, profile: Profile | None = None
+        self,
+        path: Path,
+        accessions: Container[str],
+        *,
+        profile: Profile | FileProfile | None = None,
     ) -> Iterator[dict[str, str]]:
         """Yield the rows of the JSON Lines file at ``path`` whose sample or study is in
         ``accessions``, with ``profile``'s columns appended if it is given.
@@ -102,6 +106,8 @@ class SRAMetadataDataset(S3Dataset):
         alongside its WGS runs, so ``platform`` and ``assay_type`` are kept for callers to
         filter on. Rows naming neither a sample nor a study are skipped rather than parsed.
         """
+        if isinstance(profile, FileProfile):
+            raise ValueError("this catalog has no file-table profiles; its profiles add columns")
         with gzip.open(path, "rb") as f:
             for line in f:
                 sample, study = SAMPLE.search(line), STUDY.search(line)

@@ -26,6 +26,24 @@ class Profile:
     read: Callable[[dict[str, Any]], dict[str, str]]
 
 
+@dataclass(frozen=True)
+class FileProfile:
+    """A table that a study publishes inside one of its files, and how to read it.
+
+    Where a :class:`Profile` adds columns to catalog rows selected by accession, a file
+    profile *is* the table: it names the files that hold it, and ``read`` turns each into
+    rows keyed by :data:`columns`. No accession selects anything, so none is needed.
+    """
+
+    columns: tuple[str, ...]
+    #: A glob over local file names; only matching files are read.
+    source: str
+    #: The path of one matching file to its rows.
+    read: Callable[[Path], Iterator[dict[str, str]]]
+    #: The default output name, ``data/derived/<table>.tsv``.
+    table: str
+
+
 def _as_prefix(prefix: str) -> str:
     return prefix if not prefix or prefix.endswith("/") else f"{prefix}/"
 
@@ -59,7 +77,7 @@ class Dataset:
     EXTRACT_COLUMNS: ClassVar[tuple[str, ...]] = ()
 
     #: The study-specific extras :meth:`extract` can add, by profile name.
-    EXTRACT_PROFILES: ClassVar[dict[str, Profile]] = {}
+    EXTRACT_PROFILES: ClassVar[dict[str, Profile | FileProfile]] = {}
 
     def __init__(
         self,
@@ -121,8 +139,8 @@ class Dataset:
         """
         raise ValueError(f"{type(self).__name__} files are used as downloaded; nothing to convert")
 
-    def extract_profile(self, name: str | None) -> Profile | None:
-        """The :class:`Profile` called ``name``, or ``None`` for no profile."""
+    def extract_profile(self, name: str | None) -> Profile | FileProfile | None:
+        """The profile called ``name``, or ``None`` for no profile."""
         if name is None:
             return None
         profile = self.EXTRACT_PROFILES.get(name)
@@ -132,10 +150,15 @@ class Dataset:
         return profile
 
     def extract(
-        self, path: Path, accessions: Container[str], *, profile: Profile | None = None
+        self,
+        path: Path,
+        accessions: Container[str],
+        *,
+        profile: Profile | FileProfile | None = None,
     ) -> Iterator[dict[str, str]]:
         """Yield the rows of the metadata table at ``path`` that ``accessions`` names, as
         dicts keyed by :data:`EXTRACT_COLUMNS`, plus ``profile``'s columns if it is given.
+        A :class:`FileProfile` instead yields its own table's rows from the files it names.
 
         Only datasets that are catalogs rather than payload override this. They own their
         own row format, so nothing above them has to know it.

@@ -32,10 +32,15 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument(
         "--profile",
         metavar="NAME",
-        help="add the columns a study encodes in free text, e.g. salter (kit, dilution)",
+        help=(
+            "add the columns a study encodes in free text, e.g. salter (kit, dilution); "
+            "or read a table out of an article's supplement, e.g. gihawi, salter-concentration"
+        ),
     )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
-    parser.add_argument("--out", type=Path, help="default: <data-dir>/derived/<spec>.tsv")
+    parser.add_argument(
+        "--out", type=Path, help="default: <data-dir>/derived/<spec or table profile>.tsv"
+    )
     parser.add_argument(
         "--force", action="store_true", help="rebuild even if the output is newer than the lock"
     )
@@ -62,6 +67,11 @@ def run(args: argparse.Namespace) -> None:
         print(f"{spec.name}: {result.output} is newer than the lock; nothing to do (--force)")
         return
     missing = f"; {len(result.missing)} not downloaded" if result.missing else ""
+    if not accessions:
+        print(
+            f"{spec.name}: {result.rows} rows from {result.files} files -> {result.output}{missing}"
+        )
+        return
     print(
         f"{spec.name}: {result.rows} rows for {len(accessions)} accessions "
         f"from {result.files} files -> {result.output}{missing}"
