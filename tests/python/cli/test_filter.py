@@ -4,13 +4,14 @@ import bz2
 import csv
 import gzip
 import io
+import json
 import tarfile
 
 import pytest
 
 from hmp_project.cli import filter as filter_cli
 from hmp_project.cli import main
-from hmp_project.manifest import open_dataset
+from hmp_project.manifest import Spec, open_dataset
 from hmp_project.manifest.sync import sync
 
 KEY = "HHS/HMQCP/SRS013950.tar.bz2"
@@ -324,3 +325,107 @@ def test_mate_reads_the_name_suffix_or_the_illumina_comment():
     assert filter_cli._mate(b"@SYN_1_a 1:\n") == "1"
     assert filter_cli._mate(b"@SYN_1_a 2:N:0\n") == "2"
     assert filter_cli._mate(b"@solo\n") == "singleton"
+
+
+RUN_KEY = "sra/ERR588920/ERR588920"
+
+#: Two spots, each unpacked as ``/1`` then ``/2`` over one stem with a trailing comment,
+#: the form ``fasterq-dump --split-spot`` writes. Stands in for the archive's contents.
+SPOTS = b"".join(
+    (
+        f"@ERR588920.{n}/{mate} M01:1:{n} length=10\nACGTACGTAC\n"
+        f"+ERR588920.{n}/{mate}\nIIIIIIIIII\n"
+    ).encode()
+    for n in (1, 2)
+    for mate in (1, 2)
+)
+
+#: Prints its last argument, the archive's path, in place of `fasterq-dump`, so the
+#: "archive" is the FASTQ itself and anything before the path is ignored.
+FAKE_DUMP = ["sh", "-c", 'for a; do :; done; cat "$a"', "sh"]
+
+
+@pytest.fixture
+def run(tmp_path, make_provider, monkeypatch):
+    provider = make_provider({RUN_KEY: SPOTS})
+    path = tmp_path / "manifests" / "salter-reads.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"dataset": "sra", "accessions": ["ERR588920"]}))
+    spec = Spec.load(path)
+    sync(spec, tmp_path / "data", provider=provider, download=False)
+    monkeypatch.setattr(filter_cli, "open_dataset", lambda spec: open_dataset(spec, provider))
+    monkeypatch.setattr(filter_cli, "DUMP_COMMAND", FAKE_DUMP)
+    return spec, provider
+
+
+def run_sra(spec, tmp_path, *extra: str) -> None:
+    main(
+        [
+            "filter",
+            str(spec.path),
+            f"--key={RUN_KEY}",
+            "--sample=ERR588920",
+            "--gate=none",
+            f"--out-dir={tmp_path / 'out'}",
+            *extra,
+        ]
+    )
+
+
+def test_filter_gates_an_sra_run_and_deletes_the_archive(tmp_path, run):
+    spec, provider = run
+    run_sra(spec, tmp_path)
+
+    out = tmp_path / "out"
+    assert gzip.decompress((out / "ERR588920.loci.fastq.gz").read_bytes()) == SPOTS
+    counts = read_counts(out / "ERR588920.counts.tsv")
+    assert (counts["reads_1"], counts["reads_2"], counts["reads_singleton"]) == ("2", "2", "0")
+    assert counts["reads_seen"] == counts["reads_passed"] == counts["reads_written"] == "4"
+    assert (counts["sample"], counts["spec"], counts["key"]) == (
+        "ERR588920",
+        "salter-reads",
+        RUN_KEY,
+    )
+    assert int(counts["bytes_read"]) == len(SPOTS)
+    assert list(counts) == list(filter_cli.COUNTS_COLUMNS)
+    assert not list(out.glob("*.sra"))
+    assert provider.downloads == [f"{RUN_KEY}[0:]"]
+
+
+def test_sra_mates_share_the_name_stem_alleles_collapses(tmp_path, run):
+    from hmp_project.cli.alleles import parse_header
+
+    spec, _ = run
+    run_sra(spec, tmp_path)
+
+    lines = gzip.decompress((tmp_path / "out" / "ERR588920.loci.fastq.gz").read_bytes())
+    stems = [parse_header(line.decode())[0] for line in lines.splitlines()[::4]]
+    assert stems == ["ERR588920.1", "ERR588920.1", "ERR588920.2", "ERR588920.2"]
+
+
+def test_sra_run_is_refused_when_the_object_changed(tmp_path, run):
+    spec, provider = run
+    provider.put(RUN_KEY, SPOTS * 2)
+
+    with pytest.raises(SystemExit, match="changed"):
+        run_sra(spec, tmp_path)
+    assert not list((tmp_path / "out").glob("*.sra"))
+
+
+def test_sra_dump_failure_fails_the_sample_and_deletes_the_archive(tmp_path, run, monkeypatch):
+    spec, _ = run
+    monkeypatch.setattr(filter_cli, "DUMP_COMMAND", ["sh", "-c", "echo broken >&2; exit 3", "sh"])
+
+    with pytest.raises(SystemExit, match="exited with status 3: broken"):
+        run_sra(spec, tmp_path)
+    out = tmp_path / "out"
+    assert not list(out.glob("*.sra")) and not list(out.glob("*.fastq.gz"))
+
+
+def test_sra_run_with_a_cut_record_fails(tmp_path, run):
+    spec, provider = run
+    provider.put(RUN_KEY, SPOTS[:-5])
+    sync(spec, tmp_path / "data", provider=provider, download=False)
+
+    with pytest.raises(SystemExit, match="not whole FASTQ records"):
+        run_sra(spec, tmp_path)

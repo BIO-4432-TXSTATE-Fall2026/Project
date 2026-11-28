@@ -19,6 +19,11 @@ The gate runs with ``rename=t``, so a kept read's header carries the panel loci 
 matched: ``@name<TAB>L000007|genome|contig:l-r=16<TAB>L000009|...=6``, one
 ``reference=k-mer hits`` field per locus. ``alleles`` reads its candidate loci from there.
 
+An ``sra``-dataset spec streams nothing: a run is one small ``.sra`` object. It is fetched
+into ``--out-dir``, unpacked by ``fasterq-dump --split-spot --stdout`` into the same gate
+and writer, and deleted. Both mates of a spot arrive with ``/1`` and ``/2`` on a shared
+name, which is what ``alleles`` collapses a fragment by.
+
 ``--fastq`` feeds a local FASTQ through the same gate and writer instead of a remote
 sample, for reads that are not on S3, such as the spike-in simulations.
 """
@@ -34,16 +39,17 @@ import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import IO, BinaryIO
 
 from hmp_project.manifest import Spec, open_dataset, read_lock
-from hmp_project.providers import RemoteObject
+from hmp_project.providers import Provider, RemoteObject
 
 CHUNK = 1 << 20
 
@@ -60,6 +66,9 @@ JAVA_OPTIONS = "-XX:-UsePerfData -Xlog:disable -Xlog:all=warning:stderr -XX:+Exi
 #: ``SRS011140.1.fastq``, ``SRS011140.singleton.fastq``, possibly under a directory.
 MEMBER = re.compile(r"\.(1|2|singleton)\.f(?:ast)?q$")
 MATES = ("1", "2", "singleton")
+
+#: Unpacks an SRA run to stdout, both mates of a spot one after the other.
+DUMP_COMMAND = ["fasterq-dump", "--split-spot", "--stdout"]
 
 COUNTS_COLUMNS = (
     "sample",
@@ -119,7 +128,9 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--threads", type=int, default=2, help="bbduk threads")
     parser.add_argument("--memory", default="6g", help="bbduk Java heap, as -Xmx takes it")
     parser.add_argument("--decompressor", choices=("lbzip2", "bzip2"), default="lbzip2")
-    parser.add_argument("--decompressor-threads", type=int, default=4, help="lbzip2 only")
+    parser.add_argument(
+        "--decompressor-threads", type=int, default=4, help="lbzip2 or fasterq-dump threads"
+    )
     parser.add_argument(
         "--max-reads", type=int, help="stop writing after this many hits; counting goes on"
     )
@@ -150,6 +161,9 @@ def run(args: argparse.Namespace) -> None:
     reads = args.out_dir / f"{sample}.loci.fastq.gz"
     counts = args.out_dir / f"{sample}.counts.tsv"
     provider = open_dataset(spec).provider
+    if spec.dataset == "sra":
+        run_sra(args, spec, obj, sample, reads, counts, provider)
+        return
     # Opened once here, so an object that no longer matches the lock fails at once
     # rather than being retried as if it were a dropped connection.
     opened = [provider.open_stream(obj)]
@@ -164,6 +178,46 @@ def run(args: argparse.Namespace) -> None:
             max_reads=args.max_reads,
         )
     except RuntimeError as error:
+        raise SystemExit(f"{sample}: {error}") from None
+    write_counts(counts, sample, spec.name, args.key, result)
+    print(summary_line(sample, result, reads))
+
+
+def run_sra(
+    args: argparse.Namespace,
+    spec: Spec,
+    obj: RemoteObject,
+    sample: str,
+    reads: Path,
+    counts: Path,
+    provider: Provider,
+) -> None:
+    """Gate one SRA run: its archive is fetched into the output directory, unpacked and
+    deleted. The ETag guard on the fetch is the same one a stream has."""
+
+    def fetch(path: Path) -> int:
+        written = 0
+        body = provider.open_stream(obj)
+        try:
+            with path.open("wb") as f:
+                while chunk := body.read(CHUNK):
+                    written += f.write(chunk)
+        finally:
+            body.close()
+        return written
+
+    try:
+        result = filter_sra(
+            fetch,
+            reads,
+            gate=gate_command(args),
+            workdir=args.out_dir,
+            name=sample,
+            dump=[*DUMP_COMMAND, "--threads", str(args.decompressor_threads)],
+            size=obj.size,
+            max_reads=args.max_reads,
+        )
+    except (RuntimeError, OSError) as error:
         raise SystemExit(f"{sample}: {error}") from None
     write_counts(counts, sample, spec.name, args.key, result)
     print(summary_line(sample, result, reads))
@@ -353,6 +407,87 @@ def filter_fastq(
     result counts the same way, with each read tallied to its mate by its name.
     """
     result = FilterResult()
+    opener = gzip.open if source.suffix == ".gz" else open
+    with opener(source, "rb") as f:
+        _gate_lines(f, out, gate=gate, max_reads=max_reads, result=result, label=str(source))
+    result.bytes_read = source.stat().st_size
+    return result
+
+
+def filter_sra(
+    fetch: Callable[[Path], int],
+    out: Path,
+    *,
+    gate: list[str],
+    workdir: Path,
+    name: str,
+    dump: list[str] | None = None,
+    size: int | None = None,
+    max_reads: int | None = None,
+) -> FilterResult:
+    """Unpack one SRA run and pass its reads through ``gate`` into gzipped FASTQ at ``out``.
+
+    ``fetch(path)`` writes the run's ``.sra`` archive to ``path`` and returns the bytes
+    written; ``size``, if given, is checked against it. The archive is a few hundred
+    megabytes at most, so it is held in ``workdir`` for the length of the task and deleted
+    on the way out, whether or not the run succeeded. ``dump`` is the unpacking command,
+    which gets the archive's path last: ``fasterq-dump --split-spot --stdout`` by default,
+    which writes both mates of a spot to one stream. Their names end ``/1`` and ``/2``
+    over a shared stem, so ``alleles`` collapses them into one fragment as it does for HMP.
+    """
+    dump = dump or DUMP_COMMAND
+    archive = workdir / f"{name}.sra"
+    workdir.mkdir(parents=True, exist_ok=True)
+    result = FilterResult()
+    try:
+        fetched = fetch(archive)
+        if size is not None and fetched != size:
+            raise RuntimeError(f"read {fetched} bytes of {size}")
+        with tempfile.TemporaryFile() as log:
+            unpack = subprocess.Popen([*dump, str(archive)], stdout=subprocess.PIPE, stderr=log)
+
+            def finished() -> list[str]:
+                if (status := unpack.wait()) == 0:
+                    return []
+                log.seek(0)
+                detail = log.read().decode(errors="replace").strip()[-300:]
+                return [f"{dump[0]} exited with status {status}: {detail}"]
+
+            try:
+                _gate_lines(
+                    unpack.stdout,
+                    out,
+                    gate=gate,
+                    max_reads=max_reads,
+                    result=result,
+                    label=name,
+                    finished=finished,
+                )
+            finally:
+                if unpack.poll() is None:
+                    unpack.kill()
+                    unpack.wait()
+        result.bytes_read = fetched
+        return result
+    finally:
+        archive.unlink(missing_ok=True)
+
+
+def _gate_lines(
+    lines: Iterable[bytes],
+    out: Path,
+    *,
+    gate: list[str],
+    max_reads: int | None,
+    result: FilterResult,
+    label: str,
+    finished: Callable[[], list[str]] | None = None,
+) -> None:
+    """Feed FASTQ ``lines`` to ``gate`` and its output to gzipped FASTQ at ``out``,
+    tallying each read to its mate in ``result``. ``finished`` runs once the lines are
+    exhausted and returns the source's own failures. ``out`` appears only if the lines
+    were whole records and every stage exited cleanly.
+    """
     started = time.monotonic()
     out.parent.mkdir(parents=True, exist_ok=True)
     partial = out.with_name(f".{out.name}.part")
@@ -367,34 +502,32 @@ def filter_fastq(
         target=_drain, args=(screen, partial, out.name, result, errors, max_reads), daemon=True
     )
     drainer.start()
-    opener = gzip.open if source.suffix == ".gz" else open
     try:
-        with opener(source, "rb") as f:
-            lines, line = 0, b"\n"
-            for line in f:
-                if lines % 4 == 0:
-                    result.reads[_mate(line)] += 1
-                lines += 1
-                result.bytes_decompressed += len(line)
-                screen.stdin.write(line)
-            if lines % 4 or not line.endswith(b"\n"):
-                errors.append(f"{source} is not whole FASTQ records ({lines} lines)")
-        result.bytes_read = source.stat().st_size
+        total, line = 0, b"\n"
+        for line in lines:
+            if total % 4 == 0:
+                result.reads[_mate(line)] += 1
+            total += 1
+            result.bytes_decompressed += len(line)
+            screen.stdin.write(line)
+        if total % 4 or not line.endswith(b"\n"):
+            errors.append(f"{label} is not whole FASTQ records ({total} lines)")
     except BrokenPipeError:
         pass  # the gate died; its exit status below says why
     except (OSError, EOFError) as error:
-        errors.append(f"reading {source}: {error!r}")
+        errors.append(f"reading {label}: {error!r}")
     finally:
         _close(screen.stdin)
         drainer.join()
         if (status := screen.wait()) != 0:
             errors.append(f"{gate[0]} exited with status {status}")
+        if finished is not None:
+            errors.extend(finished())
     if errors:
         partial.unlink(missing_ok=True)
         raise RuntimeError("; ".join(errors))
     partial.replace(out)
     result.elapsed = time.monotonic() - started
-    return result
 
 
 def _mate(header: bytes) -> str:
