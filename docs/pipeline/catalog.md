@@ -104,6 +104,46 @@ the per-spec group counts do not sum to the total.
   members of one group are merged. In the panel, 1,406 target members and 3,064 kit members
   have mock fragments.
 
+## Human-screen diagnostic
+
+The human screen excludes 29 percent of groups, but 57.5 percent of target groups against
+19.1 percent of kit groups. `hmp_project screen-report` (catalog environment) compares the
+hit and kept groups from `tr-loci.tsv` and the screen, one row per group:
+
+```sh
+pixi run -e catalog python -m hmp_project screen-report results/catalog/tr-loci.tsv \
+  --human results/catalog/chm13.screen.tsv [--masked results/catalog/chm13.masked.screen.tsv]
+```
+
+The candidate rules are (a) exclude any human hit, (b) exclude at `k` or more human
+fragments, (c) rule (a) over a screen with the repeat tract masked, and (d) rule (c) plus
+dropping groups with a low-complexity anchor (DUST score of `--max-dust`, default 1, or more).
+`hmp_project mask-tracts` writes the reference for (c): `tr-loci.fa` with each record's
+tract replaced by `N`, which bbduk does not index, so only k-mers touching a flank can hit.
+`TR_MASK` runs it; its output replaces `tr-loci.fa` as the screen's reference.
+
+Findings from the `clever_galileo` screen:
+
+- **Fragment counts are heavy-tailed.** Excluded targets, by groups: 57.5 percent at N >= 1,
+  50.2 at N >= 2, 41.0 at N >= 3, 33.0 at N >= 5, 23.6 at N >= 10. Kit: 19.1, 14.0, 7.2, 3.6,
+  1.3. Among hit groups the median is 6 fragments for targets (90th percentile 138) and 2 for
+  kit (90th percentile 7). A threshold of 3 or more removes most kit exclusions but leaves
+  two fifths of targets excluded.
+- **The tract's composition tracks the hit rate.** Target groups whose motif is only A and T
+  are hit 86 percent of the time, those with a motif GC of at most a third 68 percent, those
+  above a third 34 percent. The kit has no such gradient (about 20 percent whatever the
+  motif). Among targets, motifs of 3 and 4 bases are hit 49 and 57 percent, 2-base motifs 82.
+- **Anchors differ little.** Median anchor entropy is 1.65 bits for hit targets against 1.80 for
+  kept, and median DUST 0.35 against 0.24. A DUST of 1 or more flags 4.5 percent of targets and
+  0.7 percent of kit groups, and those targets are hit 89 percent of the time. Dropping them
+  moves rule (d) a few points beyond (c), not the 57 vs 19 gap.
+- **Tract length is not the driver.** Hit rate is 56 percent for target tracts of 12 to 17 bp
+  and 65 to 71 percent for longer ones; kit tracts of 36 bp or more are hit less (14 percent).
+
+Rules (c) and (d) need the masked screen, which has not been run. Run it with `-resume` so
+only the screen task reruns. If most of the gap closes under (c), the exclusions are tract
+hits that an anchored read would not share, and masking is the cleaner rule.
+
 ## Earlier hand runs
 
 Before the `catalog` part, the per-spec catalogs were built by running the `loci` part once
