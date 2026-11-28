@@ -231,12 +231,15 @@ The human reference they are screened against is `manifests/reference/chm13.json
       *Streptococcus*, *Mycobacterium* and *Staphylococcus*, plus *Waddlia chondrophila*
 - [x] Write `reference/chm13` and a `human-pangenomics` dataset: T2T-CHM13 v2.0, the
       screen for TR loci that also occur in human (`docs/manifests/reference/chm13.md`)
-- [ ] Sync `reference/kit`, `reference/misclassified` and `reference/chm13` on a
+- [x] Sync `reference/kit`, `reference/misclassified` and `reference/chm13` on a
       compute node: 192 MB, 32 MB and 982 MB, plus 725 MB of slacken index files on the
       first slacken sync
-- [ ] Screen the misclassified genomes and the TR catalog against CHM13. This is a motif
-      screen, not a coordinate one — a bacterial contig and CHM13 share no coordinate
-      system — so it needs the motif-keyed query in §2
+- [x] Screen the TR catalog against CHM13. `TR_SCREEN` cuts CHM13 into read-length
+      fragments and runs them through the gate's own k-mer match, so a locus a human
+      fragment hits is excluded from the panel (`docs/pipeline/catalog.md`). It is a
+      sequence screen, not a coordinate one, because a bacterial contig and CHM13 share no
+      coordinate system
+- [ ] Screen the misclassified genomes against CHM13
 - [ ] Extract false-positive labels from the supplement into `data/derived/`: the
       misclassified group from Tables S1–S7; normalization artifacts and extremophiles
       are only named in the paper's text
@@ -376,11 +379,11 @@ fixing before adding a fifth, and each of these makes the microbial path cheaper
       a genome with two sequence files. The target spec keeps one file per genome (the
       contigs, not the scaffolds). A spec with no lockfile yet, such as
       `reference/kit`, is synced inside the task
-- [ ] Run inTRuder on target-genus and contaminant-genus reference genomes to build the
-      TR locus catalog, one `--catalog_spec` per run, each with its own
-      `--catalog_table` and `--catalog_bed` so the runs do not publish over each other.
-      Only the 22 mock strains have been through the finder so far
-- [ ] Decide what counts as one locus: `pytrf` reports overlapping calls over the same
+- [x] Run inTRuder on target-genus and contaminant-genus reference genomes to build the
+      TR locus catalog: `--pipeline catalog` runs one `TR_CATALOG` per panel spec
+      (`reference/hmp-target`, `reference/kit`) and publishes one catalog each
+      (`docs/pipeline/catalog.md`)
+- [x] Decide what counts as one locus: `pytrf` reports overlapping calls over the same
       stretch, and six genomes per genus repeat near-identical loci, so raw calls need a
       merge step before cross-sample entropy means anything. Merge on canonical motif
       (`trcore.motifs.canonical_motif`, already rotation- and strand-aware) plus interval
@@ -389,7 +392,7 @@ fixing before adding a fifth, and each of these makes the microbial path cheaper
       mode rather than by eye: there is no labelled locus set, so what is wanted is the
       sensitivity analysis, not an optimum
 - [ ] Adapt PhasomeIt cataloging logic
-- [ ] Check catalog loci against the mock community genomes — a `known` verdict from the
+- [x] Check catalog loci against the mock community genomes — a `known` verdict from the
       screen with the mock strain genomes as the catalogue
 
 ## 3. Allele calling and error correction

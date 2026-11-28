@@ -77,7 +77,32 @@ leaving a pipe idle.
 
 ## Run record
 
-RECORD_PLACEHOLDER
+Run `clever_galileo` (head job 1633389), 2026-11-28, clone at `9068dc8`. The per-spec
+catalogs were reused from an identical earlier run of the same code (`-resume`).
+
+| Spec | Calls | Edge drops | Groups too long | Groups | Members |
+|---|---|---|---|---|---|
+| `reference/hmp-target` | 16,790 | 222 | 416 | 11,666 | 15,963 |
+| `reference/kit` | 76,742 | 3 | 37,724 | 35,237 | 36,718 |
+| all | 93,532 | 225 | 38,140 | 46,903 | 52,681 |
+
+The call counts equal the 2026-11-25 hand runs. A group can hold members of both specs, so
+the per-spec group counts do not sum to the total.
+
+- **Human screen (CHM13).** 62 million fragments matched against the loci in 95 s of bbduk
+  time. They hit 13,446 of the 46,903 groups (29 percent), which are excluded.
+  Per spec, by groups kept: `hmp-target` keeps 4,958 of 11,666 (57 percent excluded) and
+  `kit` keeps 28,499 of 35,237 (19 percent excluded). By members: `hmp-target` 7,109 of
+  15,963 kept and `kit` 29,746 of 36,718 kept. Target loci are the more often human-like,
+  presumably because they sit in the genera that live on human hosts.
+- **Mock recovery.** 20 of the target genomes belong to a species with a mock strain. Their
+  682 members in the panel are 525 recovered by the mock fragments (77 percent). Members
+  of species with no mock strain also match: 881 of 6,427 (14 percent), through repeats
+  shared across genera.
+- **Final panel.** 33,457 groups and 36,855 members (`tr-panel.tsv`), of which 7,109 are
+  target and 29,746 kit members. `tr-panel.fa` has 35,024 records after sequence-identical
+  members of one group are merged. In the panel, 1,406 target members and 3,064 kit members
+  have mock fragments.
 
 ## Earlier hand runs
 
