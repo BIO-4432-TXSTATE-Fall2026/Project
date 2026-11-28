@@ -107,6 +107,7 @@ def run_mix(tmp_path, *extra: str):
             f"--spikes={write(tmp_path, 'spikes.tsv', spikes)}",
             f"--out={tmp_path / 'alleles-spiked.tsv'}",
             f"--labels={tmp_path / 'spike-labels.tsv'}",
+            "--host-pattern=^H",
             *extra,
         ]
     )
@@ -145,3 +146,31 @@ def test_spike_mix_takes_the_named_hosts_and_rejects_an_unknown_one(tmp_path):
     assert {r["sample"].split("+")[0] for r in alleles} == {"H2"}
     with pytest.raises(SystemExit, match=r"not in .*hosts\.tsv: H9"):
         run_mix(tmp_path, "--host-samples=H9")
+
+
+def test_spike_mix_spikes_only_the_hosts_the_pattern_names(tmp_path):
+    hosts = "sample\tlocus_id\tallele_bp\treads\nSRS1\tL000001\t30\t4\nERR1\tL000001\t30\t4\n"
+    spikes = "sample\tlocus_id\tallele_bp\treads\ng1@10\tL000001\t30\t1\n"
+    out = tmp_path / "mixed.tsv"
+    main(
+        [
+            "spike-mix",
+            f"--panel={write(tmp_path, 'panel.tsv', PANEL)}",
+            f"--hosts={write(tmp_path, 'hosts.tsv', hosts)}",
+            f"--spikes={write(tmp_path, 'spikes.tsv', spikes)}",
+            f"--out={out}",
+            f"--labels={tmp_path / 'labels.tsv'}",
+        ]
+    )
+    assert {r["sample"] for r in rows(out)} == {"SRS1+g1@10"}
+
+    with pytest.raises(SystemExit, match=r"no sample in .*hosts\.tsv matches '\^NONE'"):
+        main(
+            [
+                "spike-mix",
+                f"--panel={tmp_path / 'panel.tsv'}",
+                f"--hosts={tmp_path / 'hosts.tsv'}",
+                f"--spikes={tmp_path / 'spikes.tsv'}",
+                "--host-pattern=^NONE",
+            ]
+        )

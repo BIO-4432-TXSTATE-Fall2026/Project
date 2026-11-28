@@ -1,6 +1,7 @@
 """``spike-mix``: contaminate real samples' allele tables with simulated genomes' alleles.
 
-For every host sample, simulated genome and depth, the host's allele counts and the
+For every host sample (an HMP sample unless ``--host-samples`` or ``--host-pattern`` say
+otherwise), simulated genome and depth, the host's allele counts and the
 genome's are summed into one sample, ``<host>+<genome>@<reads>``. These are labelled
 contaminants for training and testing the contamination model: the host stays as it was
 and a known number of a known genome's reads is added.
@@ -24,12 +25,17 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from hmp_project.cli.alleles import ALLELE_COLUMNS, read_table
 from hmp_project.cli.spike_check import read_expected, split_sample
+
+#: HMP's sample accessions. The allele table also holds other sources' samples, such as
+#: Salter's runs, which are contaminants to study and not hosts to contaminate.
+HOST_PATTERN = "^SRS"
 
 LABEL_COLUMNS = ("sample", "host", "batch", "reads", "locus_id", "contaminant")
 
@@ -42,7 +48,16 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--hosts", type=Path, required=True, metavar="TSV", help="alleles.tsv")
     parser.add_argument(
         "--host-samples",
-        help="comma-separated hosts to use; default: every sample in --hosts",
+        help="comma-separated hosts to use; default: the samples in --hosts that match "
+        "--host-pattern",
+    )
+    parser.add_argument(
+        "--host-pattern",
+        default=HOST_PATTERN,
+        metavar="REGEX",
+        help="which samples in --hosts are hosts when --host-samples is not given, found "
+        "by regex search; default: HMP samples, so reads from other sources "
+        f"in the table are not spiked ({HOST_PATTERN})",
     )
     parser.add_argument("--spikes", type=Path, required=True, metavar="TSV", help="spike alleles")
     parser.add_argument("--out", type=Path, default=Path("alleles-spiked.tsv"))
@@ -54,6 +69,10 @@ def run(args: argparse.Namespace) -> None:
     hosts = read_table(args.hosts)
     wanted = [h.strip() for h in args.host_samples.split(",")] if args.host_samples else None
     try:
+        if wanted is None:
+            wanted = [h for h in hosts if re.search(args.host_pattern, h)]
+            if not wanted:
+                raise ValueError(f"no sample in {args.hosts} matches {args.host_pattern!r}")
         if wanted is not None and (missing := [h for h in wanted if h not in hosts]):
             raise ValueError(f"not in {args.hosts}: {', '.join(missing)}")
         expected = read_expected(args.panel)
@@ -73,7 +92,7 @@ def mix(
 ) -> Iterator[tuple[str, str, str, int, Counter[tuple[str, int]]]]:
     """``(sample, host, genome, reads, summed counts)`` for each host and spike, the sample
     named ``<host>+<genome>@<reads>``. One at a time, so only one mix is ever held."""
-    for host in sorted(wanted if wanted is not None else hosts):
+    for host in sorted(hosts if wanted is None else wanted):
         for spike in sorted(spikes):
             genome, depth = split_sample(spike)
             if genome not in expected:
