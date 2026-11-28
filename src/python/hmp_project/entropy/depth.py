@@ -13,8 +13,6 @@ from collections.abc import Mapping
 
 import numpy as np
 
-FRACTIONS = (1.0, 0.5, 0.25, 0.1, 0.05, 0.01)
-
 
 def thin(counts: Mapping[int, int], fraction: float, rng: np.random.Generator) -> Counter[int]:
     """``counts`` with every fragment kept with probability ``fraction``; empty alleles drop."""

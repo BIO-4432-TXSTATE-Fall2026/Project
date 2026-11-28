@@ -15,7 +15,7 @@ fragments at it are set aside.
 JSD and modal entropy grow with the number of samples, and cohorts differ in size (about
 130 HMP samples per site, at most 10 per Salter kit), so the between metrics are computed
 on ``n_match`` samples drawn at random, ``n_rep`` times, and averaged. A locus with
-``min_samples`` or fewer eligible samples than that has no between metrics.
+fewer than ``min_samples`` eligible samples has no between metrics.
 
 ``bin_stutter`` merges, within each sample, alleles within one motif unit of its modal
 allele into that allele, which discounts polymerase slippage.
@@ -29,6 +29,7 @@ from collections.abc import Mapping
 import numpy as np
 from scipy.special import xlogy
 
+from hmp_project.entropy import params
 from hmp_project.entropy.estimators import chao_shen
 
 TOLERANCE = 1e-12
@@ -127,11 +128,11 @@ def locus_metrics(
     *,
     motif_length: int | None = None,
     bin_stutter: bool = False,
-    min_reads: int = 3,
-    min_samples: int = 5,
-    n_match: int = 5,
-    n_rep: int = 20,
-    n_perm: int = 200,
+    min_reads: int = params.MIN_READS,
+    min_samples: int = params.MIN_SAMPLES,
+    n_match: int = params.N_MATCH,
+    n_rep: int = params.N_REP,
+    n_perm: int = params.N_PERM,
     rng: np.random.Generator | None = None,
 ) -> dict[str, float]:
     """The within and between metrics of one locus; :data:`METRIC_COLUMNS` are the keys."""

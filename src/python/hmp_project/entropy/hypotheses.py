@@ -32,6 +32,7 @@ from collections.abc import Callable, Mapping, Sequence
 import numpy as np
 from scipy import stats
 
+from hmp_project.entropy import params
 from hmp_project.entropy.decompose import jsd, to_matrix
 
 NAN = float("nan")
@@ -239,7 +240,7 @@ def sample_distances(
     samples: Mapping[str, Mapping[str, Mapping[int, int]]],
     groups: Mapping[str, str],
     *,
-    min_reads: int = 3,
+    min_reads: int = params.MIN_READS,
     min_groups: int = 2,
 ) -> tuple[list[str], np.ndarray, dict[str, int]]:
     """``(names, distance matrix, info)`` for ``samples = {sample: {locus: counts}}``.
@@ -292,7 +293,7 @@ def h2(
     groups: Mapping[str, str],
     *,
     strata: Mapping[str, str] | None = None,
-    min_reads: int = 3,
+    min_reads: int = params.MIN_READS,
     n_perm: int = 999,
     rng: np.random.Generator | None = None,
 ) -> dict[str, float]:
