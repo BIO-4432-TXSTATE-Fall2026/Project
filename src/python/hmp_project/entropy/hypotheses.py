@@ -1,0 +1,308 @@
+"""The two hypotheses, tested on the per-locus table and the allele counts.
+
+**H1**: contaminant loci (clonal) have lower entropy than genuine taxa, and the gap
+survives falling depth. The unit is the genus, because loci within a genus are not
+independent. Classes come from :func:`classify`: ``genuine`` is a ``role=target`` locus in
+an HMP cohort, ``contaminant`` is a ``role=kit`` locus in a Salter or spike cohort, and
+``control`` is a ``role=bongori`` locus in a Salter cohort. Groups that span genera
+(``shared``) are left out.
+
+- :func:`headline`: genus medians of one metric, compared by Mann-Whitney, with the AUC
+  ``P(genuine > contaminant)`` and a bootstrap-over-genera confidence interval.
+- :func:`mixed_model`: ``metric ~ class + log(depth) + motif_length + (1 | genus)`` over
+  loci, when statsmodels is installed.
+- :func:`titration`: the headline AUC as the samples are thinned.
+
+**H2**: contaminants cluster by kit and genuine taxa do not cluster by center.
+:func:`permanova` is a pseudo-F test on a sample distance matrix, permuting group labels
+(within strata when given). :func:`sample_distances` builds that matrix as the mean
+JSD between two samples' allele distributions over the loci they share, using only loci
+seen in at least two groups so presence or absence cannot decide the result.
+
+Limits: Salter has a single center, and WUGSC and BI make up 91% of HMP runs, so the
+center test has little power to separate sequencing sites.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from collections.abc import Callable, Mapping, Sequence
+
+import numpy as np
+from scipy import stats
+
+from hmp_project.entropy.decompose import jsd, to_matrix
+
+NAN = float("nan")
+
+
+def classify(row: Mapping) -> str | None:
+    """``genuine``, ``contaminant`` or ``control`` for a locus-table row; ``None`` if unused."""
+    if str(row["shared"]).lower() == "true" or not row["genus"]:
+        return None
+    cohort, role = str(row["cohort"]), row["role"]
+    if cohort.startswith("hmp:") and role == "target":
+        return "genuine"
+    if cohort.startswith(("salter:", "spike:")) and role == "kit":
+        return "contaminant"
+    if cohort.startswith("salter:") and role == "bongori":
+        return "control"
+    return None
+
+
+def genus_medians(rows: Sequence[Mapping], metric: str, label: str) -> dict[str, float]:
+    """Median of ``metric`` per genus over the finite rows of class ``label``."""
+    by_genus: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        value = float(row[metric])
+        if classify(row) == label and math.isfinite(value):
+            by_genus[row["genus"]].append(value)
+    return {genus: float(np.median(values)) for genus, values in by_genus.items()}
+
+
+def auc(genuine: np.ndarray, other: np.ndarray) -> float:
+    """``P(genuine > other)``, ties counting half."""
+    greater = (genuine[:, None] > other[None, :]).sum()
+    ties = (genuine[:, None] == other[None, :]).sum()
+    return float((greater + 0.5 * ties) / (len(genuine) * len(other)))
+
+
+def headline(
+    rows: Sequence[Mapping],
+    metric: str,
+    *,
+    other: str = "contaminant",
+    n_boot: int = 2000,
+    rng: np.random.Generator | None = None,
+) -> dict[str, float]:
+    """Genus-median comparison of genuine against ``other`` (``contaminant`` or ``control``)."""
+    rng = rng if rng is not None else np.random.default_rng()
+    a = np.array(list(genus_medians(rows, metric, "genuine").values()))
+    b = np.array(list(genus_medians(rows, metric, other).values()))
+    out = {
+        "metric": metric,
+        "other": other,
+        "n_genuine": len(a),
+        "n_other": len(b),
+        "median_genuine": NAN,
+        "median_other": NAN,
+        "u": NAN,
+        "p": NAN,
+        "auc": NAN,
+        "auc_lo": NAN,
+        "auc_hi": NAN,
+    }
+    if len(a) == 0 or len(b) == 0:
+        return out
+    out["median_genuine"], out["median_other"] = float(np.median(a)), float(np.median(b))
+    out["auc"] = auc(a, b)
+    if len(a) > 1 or len(b) > 1:
+        test = stats.mannwhitneyu(a, b, alternative="two-sided")
+        out["u"], out["p"] = float(test.statistic), float(test.pvalue)
+        boot = [auc(rng.choice(a, len(a)), rng.choice(b, len(b))) for _ in range(n_boot)]
+        out["auc_lo"], out["auc_hi"] = (float(x) for x in np.percentile(boot, [2.5, 97.5]))
+    return out
+
+
+def mixed_model(rows: Sequence[Mapping], metric: str) -> dict[str, float | str] | None:
+    """The class coefficient of the mixed model over loci, or ``None`` without statsmodels."""
+    try:
+        import statsmodels.api as sm
+    except ImportError:
+        return None
+    keep = [
+        r
+        for r in rows
+        if classify(r) in ("genuine", "contaminant")
+        and math.isfinite(float(r[metric]))
+        and float(r["median_depth"]) > 0
+    ]
+    result: dict[str, float | str] = {"metric": metric, "n_loci": len(keep)}
+    genera = [r["genus"] for r in keep]
+    if len(set(genera)) < 2 or len({classify(r) for r in keep}) < 2:
+        return {**result, "status": "too few genera or classes"}
+    y = np.array([float(r[metric]) for r in keep])
+    x = np.column_stack(
+        [
+            np.ones(len(keep)),
+            [classify(r) == "contaminant" for r in keep],
+            [math.log(float(r["median_depth"])) for r in keep],
+            [float(r["motif_length"]) for r in keep],
+        ]
+    ).astype(float)
+    try:
+        fit = sm.MixedLM(y, x, groups=np.array(genera)).fit(reml=True)
+    except Exception as error:  # statsmodels raises LinAlgError, ValueError, ConvergenceWarning
+        return {**result, "status": f"failed: {type(error).__name__}"}
+    names = ("intercept", "contaminant", "log_depth", "motif_length")
+    for i, name in enumerate(names):
+        result[f"coef_{name}"] = float(fit.params[i])
+        result[f"p_{name}"] = float(fit.pvalues[i])
+    result["status"] = "ok" if fit.converged else "not converged"
+    return result
+
+
+def titration(
+    rows_for: Callable[[float], list[dict]],
+    fractions: Sequence[float],
+    metric: str,
+    *,
+    other: str = "contaminant",
+    rng: np.random.Generator | None = None,
+    n_boot: int = 500,
+) -> list[dict[str, float]]:
+    """The headline per thinning fraction; ``rows_for(f)`` is the locus table at fraction ``f``.
+
+    ``median_depth`` is the median locus depth of the rows, the x axis of the titration.
+    """
+    out = []
+    for fraction in fractions:
+        rows = rows_for(fraction)
+        depths = [float(r["median_depth"]) for r in rows if classify(r) in ("genuine", other)]
+        out.append(
+            {
+                "fraction": fraction,
+                "median_depth": float(np.median(depths)) if depths else NAN,
+                **headline(rows, metric, other=other, n_boot=n_boot, rng=rng),
+            }
+        )
+    return out
+
+
+def permanova(
+    distances: np.ndarray,
+    groups: Sequence[str],
+    *,
+    strata: Sequence[str] | None = None,
+    n_perm: int = 999,
+    rng: np.random.Generator | None = None,
+) -> dict[str, float]:
+    """One-way PERMANOVA of a square distance matrix.
+
+    ``pseudo_f = (SS_between / (g - 1)) / (SS_within / (n - g))``, ``r2 = SS_between /
+    SS_total``, and ``p`` the share of label permutations (within each stratum) whose
+    pseudo-F reaches the observed one. ``within_mean`` and ``between_mean`` are the mean
+    distances inside and across groups and ``gap`` their difference.
+    """
+    rng = rng if rng is not None else np.random.default_rng()
+    d = np.asarray(distances, dtype=float)
+    n = len(groups)
+    labels = np.unique(np.asarray(groups), return_inverse=True)[1]
+    g = labels.max() + 1 if n else 0
+    out = dict.fromkeys(
+        ("n", "n_groups", "pseudo_f", "r2", "p", "within_mean", "between_mean", "gap"), NAN
+    )
+    out["n"], out["n_groups"] = n, int(g)
+    if g < 2 or n <= g:
+        return out
+    ss_total = (d**2).sum() / (2 * n)
+
+    def within(lab: np.ndarray) -> float:
+        return float(
+            sum(
+                (d[np.ix_(lab == k, lab == k)] ** 2).sum() / (2 * (lab == k).sum())
+                for k in range(g)
+            )
+        )
+
+    def statistic(lab: np.ndarray) -> float:
+        ss_within = within(lab)
+        if ss_within <= 0:
+            return math.inf
+        return ((ss_total - ss_within) / (g - 1)) / (ss_within / (n - g))
+
+    observed = statistic(labels)
+    same = labels[:, None] == labels[None, :]
+    pairs = ~np.eye(n, dtype=bool)
+    out["pseudo_f"] = float(observed)
+    out["r2"] = float(1 - within(labels) / ss_total) if ss_total > 0 else 0.0
+    out["within_mean"] = float(d[same & pairs].mean()) if (same & pairs).any() else NAN
+    out["between_mean"] = float(d[~same].mean())
+    out["gap"] = out["between_mean"] - out["within_mean"]
+    blocks = (
+        [np.arange(n)]
+        if strata is None
+        else [np.flatnonzero(np.asarray(strata) == s) for s in np.unique(np.asarray(strata))]
+    )
+    hits = 0
+    for _ in range(n_perm):
+        shuffled = labels.copy()
+        for block in blocks:
+            shuffled[block] = labels[rng.permutation(block)]
+        hits += statistic(shuffled) >= observed - 1e-12
+    out["p"] = (1 + hits) / (1 + n_perm)
+    return out
+
+
+def sample_distances(
+    samples: Mapping[str, Mapping[str, Mapping[int, int]]],
+    groups: Mapping[str, str],
+    *,
+    min_reads: int = 3,
+    min_groups: int = 2,
+) -> tuple[list[str], np.ndarray, dict[str, int]]:
+    """``(names, distance matrix, info)`` for ``samples = {sample: {locus: counts}}``.
+
+    The distance is the mean over loci both samples have at least ``min_reads`` fragments at
+    of the plug-in JSD between their allele distributions, over loci seen in at least
+    ``min_groups`` groups. A pair sharing no locus gets the mean of the other distances;
+    ``info`` counts the loci used and the pairs filled that way.
+    """
+    names = sorted(samples)
+    index = {name: i for i, name in enumerate(names)}
+    by_locus: dict[str, dict[str, Mapping[int, int]]] = defaultdict(dict)
+    for name in names:
+        for locus, counts in samples[name].items():
+            if sum(counts.values()) >= min_reads:
+                by_locus[locus][name] = counts
+    total = np.zeros((len(names), len(names)))
+    shared = np.zeros_like(total)
+    used = 0
+    for by_sample in by_locus.values():
+        if len({groups[name] for name in by_sample}) < min_groups or len(by_sample) < 2:
+            continue
+        used += 1
+        members = sorted(by_sample)
+        matrix = to_matrix([by_sample[m] for m in members])
+        p = matrix / matrix.sum(axis=1, keepdims=True)
+        k = len(members)
+        pair = jsd(np.stack([np.stack([p[i], p[j]]) for i in range(k) for j in range(k)])).reshape(
+            k, k
+        )
+        ids = [index[m] for m in members]
+        total[np.ix_(ids, ids)] += pair
+        shared[np.ix_(ids, ids)] += 1
+    with np.errstate(invalid="ignore", divide="ignore"):
+        d = total / shared
+    np.fill_diagonal(d, 0.0)
+    missing = np.isnan(d)
+    filled = int(missing.sum() // 2)
+    if missing.any():
+        d[missing] = (
+            np.nanmean(d[~missing & ~np.eye(len(names), dtype=bool)])
+            if (~missing & ~np.eye(len(names), dtype=bool)).any()
+            else 0.0
+        )
+    return names, d, {"loci": used, "pairs_filled": filled}
+
+
+def h2(
+    samples: Mapping[str, Mapping[str, Mapping[int, int]]],
+    groups: Mapping[str, str],
+    *,
+    strata: Mapping[str, str] | None = None,
+    min_reads: int = 3,
+    n_perm: int = 999,
+    rng: np.random.Generator | None = None,
+) -> dict[str, float]:
+    """PERMANOVA of ``groups`` over :func:`sample_distances`, permuting within ``strata``."""
+    names, d, info = sample_distances(samples, groups, min_reads=min_reads)
+    result = permanova(
+        d,
+        [groups[n] for n in names],
+        strata=None if strata is None else [strata[n] for n in names],
+        n_perm=n_perm,
+        rng=rng,
+    )
+    return {**result, "loci": info["loci"], "pairs_filled": info["pairs_filled"]}
