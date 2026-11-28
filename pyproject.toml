@@ -37,6 +37,9 @@ test = "pytest"
 
 [tool.pixi.feature.test.dependencies]
 pytest = ">=9.1.1,<10"
+numpy = "*"
+scipy = "*"
+statsmodels = "*"
 
 [tool.pixi.feature.lint.tasks]
 lint = "ruff check . && ruff format --check ."
