@@ -33,7 +33,7 @@ Changing any value after the first tongue, stool or Salter result is a deviation
 to be reported as one; the sensitivity grid is the pre-declared way to show how much the
 choice matters.
 
-Commit: `COMMIT_HASH_PLACEHOLDER`
+Commit: `ae6ad5ef947bdddb5c4b7077622de648be0f0ac9`
 
 ### What the pilot data showed
 
@@ -48,7 +48,7 @@ Commit: `COMMIT_HASH_PLACEHOLDER`
   -0.0008, SD 0.010, 95th percentile 0 and maximum 0, with no `p_perm` below 0.05. Loci at
   10,000 read pairs (11) behave the same; 1,000 read pairs yields none.
 - **`n_match`, `n_rep`, `n_perm`.** Over four seeds the per-locus SD of `JSD_excess` on
-  plaque is 0.0007 at 20 draws and 200 shuffles, against 0.0087 spread between loci, and
+  plaque is 0.0007 at 20 draws and 200 shuffles, against 0.087 spread between loci, and
   0.0002 at 100 and 1,000 for 7 times the runtime. A permutation p-value resolves to
   1/201. The plaque and spike tables take 0.6 s and 5.3 s.
 - **Thinning.** Plaque loci with between-sample metrics fall from 181 at fraction 1 to 90,
