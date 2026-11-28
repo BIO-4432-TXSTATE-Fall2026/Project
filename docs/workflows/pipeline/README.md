@@ -63,7 +63,7 @@ Two properties of the tarballs shape the pipe:
 catalog : TR_CATALOG (one task per panel spec) ─┐
           TR_LOCI (merge + anchors + FASTA) ◄───┘
           TR_SCREEN ×2 (chm13 = exclude, hmp-mock = annotate) → TR_PANEL
-filter  : TR_FILTER (one task per HMP sample, gate = tr-panel.fa) → FILTER_SUMMARY
+filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-panel.fa) → FILTER_SUMMARY
 alleles : TR_ALLELES (one task per sample) → ALLELE_TABLE
 spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → ALLELE_TABLE (alias SPIKE_TABLE)
           → SPIKE_CHECK, SPIKE_MIX (the hosts' alleles.tsv comes from the alleles part)
@@ -185,6 +185,16 @@ its FASTQ framing check, so a stray line from the gate still fails the sample. b
 credits a k-mer shared by several loci to the first one loaded, so a read lists the loci
 that own the k-mers it hit, which `alleles` then confirms against the anchors.
 
+**SRA runs.** `--filter_sra_specs` names `sra`-dataset specs, such as
+`contaminants/salter-reads`, whose runs are filtered beside the HMP samples: one task per
+lock record, the sample being the run accession. A run is one small `.sra` object, so
+`filter` fetches it into the task directory (checked against the lock's ETag and size),
+pipes `fasterq-dump --split-spot --stdout` into the same bbduk gate and writer, and deletes
+the archive, whether or not the run succeeded. Both mates of a spot arrive as
+`@ERR588920.1/1` and `@ERR588920.1/2`, so `alleles` collapses them into one fragment as
+it does for HMP. The counts table has the same columns; `--decompressor` and the tarball
+routing do not apply, and `--decompressor-threads` is `fasterq-dump`'s thread count.
+
 `filter --fastq PATH --sample NAME` skips the stream, the decompressor and the tar and
 feeds a local FASTQ (plain or `.gz`) through the same gate and writer, with the same two
 outputs. That is how `TR_GATE` gates the simulated reads.
@@ -255,7 +265,7 @@ them, so a call that is not the true length is a bug in one of them.
 
 ### `SPIKE_MIX`
 
-For each host (`--spike_hosts`, default every sample in `results/alleles/alleles.tsv`),
+For each host (`--spike_hosts`, default every sample in `results/alleles/alleles.tsv` that matches `--spike_host_pattern`, `^SRS`, so Salter's runs are not spiked),
 simulated genome and depth, the host's allele counts and the genome's are summed into the
 sample `<host>+<genome>@<reads>`. `alleles-spiked.tsv` has the shape of `alleles.tsv`.
 `spike-labels.tsv` (`sample, host, batch, reads, locus_id, contaminant`) has one row per
@@ -290,6 +300,7 @@ reads to the caller directly.
 | `screen_fragment`, `screen_overlap` | 100, 50 | Fragment length and overlap                     |
 | `filter_body_sites`    | `subgingival-plaque` | Comma-separated lockfiles under `manifests/hmp/` |
 | `filter_sample_locks`  | null                 | A glob of lockfiles; overrides the body sites   |
+| `filter_sra_specs`     | `''`                 | Comma-separated `sra` specs under `manifests/`; each run is a sample |
 | `filter_k`, `filter_hdist` | 25, 1            | bbduk's k-mer length and Hamming distance, for the gate and the screens |
 | `filter_threads`       | 2                    | bbduk's threads; the decompressor gets the rest |
 | `filter_decompressor`  | `lbzip2`             | `bzip2` is the single-core fallback             |
@@ -299,7 +310,8 @@ reads to the caller directly.
 | `spike_spec`           | `reference/kit`      | The genomes the reads are simulated from        |
 | `spike_reads`          | `1000 10000 100000`  | Read pairs simulated per genome, space-separated |
 | `spike_seed`           | 1                    | `randomreads` seed                              |
-| `spike_hosts`          | null                 | Comma-separated samples to mix into; null is every sample in `alleles.tsv` |
+| `spike_hosts`          | null                 | Comma-separated samples to mix into; null is the samples matching `spike_host_pattern` |
+| `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 
 The catalogs use the `catalog_*` finder settings, shared with `--stage preprocess`. The
 target-genus catalog, the kit catalog and the mock screen all arrive through `panel_specs`
