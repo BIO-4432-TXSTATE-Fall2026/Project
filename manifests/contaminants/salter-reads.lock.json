@@ -1,0 +1,346 @@
+{
+  "spec": "contaminants/salter-reads.json",
+  "dataset": "sra",
+  "source": "s3://sra-pub-run-odp/sra/",
+  "files": [
+    {
+      "key": "sra/ERR588920/ERR588920",
+      "size": 51147746,
+      "etag": "ca4f8210a2d0b6892b913eaa48ac6ce6-7",
+      "last_modified": "2021-03-21T00:00:38Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588921/ERR588921",
+      "size": 21008973,
+      "etag": "76d01c3ab60d34db3463aad7dddb736a-3",
+      "last_modified": "2021-02-04T20:57:07Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588922/ERR588922",
+      "size": 79315,
+      "etag": "3740d1c238d611636ae620c1b6b3c943",
+      "last_modified": "2021-02-08T22:16:27Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588923/ERR588923",
+      "size": 52347,
+      "etag": "33dcd983050d19459f1e2bdd7e0550b7",
+      "last_modified": "2021-02-15T10:49:17Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588924/ERR588924",
+      "size": 36014,
+      "etag": "9cf95318580adfca2093dff3fd03d961",
+      "last_modified": "2021-02-11T07:05:34Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588925/ERR588925",
+      "size": 38249,
+      "etag": "0748d0ef32fb3e824955acc92a880eb7",
+      "last_modified": "2021-03-01T14:47:18Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588926/ERR588926",
+      "size": 37408,
+      "etag": "d137fa237224aedcf750320eeeb8bc7b",
+      "last_modified": "2021-02-28T11:42:04Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588927/ERR588927",
+      "size": 37428,
+      "etag": "990425118679c5fdd158ead9f36743d8",
+      "last_modified": "2021-03-08T09:53:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588928/ERR588928",
+      "size": 37057,
+      "etag": "0c46f8ad8736e6b376c7437f3d790efd",
+      "last_modified": "2021-03-17T19:45:25Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588929/ERR588929",
+      "size": 37500,
+      "etag": "22239ccade84f2aed36de4a1d2a56a27",
+      "last_modified": "2021-03-17T10:13:51Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588930/ERR588930",
+      "size": 55618824,
+      "etag": "83ab917d2833e4e6dbd447e2c41cb4ac-7",
+      "last_modified": "2021-03-21T04:35:22Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588931/ERR588931",
+      "size": 133444381,
+      "etag": "74cc477d120d3615a701394a866d80ab-16",
+      "last_modified": "2021-03-29T23:13:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588932/ERR588932",
+      "size": 113456359,
+      "etag": "407c718e53b7b0a42072b2c47d3ba0e1-14",
+      "last_modified": "2021-03-18T20:02:18Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588933/ERR588933",
+      "size": 3639487,
+      "etag": "26e94c9a24c19775cbee36c67ccad8b9",
+      "last_modified": "2021-03-25T11:29:09Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588934/ERR588934",
+      "size": 7630912,
+      "etag": "cb3f5a07f781cf2b08c83f1280047ee6",
+      "last_modified": "2021-04-02T12:42:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588935/ERR588935",
+      "size": 1445316,
+      "etag": "ab9d1549e07ec70adc9f2831a5455ee8",
+      "last_modified": "2021-03-14T04:04:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588936/ERR588936",
+      "size": 1037035,
+      "etag": "be34465feded0a7a15ea188e043bc301",
+      "last_modified": "2021-03-03T05:06:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588937/ERR588937",
+      "size": 1036965,
+      "etag": "42b14e07f6e1e13dcc4b8256db034a3b",
+      "last_modified": "2021-03-05T05:00:22Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588938/ERR588938",
+      "size": 393848,
+      "etag": "43c2093d1f28777af5985f16ae1e0ab2",
+      "last_modified": "2021-03-26T11:19:07Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588939/ERR588939",
+      "size": 858628,
+      "etag": "67e84c8ad63d88aa1539fdb6c53ed6af",
+      "last_modified": "2021-04-05T05:20:43Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588940/ERR588940",
+      "size": 54424571,
+      "etag": "b19f53823692adda16acff5b2b7a9f26-7",
+      "last_modified": "2021-02-14T04:53:49Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588941/ERR588941",
+      "size": 19861819,
+      "etag": "1c89074078d26b249fce881e8d32a026-3",
+      "last_modified": "2021-03-10T04:54:43Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588942/ERR588942",
+      "size": 4046286,
+      "etag": "7bec6eedceb978f336950d3cc9ebf0e8",
+      "last_modified": "2021-02-09T23:58:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588943/ERR588943",
+      "size": 1523574,
+      "etag": "48832f1d43eb70764b57ee614a92066d",
+      "last_modified": "2021-03-29T10:42:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588944/ERR588944",
+      "size": 1917729,
+      "etag": "de4e912cee4eabce32999d59c694e524",
+      "last_modified": "2021-02-05T06:52:51Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588945/ERR588945",
+      "size": 1130735,
+      "etag": "058c1bd8e010da297efc2cf785cffe32",
+      "last_modified": "2021-02-09T09:01:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588946/ERR588946",
+      "size": 1234227,
+      "etag": "ef2b73679d56d91add40cb7fed966bd7",
+      "last_modified": "2021-02-15T00:27:53Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588947/ERR588947",
+      "size": 1519407,
+      "etag": "4e569a177d53edfe5bd2aa99ea18f38c",
+      "last_modified": "2021-02-05T17:01:12Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588948/ERR588948",
+      "size": 1390567,
+      "etag": "534098232da103c7cda8188c90bef9b4",
+      "last_modified": "2021-03-08T17:05:39Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588949/ERR588949",
+      "size": 572985,
+      "etag": "6155e7ebdc22f94300e53ffd94abf675",
+      "last_modified": "2021-03-01T20:47:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588950/ERR588950",
+      "size": 336879,
+      "etag": "0583372378a9e979f59546901aed4d56",
+      "last_modified": "2021-02-14T09:38:06Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588951/ERR588951",
+      "size": 2811268,
+      "etag": "08f14cdb8a4724df9b16db6c801e2a31",
+      "last_modified": "2021-02-26T02:15:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588952/ERR588952",
+      "size": 1573053,
+      "etag": "d58fe56726f09da562b9d11768d8ee11",
+      "last_modified": "2021-03-11T09:57:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588953/ERR588953",
+      "size": 4258057,
+      "etag": "fa193ee3fb24c100add8ac2a584deb84",
+      "last_modified": "2021-03-10T15:27:09Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR588954/ERR588954",
+      "size": 95758,
+      "etag": "9f7a29f0a7aed4cf41d4b1e871000b18",
+      "last_modified": "2021-02-11T19:44:34Z",
+      "sha256": null,
+      "downloaded_at": null
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-11-28T15:12:26.625408Z",
+      "spec_sha256": "8bddc5b1ddf907f51d5b7a60143d269b6af953c2aa51bbeb1ee0b434dd77a88a",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.14.7",
+        "provider": {
+          "type": "s3",
+          "bucket": "sra-pub-run-odp",
+          "region": "us-east-1",
+          "anonymous": true,
+          "boto3": "1.43.92"
+        }
+      },
+      "files": 35,
+      "bytes": 487770707,
+      "added": [
+        "sra/ERR588920/ERR588920",
+        "sra/ERR588921/ERR588921",
+        "sra/ERR588922/ERR588922",
+        "sra/ERR588923/ERR588923",
+        "sra/ERR588924/ERR588924",
+        "sra/ERR588925/ERR588925",
+        "sra/ERR588926/ERR588926",
+        "sra/ERR588927/ERR588927",
+        "sra/ERR588928/ERR588928",
+        "sra/ERR588929/ERR588929",
+        "sra/ERR588930/ERR588930",
+        "sra/ERR588931/ERR588931",
+        "sra/ERR588932/ERR588932",
+        "sra/ERR588933/ERR588933",
+        "sra/ERR588934/ERR588934",
+        "sra/ERR588935/ERR588935",
+        "sra/ERR588936/ERR588936",
+        "sra/ERR588937/ERR588937",
+        "sra/ERR588938/ERR588938",
+        "sra/ERR588939/ERR588939",
+        "sra/ERR588940/ERR588940",
+        "sra/ERR588941/ERR588941",
+        "sra/ERR588942/ERR588942",
+        "sra/ERR588943/ERR588943",
+        "sra/ERR588944/ERR588944",
+        "sra/ERR588945/ERR588945",
+        "sra/ERR588946/ERR588946",
+        "sra/ERR588947/ERR588947",
+        "sra/ERR588948/ERR588948",
+        "sra/ERR588949/ERR588949",
+        "sra/ERR588950/ERR588950",
+        "sra/ERR588951/ERR588951",
+        "sra/ERR588952/ERR588952",
+        "sra/ERR588953/ERR588953",
+        "sra/ERR588954/ERR588954"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": []
+    }
+  ]
+}
