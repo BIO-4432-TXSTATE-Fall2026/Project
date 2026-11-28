@@ -39,7 +39,7 @@ def call(*reads: str, mismatches: int = 1, anchors=None):
     anchors = anchors or {"L000001": (L1, R1), "L000002": (L2, R2)}
     import io
 
-    return alleles_cli.call_alleles(io.StringIO("".join(reads)), anchors, mismatches)
+    return alleles_cli.call_alleles(io.StringIO("".join(reads)), anchors, mismatches)[:2]
 
 
 def test_a_spanning_read_gives_the_gap_between_its_anchors():
@@ -184,6 +184,27 @@ def test_the_command_writes_the_tables(tmp_path):
         "pairs_collapsed": "1",
         "pairs_discordant": "0",
     }
+
+
+def test_fragments_option_lists_each_spanning_fragment(tmp_path):
+    panel = tmp_path / "tr-panel.tsv"
+    panel.write_text(PANEL)
+    reads = tmp_path / "S1.loci.fastq.gz"
+    body = L1 + repeat(6) + R1
+    with gzip.open(reads, "wt") as f:
+        f.write(record("f/1", body, "L000001") + record("f/2", rc(body), "L000001"))
+        f.write(record("h/1", L1 + repeat(9) + R1, "L000001"))
+        f.write(record("g/1", dna(50), "L000002"))
+    out = tmp_path / "out"
+    main(["alleles", str(reads), f"--panel={panel}", f"--out-dir={out}", "--fragments"])
+    with gzip.open(out / "S1.fragments.tsv.gz", "rt") as f:
+        assert list(csv.reader(f, delimiter="\t")) == [
+            ["fragment", "locus_id", "allele_bp"],
+            ["f", "L000001", "18"],
+            ["h", "L000001", "27"],
+        ]
+    main(["alleles", str(reads), f"--panel={panel}", f"--out-dir={tmp_path / 'plain'}"])
+    assert not (tmp_path / "plain" / "S1.fragments.tsv.gz").exists()
 
 
 def test_anchor_option_matches_only_the_bases_next_to_the_repeat(tmp_path):

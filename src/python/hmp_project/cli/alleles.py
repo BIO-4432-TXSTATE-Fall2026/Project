@@ -29,6 +29,9 @@ Outputs, no stutter correction: raw length counts for the entropy stage.
 - ``<sample>.allele-stats.tsv``: ``sample, reads_in, spanning, flanking, ambiguous,
   unassigned, pairs_collapsed, pairs_discordant``. The first five count reads; the last
   two count fragments with more than one read and the ones whose mates disagree.
+- ``<sample>.fragments.tsv.gz``, with ``--fragments``: ``fragment, locus_id, allele_bp``,
+  one row per spanning fragment and locus, the fragment being the read-name stem. It is
+  what ``spike-mix`` subsamples, so that each host gets its own draw of a genome's reads.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ from typing import IO
 
 ID_SEPARATOR = "|"
 ALLELE_COLUMNS = ("sample", "locus_id", "allele_bp", "reads")
+FRAGMENT_COLUMNS = ("fragment", "locus_id", "allele_bp")
 STATS_COLUMNS = (
     "sample",
     "reads_in",
@@ -87,6 +91,11 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         help="anchor bases to match, next to the repeat; default: the panel's whole anchor",
     )
     parser.add_argument("--mismatches", type=int, default=1, help="Hamming distance per anchor")
+    parser.add_argument(
+        "--fragments",
+        action="store_true",
+        help="also write <sample>.fragments.tsv.gz: one row per spanning fragment and locus",
+    )
     parser.add_argument("--out-dir", type=Path, default=Path("."))
     parser.set_defaults(handler=run)
 
@@ -96,12 +105,14 @@ def run(args: argparse.Namespace) -> None:
     try:
         anchors = read_anchors(args.panel, args.anchor)
         with open_reads(args.reads) as f:
-            alleles, stats = call_alleles(f, anchors, args.mismatches)
+            alleles, stats, fragments = call_alleles(f, anchors, args.mismatches)
     except ValueError as error:
         raise SystemExit(f"{sample}: {error}") from None
     args.out_dir.mkdir(parents=True, exist_ok=True)
     write_alleles(args.out_dir / f"{sample}.alleles.tsv", sample, alleles)
     write_stats(args.out_dir / f"{sample}.allele-stats.tsv", sample, stats)
+    if args.fragments:
+        write_fragments(args.out_dir / f"{sample}.fragments.tsv.gz", fragments)
     print(
         f"{sample}: {stats['spanning']} spanning, {stats['flanking']} flanking, "
         f"{stats['ambiguous']} ambiguous of {stats['reads_in']} reads; "
@@ -212,8 +223,9 @@ def records(lines: IO[str]) -> Iterator[tuple[str, str]]:
 
 def call_alleles(
     lines: IO[str], anchors: dict[str, tuple[str, str]], mismatches: int
-) -> tuple[Counter[tuple[str, int]], dict[str, int]]:
-    """Allele counts per ``(locus_id, allele_bp)`` and the read statistics."""
+) -> tuple[Counter[tuple[str, int]], dict[str, int], list[tuple[str, str, int]]]:
+    """Allele counts per ``(locus_id, allele_bp)``, the read statistics, and the
+    ``(fragment, locus_id, allele_bp)`` of every spanning fragment."""
     stats = dict.fromkeys(STATS_COLUMNS[1:], 0)
     fragments: dict[tuple[str, str], list[Call]] = defaultdict(list)
     for header, sequence in records(lines):
@@ -238,7 +250,8 @@ def call_alleles(
         fragments[(stem, call.locus)].append(call)
 
     alleles: Counter[tuple[str, int]] = Counter()
-    for (_, locus), mates in fragments.items():
+    spanning: list[tuple[str, str, int]] = []
+    for (stem, locus), mates in fragments.items():
         if len(mates) > 1:
             stats["pairs_collapsed"] += 1
         spans = [call for call in mates if call.allele is not None]
@@ -246,8 +259,10 @@ def call_alleles(
             stats["pairs_discordant"] += 1
         if spans:
             # min is stable, so a tie keeps the first mate read.
-            alleles[(locus, min(spans, key=lambda call: call.mismatches).allele)] += 1
-    return alleles, stats
+            allele = min(spans, key=lambda call: call.mismatches).allele
+            alleles[(locus, allele)] += 1
+            spanning.append((stem, locus, allele))
+    return alleles, stats, spanning
 
 
 def write_alleles(path: Path, sample: str, alleles: Counter[tuple[str, int]]) -> None:
@@ -256,6 +271,13 @@ def write_alleles(path: Path, sample: str, alleles: Counter[tuple[str, int]]) ->
         writer.writerow(ALLELE_COLUMNS)
         for (locus, allele), reads in sorted(alleles.items()):
             writer.writerow([sample, locus, allele, reads])
+
+
+def write_fragments(path: Path, fragments: list[tuple[str, str, int]]) -> None:
+    with gzip.open(path, "wt", newline="") as f:
+        writer = csv.writer(f, delimiter="\t", lineterminator="\n")
+        writer.writerow(FRAGMENT_COLUMNS)
+        writer.writerows(sorted(fragments))
 
 
 def write_stats(path: Path, sample: str, stats: dict[str, int]) -> None:
