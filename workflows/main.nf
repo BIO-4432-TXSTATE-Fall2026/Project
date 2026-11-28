@@ -157,6 +157,7 @@ workflow CATALOG {
     panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.fasta), 'TR panel')
     panel_table = TR_PANEL.out.table
     panel_fasta = TR_PANEL.out.fasta
+    taxa = GENOME_TAXA.out.table
 }
 
 // The streaming read filter: each HMP sample streamed from S3 through a k-mer gate built
@@ -231,7 +232,7 @@ workflow ALLELES {
     samples = reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
 
     TR_ALLELES(announceStart(samples, 'TR alleles'), panel_table.first(), anchor,
-               params.alleles_mismatches)
+               params.alleles_mismatches, false)
     ALLELE_TABLE(TR_ALLELES.out.alleles.collect(), TR_ALLELES.out.stats.collect(),
                  params.alleles_table, params.alleles_stats_table)
 
@@ -242,14 +243,17 @@ workflow ALLELES {
 
 // The spike-in benchmark: reads simulated from the kit genomes go through the gate and the
 // caller as a sample's do, and their alleles, whose true lengths the panel records, are
-// scored (SPIKE_CHECK) and mixed into the hosts' alleles as labelled contaminants
-// (SPIKE_MIX). The mix reads the hosts' allele table, which an earlier alleles run
-// published unless the alleles part runs too.
+// scored (SPIKE_CHECK). A large pool of reads per genome is called with its fragments kept,
+// and SPIKE_MIX draws from each pool independently for every host, mixing kit-like batches
+// of genomes into the hosts' alleles as labelled contaminants. The mix reads the hosts'
+// allele table, which an earlier alleles run published unless the alleles part runs too,
+// and the genome taxa that name the kit genera.
 workflow SPIKE {
     take:
     panel_fasta
     panel_table
     host_alleles
+    taxa
 
     main:
     spec = manifestSpec(params.spike_spec)
@@ -257,7 +261,7 @@ workflow SPIKE {
     hosts = params.spike_hosts == null ? '' : params.spike_hosts
 
     SIMULATE_READS(announceStart(channel.of(spec), 'Spike-in reads'), specLock(spec),
-                   params.spike_reads, params.spike_seed)
+                   params.spike_reads, params.spike_pool, params.spike_seed)
 
     simulated = SIMULATE_READS.out.reads.flatten().map { file ->
         tuple(file.name.replace('.fastq.gz', ''), file)
@@ -265,17 +269,21 @@ workflow SPIKE {
     TR_GATE(simulated, panel_fasta.first(), params.filter_k, params.filter_hdist)
 
     gated = TR_GATE.out.reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
-    SPIKE_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches)
+    SPIKE_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches, true)
     SPIKE_TABLE(SPIKE_ALLELES.out.alleles.collect(), SPIKE_ALLELES.out.stats.collect(),
                 params.spike_alleles_table, params.spike_stats_table)
 
     SPIKE_CHECK(panel_table.first(), SPIKE_TABLE.out.alleles, SPIKE_TABLE.out.stats)
-    SPIKE_MIX(panel_table.first(), host_alleles.first(), SPIKE_TABLE.out.alleles, hosts,
-              params.spike_host_pattern)
+    pools = SPIKE_ALLELES.out.fragments
+        .filter { file -> file.name.endsWith("@${params.spike_pool}.fragments.tsv.gz") }
+        .collect()
+    SPIKE_MIX(panel_table.first(), host_alleles.first(), pools, taxa.first(), hosts,
+              params.spike_host_pattern, params.spike_reads, params.spike_seed,
+              params.spike_duplicates, params.spike_alpha)
 
     emit:
     check = announceDone(SPIKE_CHECK.out.check, 'Spike-in check')
-    mixed = SPIKE_MIX.out.alleles.mix(SPIKE_MIX.out.labels)
+    mixed = SPIKE_MIX.out.alleles.mix(SPIKE_MIX.out.labels, SPIKE_MIX.out.batches)
     tables = SPIKE_TABLE.out.alleles.mix(SPIKE_TABLE.out.stats)
 }
 
@@ -335,6 +343,7 @@ workflow {
         // reads what an earlier catalog run published.
         panel_fasta = channel.empty()
         panel_table = channel.empty()
+        taxa = channel.empty()
         if ('catalog' in parts) {
             built = CATALOG()
             panel_catalogs = built.catalogs
@@ -344,6 +353,7 @@ workflow {
             panel = built.panel
             panel_fasta = built.panel_fasta
             panel_table = built.panel_table
+            taxa = built.taxa
         }
         else {
             if ('filter' in parts || 'spike' in parts) {
@@ -351,6 +361,9 @@ workflow {
             }
             if ('alleles' in parts || 'spike' in parts) {
                 panel_table = published('catalog/tr-panel.tsv')
+            }
+            if ('spike' in parts) {
+                taxa = published('catalog/genome-taxa.tsv')
             }
         }
         gated = channel.empty()
@@ -376,7 +389,7 @@ workflow {
             host_alleles = published('alleles/alleles.tsv')
         }
         if ('spike' in parts) {
-            spiked = SPIKE(panel_fasta, panel_table, host_alleles)
+            spiked = SPIKE(panel_fasta, panel_table, host_alleles, taxa)
             spike_check = spiked.check
             spike_mixed = spiked.mixed
             spike_tables = spiked.tables
