@@ -83,6 +83,39 @@ leaving a pipe idle.
 
 ## Run record
 
+Run `scruffy_bhabha` (head job 1643782), 2026-11-29, clone at `6be90e6`, 7 min 33 s. It
+used the defaults: the four panel specs and `screen_mask_tract=true`, so the human screen
+ran over the tract-masked reference (rule (c)). It resumed from `tiny_monod`. The first
+sync of `reference/bongori` completed without error, and no task failed.
+
+| Spec | Calls | Groups | Members | Excluded by human | Rate | Groups kept |
+|---|---|---|---|---|---|---|
+| `reference/hmp-target` | 16,790 | 11,666 | 15,963 | 3,980 | 34.1% | 7,686 |
+| `reference/kit` | 76,742 | 35,237 | 36,718 | 4,904 | 13.9% | 30,333 |
+| `reference/misclassified` | 8,264 | 4,102 | 4,505 | 1,022 | 24.9% | 3,080 |
+| `reference/bongori` | 2,120 | 634 | 1,814 | 72 | 11.4% | 562 |
+| all | 103,916 | 51,592 | 59,000 | 9,967 | 19.3% | 41,625 |
+
+A group can hold members of more than one spec, so the per-spec group counts do not sum to
+the total. The `hmp-target` and `kit` rows equal the `tiny_monod` masked screen (34.1 and
+13.9 percent, within three groups on target). The misclassified genomes lose a quarter of
+their groups to the human screen and *S. bongori* an eighth.
+
+- **Panel.** 41,625 groups and 47,240 members (`tr-panel.tsv`), against 33,457 groups
+  before the two new specs and the masked screen. By role, the groups are 30,333 `kit`,
+  7,650 `target`, 3,044 `misclassified`, 562 `bongori`, and 36 `misclassified;target`
+  (*Streptococcus* genomes in both specs). By member: 31,666 kit, 10,327 target, 3,406
+  misclassified, 1,605 *S. bongori* and 236 `misclassified;target`.
+- **Genera.** The 244 panel genomes cover 15 genera: 198 target genomes in 6 genera, 30 kit
+  genomes in 5, 10 misclassified genomes in 4 (*Streptococcus*, *Staphylococcus*,
+  *Mycobacterium*, *Waddlia*; *Streptococcus* is also a target genus), and 6 *S. bongori*
+  genomes (*Salmonella*).
+- **Shared groups.** 4 groups have members in more than one genus: *Porphyromonas* with
+  *Prevotella* (target) and *Burkholderia* with *Methylobacterium* (kit).
+- **Mock annotation.** 7,348 panel members have mock fragments.
+
+## Earlier run record
+
 Run `clever_galileo` (head job 1633389), 2026-11-28, clone at `9068dc8`. The per-spec
 catalogs were reused from an identical earlier run of the same code (`-resume`).
 

@@ -241,12 +241,15 @@ The human reference they are screened against is `manifests/reference/chm13.json
       fragment hits is excluded from the panel (`docs/pipeline/catalog.md`). It is a
       sequence screen, not a coordinate one, because a bacterial contig and CHM13 share no
       coordinate system
-- [ ] Screen the misclassified genomes against CHM13
+- [x] Screen the misclassified genomes against CHM13: `reference/misclassified` is a panel
+      spec, and the catalog run `scruffy_bhabha` excluded 1,022 of its 4,102 groups
+      (`docs/pipeline/catalog.md`)
 - [ ] Extract false-positive labels from the supplement into `data/derived/`: the
       misclassified group from Tables S1–S7; normalization artifacts and extremophiles
       are only named in the paper's text
-- [ ] Fetch *S. bongori* genomes, the true organism of the Salter dilution series, and
-      *Ralstonia* if the stool screen clears it
+- [x] Fetch *S. bongori* genomes, the true organism of the Salter dilution series:
+      `reference/bongori` is a panel spec (562 of 634 groups kept)
+- [ ] Fetch *Ralstonia* if the stool screen clears it
 
 ### Zeller et al. (2014) reads (optional)
 
