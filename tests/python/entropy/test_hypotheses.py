@@ -29,7 +29,7 @@ def rows(rng, gap):
 
 def test_classify():
     assert hypotheses.classify(row("hmp:stool", "G", "target", 0)) == "genuine"
-    assert hypotheses.classify(row("spike:b1", "K", "kit", 0)) == "contaminant"
+    assert hypotheses.classify(row("spike:b1@1000", "K", "kit", 0)) == "contaminant"
     assert hypotheses.classify(row("salter:CAMBIO", "S", "bongori", 0)) == "control"
     assert hypotheses.classify(row("hmp:stool", "G", "target", 0, shared="true")) is None
     assert hypotheses.classify(row("hmp:stool", "G", "kit", 0)) is None

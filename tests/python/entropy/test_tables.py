@@ -89,9 +89,9 @@ def test_cohorts_and_spike_loci(inputs):
     assert cohorts["H1"] == ("hmp:tongue",)
     assert cohorts["E1"] == ("salter:QIAGEN", "salter:all")
     assert cohorts["W1"] == ("water",)
-    assert cohorts["H1+g2@100"] == ("spike:b1",)
+    assert cohorts["H1+g2@100"] == ("spike:b1@100",)
     grouped = tables.cohort_loci(samples)
-    assert set(grouped["spike:b1"]) == {"L2"}
+    assert set(grouped["spike:b1@100"]) == {"L2"}
     assert set(grouped["salter:all"]) == {"L2"}
 
 
@@ -127,3 +127,56 @@ def test_thinned_scales_depth(inputs):
     )
     half = tables.thinned(samples, 0.5, np.random.default_rng(0))
     assert {s.name: s.depth for s in half} == {"E1": 25, "H1": 500, "H2": 1000, "W1": 5}
+
+
+def crossed_spike(tmp_path, hosts=7, batches=("b1", "b2"), depths=(100, 1000)):
+    """Spike tables with every batch on every host at every depth, each sample one locus."""
+    mixed, labels = [], []
+    for h in range(hosts):
+        for b, batch in enumerate(batches):
+            for d in depths:
+                name = f"H{h}+{batch}@{d}"
+                mixed.append([name, "L2", 12 + 3 * b, 4 + h % 3])
+                labels.append([name, f"H{h}", batch, d, "L2", "g2", 4, 0, "true"])
+    write(tmp_path / "spiked.tsv", ["sample", "locus_id", "allele_bp", "reads"], mixed)
+    write(
+        tmp_path / "labels.tsv",
+        ["sample", "host", "batch", "depth", "locus_id", "genome", "spike_reads", "host_reads",
+         "panel_member"],
+        labels,
+    )  # fmt: skip
+
+
+def test_crossed_spike_cohorts_split_by_batch_and_depth_and_hold_every_host(inputs):
+    from hmp_project.entropy import analysis, hypotheses
+
+    crossed_spike(inputs)
+    samples = tables.load_samples(
+        inputs / "alleles.tsv",
+        inputs / "samples.tsv",
+        inputs / "filter.tsv",
+        inputs / "spiked.tsv",
+        inputs / "labels.tsv",
+    )
+    spike = [s for s in samples if s.contaminant is not None]
+    assert len(spike) == 28
+    assert {(s.batch, s.depth) for s in spike} == {
+        (b, d) for b in ("b1", "b2") for d in (100, 1000)
+    }
+    assert {s.cohorts[0] for s in spike} == {
+        f"spike:{b}@{d}" for b in ("b1", "b2") for d in (100, 1000)
+    }
+    panel = tables.read_panel(inputs / "panel.tsv")
+    rows = tables.locus_table(samples, panel, min_samples=2, rng=np.random.default_rng(0))
+    cohorts = [r for r in rows if r["cohort"].startswith("spike:")]
+    assert len(cohorts) == 4 and {r["n_samples"] for r in cohorts} == {7}
+    assert {hypotheses.classify(r) for r in cohorts} == {"contaminant"}
+    h2 = analysis.h2_rows(
+        samples,
+        panel,
+        tables.read_sample_table(inputs / "samples.tsv"),
+        n_perm=49,
+        rng=np.random.default_rng(0),
+    )
+    spike_h2 = next(r for r in h2 if r["test"] == "spike_by_batch")
+    assert spike_h2["n"] == 28 and spike_h2["n_groups"] == 2

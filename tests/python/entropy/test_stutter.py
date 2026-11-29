@@ -139,7 +139,7 @@ def test_fallback_triggers_below_the_threshold(n, unmeasured):
 
 def test_select_spike_uses_contaminant_loci():
     samples = [
-        Sample("a", ("spike:x",), 10, {}, frozenset({"L1"})),
+        Sample("a", ("spike:x@10",), 10, {}, frozenset({"L1"}), "x"),
         Sample("b", ("hmp:tongue",), 10, {}),
     ]
     assert stutter.select_spike(samples) == {"a": frozenset({"L1"})}

@@ -159,6 +159,42 @@ def test_batches_take_one_species_per_genus_and_duplicate_a_set(tmp_path):
         assert sum(float(r["weight"]) for r in batches if r["batch"] == batch) == pytest.approx(1)
 
 
+def test_cross_puts_every_batch_on_every_host_at_every_depth(tmp_path):
+    genomes = {f"c{i}": "A" if i < 6 else "B" for i in range(12)}
+    panel = "locus_id\tgenome\trep_length\tmotif_length\n" + "".join(
+        f"L000001\t{g}\t30\t3\n" for g in genomes
+    )
+    taxa = "genome\tgenus\n" + "".join(f"{g}\t{genus}\n" for g, genus in genomes.items())
+    hosts = "sample\tlocus_id\tallele_bp\treads\n" + "".join(
+        f"H{i}\tL000001\t30\t1\n" for i in range(7)
+    )
+    pools = [write_pool(tmp_path, g, "L000001", 30) for g in genomes]
+    common = [
+        "spike-mix",
+        f"--panel={write(tmp_path, 'panel.tsv', panel)}",
+        f"--hosts={write(tmp_path, 'hosts.tsv', hosts)}",
+        f"--taxa={write(tmp_path, 'taxa.tsv', taxa)}",
+        "--depths=10 20 30",
+        "--duplicates=2",
+        "--host-pattern=^H",
+        f"--out={tmp_path / 'a.tsv'}",
+        f"--labels={tmp_path / 'l.tsv'}",
+        f"--batches={tmp_path / 'b.tsv'}",
+    ]
+    main([*common, "--cross", "--fragments", *map(str, pools)])
+    samples = {r["sample"] for r in rows(tmp_path / "a.tsv")}
+    assert len(samples) == 7 * 8 * 3 == 168
+    labels = rows(tmp_path / "l.tsv")
+    assert {(r["host"], r["batch"], r["depth"]) for r in labels} == {
+        (f"H{h}", b, str(d))
+        for h in range(7)
+        for b in [f"b{i}" for i in range(1, 7)] + ["dup1", "dup2"]
+        for d in (10, 20, 30)
+    }
+    main([*common, "--fragments", *map(str, pools)])
+    assert len({r["sample"] for r in rows(tmp_path / "a.tsv")}) == 7 * 3
+
+
 def test_batches_are_seeded(tmp_path):
     first = run_mix(tmp_path)[2]
     assert run_mix(tmp_path)[2] == first

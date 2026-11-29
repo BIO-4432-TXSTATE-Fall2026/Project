@@ -150,7 +150,7 @@ def test_spike_cohorts_enter_the_tables_and_h2(inputs):
     main(["entropy", "tables", *common(d, spike=True), *FAST,
           "--out-locus", str(d / "locus.tsv"), "--out-sample", str(d / "sample.tsv")])  # fmt: skip
     cohorts = {r["cohort"] for r in read(d / "locus.tsv")}
-    assert {"spike:b1", "spike:b2"} <= cohorts
+    assert {"spike:b1@1000", "spike:b2@1000"} <= cohorts
     main(["entropy", "stutter", *common(d, spike=True), "--out", str(d / "stutter.tsv")])
     main(["entropy", "hypotheses", *common(d, spike=True), *FAST,
           "--locus-table", str(d / "locus.tsv"), "--stutter-profile", str(d / "stutter.tsv"),

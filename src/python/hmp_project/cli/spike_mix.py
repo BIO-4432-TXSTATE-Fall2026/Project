@@ -8,8 +8,10 @@ genome once. ``--duplicates`` more batches (``dup1``...) reuse another batch's g
 with a fresh weight draw: the same clone in a second kit, which a test for clustering by
 kit must not separate. Each batch's genus weights are a seeded symmetric Dirichlet draw
 (``--alpha``), one weight per genome, summing to 1 and fixed for the batch's hosts. The
-hosts, in sorted order, are dealt to the batches round-robin, so each host has one batch.
-``--batches`` writes the design: ``batch, genome, genus, weight``.
+hosts, in sorted order, are dealt to the batches round-robin, so each host has one batch;
+with ``--cross`` every host gets every batch instead, which keeps a small host panel from
+leaving each batch with one host. ``--batches`` writes the design: ``batch, genome, genus,
+weight``.
 
 **Draws.** ``alleles`` writes each simulated genome's spanning fragments from one large
 pool of ``P`` read pairs (``<genome>@<P>.fragments.tsv.gz``). For each host and depth ``D``
@@ -133,6 +135,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument(
         "--alpha", type=float, default=1.0, help="Dirichlet concentration of a batch's weights"
     )
+    parser.add_argument(
+        "--cross",
+        action="store_true",
+        help="put every batch on every host at every depth, instead of dealing the hosts "
+        "to the batches round-robin",
+    )
     parser.add_argument("--out", type=Path, default=Path("alleles-spiked.tsv"))
     parser.add_argument("--labels", type=Path, default=Path("spike-labels.tsv"))
     parser.add_argument("--batches", type=Path, default=Path("spike-batches.tsv"))
@@ -164,7 +172,7 @@ def run(args: argparse.Namespace) -> None:
         count = write(
             args.out,
             args.labels,
-            mix(hosts, pools, design, sorted(wanted), depths, args.seed),
+            mix(hosts, pools, design, sorted(wanted), depths, args.seed, args.cross),
             expected,
         )
     except ValueError as error:
@@ -250,19 +258,21 @@ def mix(
     wanted: Sequence[str],
     depths: Sequence[int],
     seed: int,
+    cross: bool = False,
 ) -> Iterator[tuple[str, str, str, int, Counts, dict[str, Counts]]]:
     """``(sample, host, batch, depth, host counts, {genome: its draw})`` for each host at
-    each depth, the sample named ``<host>+<batch>@<depth>``. One at a time, so only one
-    mix is ever held."""
+    each depth, the sample named ``<host>+<batch>@<depth>``. A host has the batch it is
+    dealt round-robin, or with ``cross`` every batch. One at a time, so only one mix is
+    ever held."""
     batches = list(design)
     for i, host in enumerate(wanted):
-        batch = batches[i % len(batches)]
-        for depth in depths:
-            draws = {
-                genome: draw(pools[genome], round(depth * weight), seed, host, depth)
-                for genome, weight in design[batch].items()
-            }
-            yield f"{host}+{batch}@{depth}", host, batch, depth, hosts[host], draws
+        for batch in batches if cross else [batches[i % len(batches)]]:
+            for depth in depths:
+                draws = {
+                    genome: draw(pools[genome], round(depth * weight), seed, host, depth)
+                    for genome, weight in design[batch].items()
+                }
+                yield f"{host}+{batch}@{depth}", host, batch, depth, hosts[host], draws
 
 
 def write(out: Path, labels: Path, mixed: Iterable, expected: dict) -> int:

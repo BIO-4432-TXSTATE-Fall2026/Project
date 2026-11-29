@@ -4,8 +4,8 @@
   and against the *S. bongori* control, the mixed model, and the depth titration; the
   metrics again with stutter binning; and :func:`measurable_rows`, which says which Salter
   kit genera meet the pre-registered measurability criterion.
-- :func:`h2_rows`: the PERMANOVA of Salter kit genera by kit, spike-in loci by batch, and HMP
-  target genera by center with the body site as the stratum.
+- :func:`h2_rows`: the PERMANOVA of Salter kit genera by kit, spike-in loci by batch with the
+  depth as the stratum, and HMP target genera by center with the body site as the stratum.
 - :func:`sensitivity_rows`: the H1 headline across the ``min_reads`` by ``min_samples`` grid.
 
 ``within_excess`` is a sample-locus quantity (Chao-Shen entropy minus the stutter null of a
@@ -279,7 +279,8 @@ def h2_rows(
     n_perm: int = params.N_PERM,
     rng: np.random.Generator,
 ) -> list[dict]:
-    """The three PERMANOVAs: Salter by kit, spike-ins by batch, HMP by center within site."""
+    """The three PERMANOVAs: Salter by kit, spike-ins by batch within depth, HMP by center
+    within site."""
     by_role = {
         role: {k for k, v in panel.items() if v.role == role and not v.shared}
         for role in ("kit", "target")
@@ -321,11 +322,12 @@ def h2_rows(
         salter,
     )
     spike_samples = [s for s in samples if s.contaminant is not None]
-    spiked = {s.name: s.cohorts[0].split(":", 1)[1] for s in spike_samples}
+    spiked = {s.name: s.batch for s in spike_samples}
+    depths = {s.name: str(s.depth) for s in spike_samples}
     contaminant_loci = {
         s.name: {k: v for k, v in s.loci.items() if k in s.contaminant} for s in spike_samples
     }
-    test("spike_by_batch", contaminant_loci, spiked)
+    test("spike_by_batch", contaminant_loci, spiked, depths)
     centers = {
         s.name: meta[s.name]["center"]
         for s in samples

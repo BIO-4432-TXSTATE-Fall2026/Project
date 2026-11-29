@@ -23,6 +23,7 @@ process SPIKE_MIX {
     val seed
     val duplicates         // duplicate-kit batches
     val alpha              // Dirichlet concentration of a batch's genus weights
+    val cross              // true puts every batch on every host
 
     output:
     path 'alleles-spiked.tsv', emit: alleles
@@ -33,10 +34,11 @@ process SPIKE_MIX {
     def hosts_option = host_samples == ''
         ? " --host-pattern '${host_pattern}'"
         : " --host-samples ${host_samples}"
+    def cross_option = cross ? ' --cross' : ''
     """
     ${params.cli} spike-mix --panel ${panel} --hosts ${hosts} --taxa ${taxa} \\
         --fragments ${fragments}${hosts_option} --depths '${depths}' --seed ${seed} \\
-        --duplicates ${duplicates} --alpha ${alpha} \\
+        --duplicates ${duplicates} --alpha ${alpha}${cross_option} \\
         --out alleles-spiked.tsv --labels spike-labels.tsv --batches spike-batches.tsv
     """
 

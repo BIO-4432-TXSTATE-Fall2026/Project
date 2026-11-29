@@ -23,6 +23,7 @@ nextflow_process {
                 input[7] = 1
                 input[8] = 2
                 input[9] = 1.0
+                input[10] = true
                 """
             }
         }

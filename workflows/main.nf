@@ -291,7 +291,7 @@ workflow SPIKE {
         .collect()
     SPIKE_MIX(panel_table.first(), host_alleles.first(), pools, taxa.first(), hosts,
               params.spike_host_pattern, params.spike_reads, params.spike_seed,
-              params.spike_duplicates, params.spike_alpha)
+              params.spike_duplicates, params.spike_alpha, params.spike_cross)
 
     emit:
     check = announceDone(SPIKE_CHECK.out.check, 'Spike-in check')

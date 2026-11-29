@@ -12,7 +12,7 @@ Inputs:
   dilution``) and ``filter-summary.tsv``, whose ``reads_seen`` is a sample's depth.
 
 A sample can belong to several cohorts: ``hmp:<site>``, ``salter:<kit>`` and
-``salter:all`` for Salter runs, ``water`` for the Salter blanks, ``spike:<batch>`` for a
+``salter:all`` for Salter runs, ``water`` for the Salter blanks, ``spike:<batch>@<depth>`` for a
 spiked sample. In a spike cohort only the loci the spike contributed to count.
 """
 
@@ -73,13 +73,15 @@ class PanelLocus:
 
 @dataclass(frozen=True)
 class Sample:
-    """One sample's loci and where it belongs. ``contaminant`` holds the spike loci."""
+    """One sample's loci and where it belongs. ``contaminant`` holds the spike loci and
+    ``batch`` the spike batch; both are ``None`` outside spike samples."""
 
     name: str
     cohorts: tuple[str, ...]
     depth: int
     loci: Loci = field(compare=False)
     contaminant: frozenset[str] | None = None
+    batch: str | None = None
 
 
 def _rows(path: Path) -> Iterable[dict[str, str]]:
@@ -167,9 +169,8 @@ def load_samples(
             if name not in info:
                 raise ValueError(f"{name} is in {spiked} but not in {labels}")
             e = info[name]
-            out.append(
-                Sample(name, (f"spike:{e['batch']}",), int(e["depth"]), loci, e["contaminant"])
-            )
+            cohort = f"spike:{e['batch']}@{e['depth']}"
+            out.append(Sample(name, (cohort,), int(e["depth"]), loci, e["contaminant"], e["batch"]))
     return out
 
 
