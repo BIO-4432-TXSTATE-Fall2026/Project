@@ -94,21 +94,23 @@ What the stage builds is in `docs/workflows/preprocess/`.
 
 ## The read filter
 
-`--stage pipeline` has four parts, and `--pipeline` takes one or a comma-separated list:
+`--stage pipeline` has five parts, and `--pipeline` takes one or a comma-separated list:
 `catalog` builds the panel of TR loci (a catalog per spec in `--panel_specs`, merged into
 loci, screened against CHM13 and the mock community); `filter` streams each HMP sample from
 S3 through a gate built from the panel, one array task per sample; `alleles` measures each
 kept read's repeat between its locus's anchors; `spike` scores the caller on simulated
-kit genomes and mixes them into the samples. The default, `all`, runs them in that order.
+kit genomes and mixes them into the samples; `entropy` computes the entropy tables, the
+stutter profile and the H1 and H2 tests from their published outputs. The default, `all`,
+runs them in that order.
 What they run and why is in `docs/workflows/pipeline/`, and the commands and run records
 for each are in `docs/pipeline/`.
 
 Images are pulled by the `latest` tag and a cached copy is reused. After code baked into an
 image changes (`src/python`), run the Containers workflow in GitHub Actions on the pushed
-commit, then delete the cached `catalog` and `filter` images:
+commit, then delete the cached `catalog`, `filter` and `entropy` images:
 
 ```sh
-rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-{catalog,filter}-latest*
+rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-{catalog,filter,entropy}-latest*
 ```
 
 Then, from the clone, as detached head jobs:
@@ -129,6 +131,11 @@ sbatch -p shared -c 1 --mem=4G -t 1-00:00:00 -J nf-spike -o nf-spike-%j.log \
   --wrap "pixi run pipeline --stage pipeline --pipeline spike \
           -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 column -t results/filter/filter-summary.tsv
+
+# 4. the entropy tables and tests, over the published alleles, spike mixes, panel and summary
+sbatch -p shared -c 1 --mem=16G -t 12:00:00 -J nf-entropy -o nf-entropy-%j.log \
+  --wrap "pixi run pipeline --stage pipeline --pipeline entropy \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 ```
 
 A part that runs without the one before it reads that part's published output under

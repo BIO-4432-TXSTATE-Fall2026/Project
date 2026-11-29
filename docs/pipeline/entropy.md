@@ -64,3 +64,92 @@ Commit: `e674e21df4e4041c227628a8312d89d06454ef8c`
   10,000 or fewer.
 - **Sensitivity grid.** All nine cells run on the pilot in 0.5 to 12 s; cells with
   `min_samples` 10 are empty on 7 samples by construction.
+
+## Commands
+
+`hmp_project entropy` wraps the library. Its subcommands share these inputs: `--alleles`
+(`alleles.tsv`), optionally `--spiked` and `--labels` together (`alleles-spiked.tsv` and
+`spike-labels.tsv`), `--panel` (`tr-panel.tsv`), `--samples` (`samples.tsv`, from
+`hmp_project samples`) and `--filter-summary` (`filter-summary.tsv`, whose `reads_seen` is
+each sample's depth). Each takes `--seed`.
+
+| Subcommand    | Writes                                                  | Does                                                    |
+| ------------- | ------------------------------------------------------- | ------------------------------------------------------- |
+| `tables`      | `locus-entropy.tsv`, `sample-locus-entropy.tsv`         | One row per cohort and locus (and again with stutter binning), and one per sample and locus |
+| `stutter`     | `stutter-profile.tsv`                                   | The offset-from-mode profile of a clone                 |
+| `hypotheses`  | `h1.tsv`, `h2.tsv`                                      | The H1 and H2 tests                                     |
+| `sensitivity` | `sensitivity.tsv`                                       | The H1 headline across the `min_reads` by `min_samples` grid |
+
+`hypotheses` also takes `--locus-table` and `--stutter-profile`, the outputs of the first two,
+and `--concentration` (`salter-concentration.tsv`). The pipeline's `--pipeline entropy` runs
+`hmp_project samples` and then these four as `SAMPLE_TABLE`, `ENTROPY`, `STUTTER` and
+`HYPOTHESES`, and writes `samples.tsv` and the tables above to `results/entropy/`:
+
+```sh
+pixi run pipeline --stage pipeline --pipeline entropy -profile slurm,apptainer --slurm_queue shared
+```
+
+The same commands run directly in the `entropy` environment, for example on the published
+results:
+
+```sh
+pixi run -e entropy python -m hmp_project entropy tables \
+  --alleles results/alleles/alleles.tsv --spiked results/spike/alleles-spiked.tsv \
+  --labels results/spike/spike-labels.tsv --panel results/catalog/tr-panel.tsv \
+  --samples results/entropy/samples.tsv --filter-summary results/filter/filter-summary.tsv
+```
+
+- **Cohorts.** `hmp:<site>`, `salter:<kit>`, `salter:all`, `water` (Salter runs with no kit)
+  and `spike:<batch>`. In a spike cohort only the loci the spike contributed to count.
+- **`locus-entropy.tsv`.** Per cohort and locus: the panel's genera, role, motif length, the
+  median depth, the number of eligible samples, `within_mean` and `within_median` (Chao-Shen
+  entropy in nats), and for loci with enough samples the between-sample metrics `jsd_obs`,
+  `jsd_null_mean`, `jsd_excess`, `p_perm` and `modal_entropy`. `binned` marks the rows computed
+  with alleles within one motif unit of a sample's mode merged into it.
+- **`sample-locus-entropy.tsv`.** Per sample and locus: depth, fragments, the number of
+  alleles, the modal allele, the plug-in, Miller-Madow and Chao-Shen entropies, and in spike
+  samples whether the locus is a contaminant.
+- **`stutter-profile.tsv`.** See `src/python/hmp_project/entropy/stutter.py` for the columns.
+  `source` is `bongori`, or `spike` with `stutter_unmeasured` true when *S. bongori* in the
+  Salter high-template runs gives fewer informative locus-samples than
+  `entropy_stutter_min_locus_samples`.
+- **`h1.tsv`.** Rows by `analysis`. `headline` is the genus-median comparison of genuine
+  against `contaminant` and against the *S. bongori* `control`, per metric (`jsd_excess`,
+  `modal_entropy`, `within_median`, and `within_excess`, the median over a cohort's samples of
+  Chao-Shen entropy minus the stutter null), with the Mann-Whitney `p`, the `auc` and its
+  bootstrap interval over genera. `mixed_model` is `metric ~ class + log(depth) + motif_length
+  + (1 | genus)`. `titration` is the headline as samples are thinned to each
+  `entropy_thin_fractions` fraction, with the median depth on the x axis. Stutter binning
+  repeats the headline and the model for the locus metrics, with `binned` true; it is not
+  applied to `within_excess`, which models the same slippage. `measurable` lists, per Salter
+  kit and kit genus, the runs meeting the pre-registered criterion and the smallest input in
+  cells among them.
+- **`h2.tsv`.** PERMANOVA tests: `salter_kit_by_kit` (kit-genus loci), `spike_by_batch`
+  (contaminant loci) and `hmp_target_by_center` (target-genus loci, permuting within body
+  site), each with `pseudo_f`, `r2`, `p` and the within and between distance gap. The
+  distance uses only loci seen in at least two groups. The center test carries the limit
+  that Salter has a single center and WUGSC and BI make up 91% of HMP runs.
+- **`sensitivity.tsv`.** The `jsd_excess` and `modal_entropy` headlines, against contaminant
+  and control, at every pair of `entropy_sensitivity_min_reads` and
+  `entropy_sensitivity_min_samples`.
+
+## Parameters
+
+The pre-registered values are above; the pipeline passes each `entropy_*` param to the
+command option of the same meaning.
+
+| Param                               | Option                                      |
+| ----------------------------------- | ------------------------------------------- |
+| `entropy_min_reads`                 | `--min-reads`                               |
+| `entropy_min_samples`               | `--min-samples`                             |
+| `entropy_n_match`, `entropy_n_rep`  | `--n-match`, `--n-rep`                      |
+| `entropy_n_perm`                    | `--n-perm`, also the shuffles of every PERMANOVA |
+| `entropy_thin_fractions`            | `--thin-fractions` (`hypotheses`)           |
+| `entropy_sensitivity_min_reads`, `entropy_sensitivity_min_samples` | `--grid-min-reads`, `--grid-min-samples` (`sensitivity`) |
+| `entropy_stutter_min_locus_samples` | `--min-locus-samples` (`stutter`)           |
+| `entropy_salter_min_loci`, `entropy_salter_min_fragments`, `entropy_salter_min_runs` | the measurability criterion in `h1.tsv`, read from `params.py` |
+| `entropy_seed`                      | `--seed` on every subcommand; 1             |
+
+The stutter null's clones per cell (`--n-sim`, 200) and the bootstrap sizes are not
+pre-registered thresholds. `--seed` fixes every shuffle, draw and thinning, so a rerun with the
+same inputs and seed gives the same tables.
