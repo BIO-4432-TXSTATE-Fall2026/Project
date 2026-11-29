@@ -1,0 +1,70 @@
+// The real script needs R with decontam, which only the `decontam` pixi environment has.
+// `pixi run test-decontam` puts it on PATH; where the Rscript on PATH cannot load optparse
+// and decontam (none, or a system R) the real test is left out, so `pixi run test-workflow`
+// still passes on a machine that lacks the environment.
+def hasRscript = {
+    try {
+        return new ProcessBuilder('Rscript', '-e', 'library(optparse); library(decontam)').redirectErrorStream(true).start().waitFor() == 0
+    } catch (IOException e) {
+        return false
+    }
+}()
+
+nextflow_process {
+
+    name "DECONTAM"
+    script "workflows/modules/pipeline/decontam.nf"
+    process "DECONTAM"
+
+    // Stubbed: checks that the script and both tables are staged and the header comes back.
+    test("emits the header when stubbed") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/src/R/decontam/frequency.R")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/classify/salter-abundance.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/classify/salter-concentration-used.tsv")
+                input[3] = 0.1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.calls[0]).text.startsWith('genus\tfreq\tprev\tp\tp_batch\tcontaminant\tmode')
+        }
+    }
+
+    // Real run on 3 kits x 5 dilutions. Salmonella and Escherichia scale with input;
+    // Ralstonia and Staphylococcus are a constant mass, so their share rises as input falls.
+    if (hasRscript) {
+        test("calls the constant-mass genera contaminants, pooled and per kit") {
+            when {
+                process {
+                    """
+                    input[0] = file("${projectDir}/src/R/decontam/frequency.R")
+                    input[1] = file("${projectDir}/tests/workflow/fixtures/classify/salter-abundance.tsv")
+                    input[2] = file("${projectDir}/tests/workflow/fixtures/classify/salter-concentration-used.tsv")
+                    input[3] = 0.1
+                    """
+                }
+            }
+
+            then {
+                assert process.success
+                def lines = path(process.out.calls[0]).text.readLines()
+                assert lines[0] == 'genus\tfreq\tprev\tp\tp_batch\tcontaminant\tmode'
+                def calls = lines.drop(1).collect { it.split('\t') }.collectEntries { [(it[0] + '/' + it[6]): it[5]] }
+                assert calls.size() == 8
+                ['pooled', 'batch'].each { mode ->
+                    assert calls["Ralstonia/${mode}".toString()] == 'true'
+                    assert calls["Staphylococcus/${mode}".toString()] == 'true'
+                    assert calls["Salmonella/${mode}".toString()] == 'false'
+                    assert calls["Escherichia/${mode}".toString()] == 'false'
+                }
+            }
+        }
+    }
+}

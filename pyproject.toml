@@ -78,6 +78,9 @@ platforms = ["osx-arm64", "osx-64", "linux-64"]
 [tool.pixi.feature.nextflow.tasks]
 pipeline = "nextflow run ."
 test-workflow = "nf-test test"
+# The DECONTAM test that runs the real R script. It needs the `decontam` environment's
+# Rscript on PATH: run `pixi install -e decontam` once first.
+test-decontam = { cmd = "nf-test test tests/workflow/modules/pipeline/decontam.nf.test", env = { PATH = "$PIXI_PROJECT_ROOT/.pixi/envs/decontam/bin:$PATH" } }
 # --platform because the images install a pixi environment, and the stage environments
 # are solved for linux-64 only: an unqualified build on an arm64 machine asks pixi.lock
 # for a linux-aarch64 it does not have. It also makes a local build the same artifact CI
