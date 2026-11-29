@@ -121,6 +121,16 @@ lbzip2 = ">=2.5,<3"
 bbmap = ">=40.5,<41"
 sra-tools = ">=3.4.1,<4"
 
+# The pipeline stage's entropy tables and hypothesis tests (`hmp_project entropy`): numpy and
+# scipy for the estimators, permutation nulls and PERMANOVA, and statsmodels for the mixed
+# model. A stage of its own, not part of `filter`, so the read-streaming image does not change
+# when the analysis does. The versions are the default environment's (see the solve group
+# below), which is where the tests run.
+[tool.pixi.feature.entropy.dependencies]
+numpy = "*"
+scipy = "*"
+statsmodels = "*"
+
 # Exploratory notebooks in notebooks/. Pandas and matplotlib are for looking at data, not
 # for producing anything the pipeline consumes, so they stay out of the default
 # environment: the CLI's only runtime dependency is still boto3.
@@ -151,6 +161,8 @@ test-catalog = { features = ["catalog", "test"] }
 # resolve to the same versions. `catalog` above already serves its stage.
 preprocess = { solve-group = "default" }
 filter = { features = ["filter"] }
+# Same solve group as `default`, so the entropy image resolves to the versions the tests ran on.
+entropy = { features = ["entropy"], solve-group = "default" }
 
 [tool.pixi.dependencies]
 python = ">=3.11"
