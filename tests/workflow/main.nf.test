@@ -50,7 +50,7 @@ nextflow_pipeline {
 
         then {
             assert workflow.success
-            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 2
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 4
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_LOCI') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_HUMAN') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_MOCK') } == 1
@@ -123,7 +123,8 @@ nextflow_pipeline {
         }
     }
 
-    // The catalog part stops at the panel: no read is streamed.
+    // The catalog part stops at the panel: no read is streamed. The default specs are
+    // the target, kit, misclassified and bongori genomes: four catalogs.
     test("builds the panel without streaming reads") {
         options "-stub"
 
@@ -138,19 +139,19 @@ nextflow_pipeline {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:') } == 0
-            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_MASK') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 4
         }
     }
 
-    // The masked human screen: TR_MASK runs once and feeds only the human screen.
-    test("masks the human screen's reference on request") {
+    // The human screen reads the tract-masked reference by default: TR_MASK runs once and
+    // feeds only the human screen.
+    test("masks the human screen's reference by default") {
         options "-stub"
 
         when {
             params {
                 stage = 'pipeline'
                 pipeline = 'catalog'
-                screen_mask_tract = true
             }
         }
 
@@ -159,6 +160,25 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_MASK') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_HUMAN') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
+        }
+    }
+
+    // With the mask off, the human screen reads tr-loci.fa and TR_MASK does not run.
+    test("screens the unmasked reference when the mask is off") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog'
+                screen_mask_tract = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_MASK') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_HUMAN') } == 1
         }
     }
 
