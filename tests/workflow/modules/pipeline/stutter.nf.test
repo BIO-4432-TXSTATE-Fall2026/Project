@@ -1,0 +1,33 @@
+nextflow_process {
+
+    name "STUTTER"
+    script "workflows/modules/pipeline/stutter.nf"
+    process "STUTTER"
+
+    // Stubbed: the profile and its spike fallback are tests/python/entropy/test_stutter.py's
+    // business. This checks that the inputs are staged and the profile comes back.
+    test("emits the stutter profile") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/entropy/alleles-spiked.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/spike-labels.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[4] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[5] = file("${projectDir}/tests/workflow/fixtures/entropy/filter-summary.tsv")
+                input[6] = 3
+                input[7] = 50
+                input[8] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.profile[0]).text.startsWith('source\tstutter_unmeasured\tmotif_length')
+        }
+    }
+}

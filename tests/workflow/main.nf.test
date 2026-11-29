@@ -64,6 +64,11 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_ALLELES') } == 8
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_CHECK') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_MIX') } == 1
+            // The entropy part reads the alleles and the spike mixes this run made.
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:SAMPLE_TABLE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:STUTTER') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
         }
     }
 
@@ -85,6 +90,7 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('ALLELES:TR_ALLELES') } == 7
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:') } == 0
         }
     }
 
@@ -250,6 +256,43 @@ nextflow_pipeline {
         then {
             assert workflow.failed
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SIMULATE_READS') } == 0
+        }
+    }
+
+    // The entropy part reads the published alleles, spike mixes, panel and filter summary, so
+    // with none published it stops rather than measuring nothing.
+    test("stops when the entropy part has no published alleles") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'entropy'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:') } == 0
+        }
+    }
+
+    // Alleles, spike mixes, panel and summary come from one run when their parts run
+    // together: the entropy tables follow the spike mix without any published file.
+    test("runs the entropy part after the parts that feed it") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
         }
     }
 }

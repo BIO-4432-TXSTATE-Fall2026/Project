@@ -1,0 +1,45 @@
+nextflow_process {
+
+    name "HYPOTHESES"
+    script "workflows/modules/pipeline/hypotheses.nf"
+    process "HYPOTHESES"
+
+    // Stubbed: the tests are tests/python/entropy/test_hypotheses.py's and
+    // tests/python/cli/test_entropy.py's business. This checks that the inputs are staged and
+    // the three tables come back, with the space-separated lists crossing as values.
+    test("emits the H1 and H2 tables and the sensitivity grid") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/entropy/alleles-spiked.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/spike-labels.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[4] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[5] = file("${projectDir}/tests/workflow/fixtures/entropy/filter-summary.tsv")
+                input[6] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-concentration.tsv")
+                input[7] = file("${projectDir}/tests/workflow/fixtures/entropy/locus-entropy.tsv")
+                input[8] = file("${projectDir}/tests/workflow/fixtures/entropy/stutter-profile.tsv")
+                input[9] = 3
+                input[10] = 5
+                input[11] = 5
+                input[12] = 20
+                input[13] = 200
+                input[14] = '1 0.5 0.25 0.1 0.05 0.01'
+                input[15] = '2 3 5'
+                input[16] = '3 5 10'
+                input[17] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.h1[0]).text.startsWith('analysis\tmetric\tother\tbinned')
+            assert path(process.out.h2[0]).text.startsWith('test\tn\tn_groups')
+            assert path(process.out.sensitivity[0]).text.startsWith('min_reads\tmin_samples')
+        }
+    }
+}

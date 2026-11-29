@@ -1,0 +1,2 @@
+cohort	locus_id	genera	genus	role	shared	motif_length	median_depth	n_samples	reads	within_mean	within_median	n_match	jsd_obs	jsd_null_mean	jsd_excess	p_perm	modal_entropy	binned
+hmp:stool	L000001	G	G	target	false	6	1500	2	9	0.2	0.2	NA	NA	NA	NA	NA	NA	false

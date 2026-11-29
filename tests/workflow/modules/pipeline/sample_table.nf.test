@@ -1,0 +1,30 @@
+nextflow_process {
+
+    name "SAMPLE_TABLE"
+    script "workflows/modules/pipeline/sample_table.nf"
+    process "SAMPLE_TABLE"
+
+    // Stubbed: the join is tests/python/cli/test_samples.py's business. This checks that the
+    // lockfiles and run tables are staged and the table comes back with its columns.
+    test("emits the sample table") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [file("${projectDir}/tests/workflow/fixtures/entropy/stool.lock.json")]
+                input[1] = file("${projectDir}/tests/workflow/fixtures/entropy/hmp-sra-runs.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-reads.lock.json")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-runs.tsv")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.samples[0].endsWith('samples.tsv')
+            assert path(process.out.samples[0]).text.startsWith(
+                'sample\tsource\tsite\tcenter\tkit\tdilution')
+        }
+    }
+}

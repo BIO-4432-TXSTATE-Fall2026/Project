@@ -17,6 +17,10 @@ include { SIMULATE_READS } from './modules/pipeline/simulate_reads'
 include { TR_GATE } from './modules/pipeline/tr_gate'
 include { SPIKE_CHECK } from './modules/pipeline/spike_check'
 include { SPIKE_MIX } from './modules/pipeline/spike_mix'
+include { SAMPLE_TABLE } from './modules/pipeline/sample_table'
+include { ENTROPY } from './modules/pipeline/entropy'
+include { STUTTER } from './modules/pipeline/stutter'
+include { HYPOTHESES } from './modules/pipeline/hypotheses'
 include { notifyRun; announceStart; announceDone } from './modules/notify'
 
 // A genome spec's lockfile, or nothing if the spec has never been synced. The catalog
@@ -292,13 +296,64 @@ workflow SPIKE {
     emit:
     check = announceDone(SPIKE_CHECK.out.check, 'Spike-in check')
     mixed = SPIKE_MIX.out.alleles.mix(SPIKE_MIX.out.labels, SPIKE_MIX.out.batches)
+    mixed_alleles = SPIKE_MIX.out.alleles
+    mixed_labels = SPIKE_MIX.out.labels
     tables = SPIKE_TABLE.out.alleles.mix(SPIKE_TABLE.out.stats)
+}
+
+// The entropy stage: every locus's entropy per cohort, the stutter profile that sets the
+// within-sample null, and the H1 and H2 tests with the sensitivity grid. The sample table
+// comes from the body-site and Salter lockfiles and the derived run tables, so it covers
+// samples that have no alleles yet. The thresholds are the pre-registered `entropy_*` params.
+// Run on its own, the alleles, the spike mixes, the panel and the filter summary are the
+// ones earlier runs published. See docs/pipeline/entropy.md.
+workflow ENTROPY_STAGE {
+    take:
+    alleles
+    spiked
+    labels
+    panel_table
+    filter_summary
+
+    main:
+    derived = "${projectDir}/../data/derived"
+    salter_spec = manifestSpec(params.samples_salter_spec)
+    SAMPLE_TABLE(files(params.hmp_sample_locks, checkIfExists: true),
+                 file("${derived}/${params.hmp_sra_runs_table}", checkIfExists: true),
+                 file("${salter_spec.parent}/${salter_spec.simpleName}.lock.json",
+                      checkIfExists: true),
+                 file("${derived}/${params.salter_runs_table}", checkIfExists: true))
+
+    ENTROPY(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
+            SAMPLE_TABLE.out.samples, filter_summary.first(),
+            params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
+            params.entropy_n_rep, params.entropy_n_perm, params.entropy_seed)
+
+    STUTTER(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
+            SAMPLE_TABLE.out.samples, filter_summary.first(),
+            params.entropy_min_reads, params.entropy_stutter_min_locus_samples,
+            params.entropy_seed)
+
+    HYPOTHESES(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
+               SAMPLE_TABLE.out.samples, filter_summary.first(),
+               file("${derived}/${params.salter_concentration_table}", checkIfExists: true),
+               ENTROPY.out.locus, STUTTER.out.profile,
+               params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
+               params.entropy_n_rep, params.entropy_n_perm, params.entropy_thin_fractions,
+               params.entropy_sensitivity_min_reads, params.entropy_sensitivity_min_samples,
+               params.entropy_seed)
+
+    emit:
+    tables = SAMPLE_TABLE.out.samples.mix(ENTROPY.out.locus, ENTROPY.out.sample,
+                                          STUTTER.out.profile)
+    tests = announceDone(HYPOTHESES.out.h1.mix(HYPOTHESES.out.h2, HYPOTHESES.out.sensitivity),
+                         'Entropy')
 }
 
 // What a run of `--pipeline` asks for: each part named, `all` meaning every one, and the
 // parts that did not run left for the published outputs of an earlier run to stand in.
 def pipelineParts(selection) {
-    def known = ['catalog', 'filter', 'alleles', 'spike']
+    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy']
     def named = selection.toString().tokenize(',').collect { part -> part.trim() }
     def unknown = named.findAll { part -> part != 'all' && !(part in known) }
     if (unknown || !named) {
@@ -334,6 +389,8 @@ workflow {
     spike_check = channel.empty()
     spike_mixed = channel.empty()
     spike_tables = channel.empty()
+    entropy_tables = channel.empty()
+    entropy_tests = channel.empty()
     if (params.stage == 'preprocess') {
         if (!(params.preprocess in ['all', 'tables', 'catalog', 'sweep'])) {
             error("unknown --preprocess '${params.preprocess}'; " +
@@ -367,7 +424,7 @@ workflow {
             if ('filter' in parts || 'spike' in parts) {
                 panel_fasta = published('catalog/tr-panel.fa')
             }
-            if ('alleles' in parts || 'spike' in parts) {
+            if ('alleles' in parts || 'spike' in parts || 'entropy' in parts) {
                 panel_table = published('catalog/tr-panel.tsv')
             }
             if ('spike' in parts) {
@@ -393,14 +450,29 @@ workflow {
             allele_stats = called.stats
             host_alleles = called.alleles
         }
-        else if ('spike' in parts) {
+        else if ('spike' in parts || 'entropy' in parts) {
             host_alleles = published('alleles/alleles.tsv')
         }
+        spike_alleles = channel.empty()
+        spike_labels = channel.empty()
         if ('spike' in parts) {
             spiked = SPIKE(panel_fasta, panel_table, host_alleles, taxa)
             spike_check = spiked.check
             spike_mixed = spiked.mixed
             spike_tables = spiked.tables
+            spike_alleles = spiked.mixed_alleles
+            spike_labels = spiked.mixed_labels
+        }
+        else if ('entropy' in parts) {
+            spike_alleles = published('spike/alleles-spiked.tsv')
+            spike_labels = published('spike/spike-labels.tsv')
+        }
+        if ('entropy' in parts) {
+            filter_summary = ('filter' in parts) ? summary : published('filter/filter-summary.tsv')
+            measured = ENTROPY_STAGE(host_alleles, spike_alleles, spike_labels, panel_table,
+                                     filter_summary)
+            entropy_tables = measured.tables
+            entropy_tests = measured.tests
         }
     }
     else {
@@ -425,6 +497,8 @@ workflow {
     spike_check = spike_check
     spike_mixed = spike_mixed
     spike_tables = spike_tables
+    entropy_tables = entropy_tables
+    entropy_tests = entropy_tests
 }
 
 output {
@@ -504,6 +578,15 @@ output {
     }
     spike_tables {
         path 'spike'
+        mode 'copy'
+    }
+    // The entropy tables, the stutter profile, and the hypothesis tests that read them.
+    entropy_tables {
+        path 'entropy'
+        mode 'copy'
+    }
+    entropy_tests {
+        path 'entropy'
         mode 'copy'
     }
 }

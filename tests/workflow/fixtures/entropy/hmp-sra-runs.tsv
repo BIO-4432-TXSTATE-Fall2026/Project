@@ -1,0 +1,3 @@
+run	sample	study	center	platform	assay_type
+SRR1	S1	SRP002163	BI	ILLUMINA	WGS
+SRR2	S2	SRP002163	WUGSC	ILLUMINA	WGS
