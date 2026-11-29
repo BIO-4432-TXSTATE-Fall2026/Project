@@ -29,3 +29,8 @@ SALTER_MIN_RUNS = 5
 #: The sensitivity grid: every pair of these is rerun.
 SENSITIVITY_MIN_READS = (2, 3, 5)
 SENSITIVITY_MIN_SAMPLES = (3, 5, 10)
+
+#: Fewest informative locus-samples (a locus in a sample with at least ``MIN_READS`` spanning
+#: fragments) the *S. bongori* high-template runs must give for the stutter profile to count as
+#: measured. Below it the profile comes from the spike-ins and is flagged "stutter unmeasured".
+STUTTER_MIN_LOCUS_SAMPLES = 50
