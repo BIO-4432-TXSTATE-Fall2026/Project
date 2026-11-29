@@ -1,0 +1,368 @@
+"""Gradient boosting and an isolation forest over the feature table, validated by genus.
+
+Training rows are the ``split == "train"`` rows of :mod:`hmp_project.classify.features`:
+``label`` 1 for spike-in kit loci and 0 for HMP target loci. Scores run from genuine (low) to
+contaminant-like (high).
+
+- Gradient boosting (LightGBM, :data:`params.GB_PARAMS`) on the TR-diversity and batch
+  features, cross-validated leaving one genus out so no genus is in both training and test.
+  Kit and target genera are disjoint, so a held-out genus has one class: the per-genus rows
+  report its mean score, and AUROC and AUPRC are pooled over the out-of-fold scores with
+  bootstrap intervals over genera. SHAP values come from the model fitted on every training row.
+- An isolation forest fitted on the label-0 rows only (missing values filled with their
+  medians), also cross-validated by genus. It is the headline model when a class has fewer than
+  ``MIN_ROWS_PER_CLASS`` rows or ``MIN_GENERA_PER_CLASS`` genera.
+- An ablation: the same boosting cross-validation with the intrinsic features added, which
+  shows how much genus identity inflates the score.
+
+Training rows are scored out of fold; every other row is scored by the model fitted on all
+training rows. Genus calls take the median score of a cohort's loci in a genus and flag it
+above the Youden's J threshold of the headline model's out-of-fold scores.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import numpy as np
+from sklearn.ensemble import IsolationForest
+from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
+
+from hmp_project.classify import features, params
+
+NAN = float("nan")
+GB = "gb"
+ISOLATION_FOREST = "isolation_forest"
+
+STAT_COLUMNS = ("auroc", "auroc_lo", "auroc_hi", "auprc", "auprc_lo", "auprc_hi")
+CV_COLUMNS = (
+    "model",
+    "unit",
+    "genus",
+    "label",
+    "n_rows",
+    "n_genera",
+    "mean_score",
+    *STAT_COLUMNS,
+    "headline",
+)
+ABLATION_COLUMNS = (
+    "variant",
+    "features",
+    "n_rows",
+    "n_genera",
+    *STAT_COLUMNS,
+    "auroc_gap",
+    "auprc_gap",
+)
+SCORE_COLUMNS = (
+    "cohort",
+    "locus_id",
+    "genus",
+    "role",
+    "split",
+    "label",
+    "score_gb",
+    "score_if",
+    "score",
+    "score_kind",
+)
+SHAP_SUMMARY_COLUMNS = ("feature", "mean_abs_shap", "rank")
+CALL_COLUMNS = (
+    "cohort",
+    "genus",
+    "role",
+    "split",
+    "n_loci",
+    "median_score",
+    "threshold",
+    "flagged",
+    "model",
+)
+
+
+def shap_columns(columns: Sequence[str]) -> tuple[str, ...]:
+    return ("cohort", "locus_id", *(f"shap_{name}" for name in columns))
+
+
+def _matrix(rows: Sequence[dict], columns: Sequence[str]) -> np.ndarray:
+    return np.array([[row[name] for name in columns] for row in rows], dtype=float).reshape(
+        len(rows), len(columns)
+    )
+
+
+def _boosting(seed: int):
+    import lightgbm
+
+    return lightgbm.LGBMClassifier(**params.GB_PARAMS, random_state=seed)
+
+
+def _fit_forest(x: np.ndarray, seed: int):
+    medians = np.nan_to_num(np.nanmedian(np.where(np.isfinite(x), x, np.nan), axis=0))
+    filled = np.where(np.isfinite(x), x, medians)
+    forest = IsolationForest(n_estimators=100, random_state=seed, n_jobs=1).fit(filled)
+
+    def score(other: np.ndarray) -> np.ndarray:
+        return -forest.score_samples(np.where(np.isfinite(other), other, medians))
+
+    return score
+
+
+def _check_classes(genera: np.ndarray, y: np.ndarray) -> None:
+    for label in (0, 1):
+        if len(set(genera[y == label])) < 2:
+            raise ValueError(
+                f"leave-one-genus-out needs at least two genera in class {label}; "
+                f"found {len(set(genera[y == label]))}"
+            )
+
+
+def gb_out_of_fold(x: np.ndarray, y: np.ndarray, genera: np.ndarray, seed: int) -> np.ndarray:
+    """Boosting scores of every row from a model that never saw the row's genus."""
+    scores = np.full(len(y), NAN)
+    for genus in sorted(set(genera)):
+        test = genera == genus
+        model = _boosting(seed).fit(x[~test], y[~test])
+        scores[test] = model.predict_proba(x[test])[:, 1]
+    return scores
+
+
+def forest_out_of_fold(x: np.ndarray, y: np.ndarray, genera: np.ndarray, seed: int) -> np.ndarray:
+    """Isolation-forest scores: each label-0 genus is scored by a forest fitted without it,
+    and label-1 rows by the forest fitted on every label-0 row."""
+    scores = np.full(len(y), NAN)
+    normal = y == 0
+    scores[~normal] = _fit_forest(x[normal], seed)(x[~normal])
+    for genus in sorted(set(genera[normal])):
+        test = genera == genus
+        scores[test] = _fit_forest(x[normal & ~test], seed)(x[test])
+    return scores
+
+
+def _stats(
+    y: np.ndarray,
+    score: np.ndarray,
+    genera: np.ndarray,
+    n_boot: int,
+    rng: np.random.Generator,
+) -> dict[str, float]:
+    """Pooled AUROC and AUPRC, with percentile intervals over genera resampled within class."""
+    out = {
+        "auroc": float(roc_auc_score(y, score)),
+        "auprc": float(average_precision_score(y, score)),
+    }
+    members = {g: np.flatnonzero(genera == g) for g in sorted(set(genera))}
+    pools = [sorted(set(genera[y == label])) for label in (0, 1)]
+    aurocs, auprcs = [], []
+    for _ in range(n_boot):
+        picked = [rng.choice(len(pool), len(pool)) for pool in pools]
+        index = np.concatenate([members[pools[k][i]] for k in (0, 1) for i in picked[k]])
+        aurocs.append(roc_auc_score(y[index], score[index]))
+        auprcs.append(average_precision_score(y[index], score[index]))
+    for name, values in (("auroc", aurocs), ("auprc", auprcs)):
+        low, high = np.percentile(values, [2.5, 97.5]) if values else (NAN, NAN)
+        out[f"{name}_lo"], out[f"{name}_hi"] = float(low), float(high)
+    return out
+
+
+def _cv_rows(
+    model: str,
+    y: np.ndarray,
+    score: np.ndarray,
+    genera: np.ndarray,
+    headline: bool,
+    n_boot: int,
+    rng: np.random.Generator,
+) -> list[dict]:
+    blank = dict.fromkeys(STAT_COLUMNS, NAN)
+    rows = []
+    for genus in sorted(set(genera)):
+        keep = genera == genus
+        rows.append(
+            {
+                "model": model,
+                "unit": "genus",
+                "genus": genus,
+                "label": int(y[keep][0]),
+                "n_rows": int(keep.sum()),
+                "n_genera": 1,
+                "mean_score": float(score[keep].mean()),
+                **blank,
+                "headline": str(headline).lower(),
+            }
+        )
+    rows.append(
+        {
+            "model": model,
+            "unit": "pooled",
+            "genus": "",
+            "label": "",
+            "n_rows": len(y),
+            "n_genera": len(set(genera)),
+            "mean_score": float(score.mean()),
+            **_stats(y, score, genera, n_boot, rng),
+            "headline": str(headline).lower(),
+        }
+    )
+    return rows
+
+
+def _youden(y: np.ndarray, score: np.ndarray) -> float:
+    fpr, tpr, thresholds = roc_curve(y, score)
+    return float(thresholds[int(np.argmax(tpr - fpr))])
+
+
+def _shap_values(model, x: np.ndarray) -> np.ndarray:
+    import warnings
+
+    import shap
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)  # the list-of-arrays notice for LightGBM
+        values = shap.TreeExplainer(model).shap_values(x)
+    if isinstance(values, list):
+        values = values[-1]
+    values = np.asarray(values)
+    return values[:, :, -1] if values.ndim == 3 else values
+
+
+@dataclass
+class Result:
+    """The rows of each output of :func:`train`."""
+
+    cv: list[dict]
+    scores: list[dict]
+    shap: list[dict]
+    shap_summary: list[dict]
+    genus_calls: list[dict]
+    ablation: list[dict]
+    headline: str
+
+
+def train(
+    rows: list[dict],
+    *,
+    seed: int = params.SEED,
+    n_boot: int = params.N_BOOT,
+    min_rows_per_class: int = params.MIN_ROWS_PER_CLASS,
+    min_genera_per_class: int = params.MIN_GENERA_PER_CLASS,
+) -> Result:
+    """Fit, cross-validate and score ``rows`` (:func:`features.read_features`)."""
+    columns = features.HEADLINE
+    train_rows = [r for r in rows if r["split"] == "train"]
+    y = np.array([r["label"] for r in train_rows], dtype=int)
+    genera = np.array([r["genus"] for r in train_rows])
+    if len(train_rows) == 0:
+        raise ValueError("no training rows: need spike kit loci and HMP target loci")
+    _check_classes(genera, y)
+    rng = np.random.default_rng(seed)
+
+    x_train = _matrix(train_rows, columns)
+    x_all = _matrix(rows, columns)
+    small = any(
+        (y == k).sum() < min_rows_per_class or len(set(genera[y == k])) < min_genera_per_class
+        for k in (0, 1)
+    )
+    headline = ISOLATION_FOREST if small else GB
+
+    oof = {
+        GB: gb_out_of_fold(x_train, y, genera, seed),
+        ISOLATION_FOREST: forest_out_of_fold(x_train, y, genera, seed),
+    }
+    cv: list[dict] = []
+    for name in (GB, ISOLATION_FOREST):
+        cv += _cv_rows(name, y, oof[name], genera, name == headline, n_boot, rng)
+
+    wide = (*columns, *features.INTRINSIC)
+    x_wide = _matrix(train_rows, wide)
+    wide_oof = gb_out_of_fold(x_wide, y, genera, seed)
+    base = next(r for r in cv if r["model"] == GB and r["unit"] == "pooled")
+    ablation = []
+    for variant, used, score in (
+        ("gb_headline", columns, oof[GB]),
+        ("gb_with_intrinsic", wide, wide_oof),
+    ):
+        stats = base if score is oof[GB] else _stats(y, score, genera, n_boot, rng)
+        ablation.append(
+            {
+                "variant": variant,
+                "features": " ".join(used),
+                "n_rows": len(y),
+                "n_genera": len(set(genera)),
+                **{name: stats[name] for name in STAT_COLUMNS},
+                "auroc_gap": stats["auroc"] - base["auroc"],
+                "auprc_gap": stats["auprc"] - base["auprc"],
+            }
+        )
+
+    final = _boosting(seed).fit(x_train, y)
+    forest = _fit_forest(x_train[y == 0], seed)
+    score_gb = final.predict_proba(x_all)[:, 1]
+    score_if = forest(x_all)
+    kind = ["final"] * len(rows)
+    position = {id(r): i for i, r in enumerate(rows)}
+    for r, a, b in zip(train_rows, oof[GB], oof[ISOLATION_FOREST], strict=True):
+        i = position[id(r)]
+        score_gb[i], score_if[i], kind[i] = a, b, "oof"
+    chosen = score_gb if headline == GB else score_if
+    scores = [
+        {
+            **{k: r[k] for k in ("cohort", "locus_id", "genus", "role", "split", "label")},
+            "score_gb": float(score_gb[i]),
+            "score_if": float(score_if[i]),
+            "score": float(chosen[i]),
+            "score_kind": kind[i],
+        }
+        for i, r in enumerate(rows)
+    ]
+
+    contributions = _shap_values(final, x_all)
+    shap_rows = [
+        {
+            "cohort": r["cohort"],
+            "locus_id": r["locus_id"],
+            **{f"shap_{c}": float(contributions[i, j]) for j, c in enumerate(columns)},
+        }
+        for i, r in enumerate(rows)
+    ]
+    means = np.abs(contributions).mean(axis=0)
+    order = sorted(range(len(columns)), key=lambda j: (-means[j], columns[j]))
+    summary = [
+        {"feature": columns[j], "mean_abs_shap": float(means[j]), "rank": rank + 1}
+        for rank, j in enumerate(order)
+    ]
+
+    oof_scores = oof[headline]
+    return Result(
+        cv, scores, shap_rows, summary, genus_calls(scores, _youden(y, oof_scores), headline),
+        ablation, headline,
+    )  # fmt: skip
+
+
+def genus_calls(scores: list[dict], threshold: float, model: str) -> list[dict]:
+    """Per cohort, genus, role and split: the median score of its loci, flagged above
+    ``threshold``."""
+    grouped: dict[tuple, list[float]] = defaultdict(list)
+    for row in scores:
+        if row["genus"] and math.isfinite(row["score"]):
+            grouped[(row["cohort"], row["genus"], row["role"], row["split"])].append(row["score"])
+    out = []
+    for (cohort, genus, role, split), values in sorted(grouped.items()):
+        median = float(np.median(values))
+        out.append(
+            {
+                "cohort": cohort,
+                "genus": genus,
+                "role": role,
+                "split": split,
+                "n_loci": len(values),
+                "median_score": median,
+                "threshold": threshold,
+                "flagged": str(median > threshold).lower(),
+                "model": model,
+            }
+        )
+    return out

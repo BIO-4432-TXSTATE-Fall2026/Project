@@ -10,6 +10,7 @@ import argparse
 
 from hmp_project.cli import (
     alleles,
+    classify,
     convert,
     entropy,
     extract,
@@ -44,6 +45,7 @@ SUBCOMMANDS = (
     spike_mix,
     samples,
     entropy,
+    classify,
 )
 
 
