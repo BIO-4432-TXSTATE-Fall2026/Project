@@ -16,7 +16,8 @@ weight``.
 **Draws.** ``alleles`` writes each simulated genome's spanning fragments from one large
 pool of ``P`` read pairs (``<genome>@<P>.fragments.tsv.gz``). For each host and depth ``D``
 (read pairs), a genome of weight ``w`` contributes ``D * w`` pairs drawn without
-replacement from that genome's pool, seeded from ``(--seed, host, genome, depth)``. Only
+replacement from that genome's pool, seeded from ``(--seed, host, batch, genome, depth)``,
+so a batch that reuses another's genomes on the same host draws independently of it. Only
 the pairs that span a panel locus leave a row, so the draw is the exact hypergeometric
 subset: ``D * w`` positions are drawn out of the ``P`` pool positions, and a position that
 is one of the pool's spanning fragments adds that fragment's calls. The sample is named
@@ -239,10 +240,10 @@ def write_batches(path: Path, design: dict[str, dict[str, float]], genera: dict[
                 writer.writerow([batch, genome, genera[genome], f"{weight:.6f}"])
 
 
-def draw(pool: Pool, size: int, seed: int, host: str, depth: int) -> Counts:
+def draw(pool: Pool, size: int, seed: int, host: str, batch: str, depth: int) -> Counts:
     """``size`` of the pool's read pairs without replacement, seeded from the seed, host,
-    genome and depth, as the counts of those that span a locus."""
-    key = f"{seed}|{host}|{pool.genome}|{depth}".encode()
+    batch, genome and depth, as the counts of those that span a locus."""
+    key = f"{seed}|{host}|{batch}|{pool.genome}|{depth}".encode()
     rng = random.Random(int.from_bytes(hashlib.sha256(key).digest(), "big"))
     counts: Counts = Counter()
     for position in rng.sample(range(pool.pairs), size):
@@ -269,7 +270,7 @@ def mix(
         for batch in batches if cross else [batches[i % len(batches)]]:
             for depth in depths:
                 draws = {
-                    genome: draw(pools[genome], round(depth * weight), seed, host, depth)
+                    genome: draw(pools[genome], round(depth * weight), seed, host, batch, depth)
                     for genome, weight in design[batch].items()
                 }
                 yield f"{host}+{batch}@{depth}", host, batch, depth, hosts[host], draws

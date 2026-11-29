@@ -7,6 +7,7 @@ import pytest
 
 from hmp_project.cli import main
 from hmp_project.cli import spike_check as check_cli
+from hmp_project.cli import spike_mix as mix_cli
 
 PANEL = (
     "locus_id\tgenome\trep_length\tmotif_length\n"
@@ -251,6 +252,15 @@ def test_hosts_in_the_same_batch_draw_independently(tmp_path):
         by_sample.setdefault(r["sample"], {})[(r["locus_id"], r["allele_bp"])] = r["reads"]
     # H0 and H2 share batch b1; a pool of 1000 holding 10 fragments gives each its own count.
     assert by_sample["H0+b1@1000"] != by_sample["H2+b1@1000"]
+
+
+def test_batches_sharing_a_genome_on_one_host_draw_independently():
+    pool = mix_cli.Pool("g", 1000, [[("L000001", i)] for i in range(1000)])
+    first = mix_cli.draw(pool, 100, 1, "H0", "b1", 1000)
+    again = mix_cli.draw(pool, 100, 1, "H0", "b1", 1000)
+    duplicate = mix_cli.draw(pool, 100, 1, "H0", "dup1", 1000)
+    assert first == again
+    assert first != duplicate
 
 
 def test_spike_labels_follow_the_provenance_schema(tmp_path):

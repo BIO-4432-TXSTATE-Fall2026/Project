@@ -322,8 +322,8 @@ per spanning fragment and locus). `SPIKE_MIX` reads the pools' (the `--spike_poo
   round-robin, or with `--spike_cross` (default) every host gets every batch.
   `spike-batches.tsv` is the design: `batch, genome, genus, weight`.
 - **Draws.** For each host and depth `D`, a genome of weight `w` contributes `D * w` read
-  pairs drawn without replacement from its pool, seeded from (`--spike_seed`, host, genome,
-  depth). The sample `<host>+<batch>@<D>` is the host's alleles plus those draws, in the
+  pairs drawn without replacement from its pool, seeded from (`--spike_seed`, host, batch,
+  genome, depth). The sample `<host>+<batch>@<D>` is the host's alleles plus those draws, in the
   shape of `alleles.tsv`. Hosts of one batch share the clone and differ by sampling and
   sequencing-error noise. The pool is finite, so two hosts' draws overlap by about
   `k^2 / pool` pairs (5,000 of 100,000 at the default pool).
