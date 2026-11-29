@@ -147,7 +147,7 @@ the loci that own the k-mers it hit.
 
 It runs twice, by alias, over `--screen_human_spec` (CHM13) and `--screen_mock_spec` (the
 mock community), under the `screen` label (4 CPUs, 32 GB, 12 h). With
-`--screen_mask_tract true` the human run reads the output of `TR_MASK` (`hmp_project
+`--screen_mask_tract` (the default) the human run reads the output of `TR_MASK` (`hmp_project
 mask-tracts`: `tr-loci.fa` with each record's repeat tract replaced by N) instead of
 `tr-loci.fa`; the mock screen, `TR_PANEL` and the gate keep the unmasked reference.
 
@@ -331,7 +331,7 @@ reads to the caller directly.
 
 | Parameter              | Default              | Meaning                                         |
 | ---------------------- | -------------------- | ----------------------------------------------- |
-| `panel_specs`          | `reference/hmp-target,reference/kit` | Comma-separated specs under `manifests/`, one catalog each |
+| `panel_specs`          | `reference/hmp-target,reference/kit,reference/misclassified,reference/bongori` | Comma-separated specs under `manifests/`, one catalog each |
 | `loci_anchor`          | 20                   | Anchor length; calls closer than this merge     |
 | `loci_max_rep_length`  | 60                   | Groups with a longer member are dropped         |
 | `filter_flank`         | 50                   | Bases kept either side of each locus in the reference |
@@ -339,7 +339,7 @@ reads to the caller directly.
 | `screen_human_spec`    | `reference/chm13`    | The spec whose hits exclude a locus             |
 | `screen_mock_spec`     | `reference/hmp-mock` | The spec whose hits annotate a locus            |
 | `screen_fragment`, `screen_overlap` | 100, 50 | Fragment length and overlap                     |
-| `screen_mask_tract`    | `false`              | Screen human against the tract-masked reference |
+| `screen_mask_tract`    | `true`               | Screen human against the tract-masked reference; `false` screens the unmasked one |
 | `filter_body_sites`    | `subgingival-plaque` | Comma-separated lockfiles under `manifests/hmp/` |
 | `filter_sample_locks`  | null                 | A glob of lockfiles; overrides the body sites   |
 | `filter_sra_specs`     | `''`                 | Comma-separated `sra` specs under `manifests/`; each run is a sample |
@@ -359,7 +359,7 @@ reads to the caller directly.
 | `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 
 The catalogs use the `catalog_*` finder settings, shared with `--stage preprocess`. The
-target-genus catalog, the kit catalog and the mock screen all arrive through `panel_specs`
+target-genus, kit, misclassified and bongori catalogs and the mock screen all arrive through `panel_specs`
 and the `screen_*_spec` parameters with nothing here changing.
 
 ## Disk

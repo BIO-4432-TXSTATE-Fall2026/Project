@@ -8,7 +8,8 @@ is in [README.md](README.md).
 
 ## What it does
 
-1. `TR_CATALOG` runs once per panel spec (`reference/hmp-target` and `reference/kit`). It
+1. `TR_CATALOG` runs once per panel spec (`reference/hmp-target`, `reference/kit`,
+   `reference/misclassified` and `reference/bongori`). It
    syncs the spec's genomes into the task directory, runs the repeat finder on each, and
    deletes the genomes. It publishes one catalog per spec.
 2. `TR_LOCI` merges every spec's calls into loci and cuts each locus's flanking anchors
@@ -64,7 +65,7 @@ Outputs, in `results/catalog/`:
 
 | Parameter | Value |
 |---|---|
-| `panel_specs` | `reference/hmp-target,reference/kit` |
+| `panel_specs` | `reference/hmp-target,reference/kit,reference/misclassified,reference/bongori` |
 | `catalog_max_extension` | unset: the pinned inTRuder's default, which is 0 (no extension) |
 | `loci_anchor` | 20 |
 | `loci_max_rep_length` | 60 |
@@ -72,7 +73,7 @@ Outputs, in `results/catalog/`:
 | `screen_human_spec` | `reference/chm13` |
 | `screen_mock_spec` | `reference/hmp-mock` |
 | `screen_fragment`, `screen_overlap` | 100, 50 |
-| `screen_mask_tract` | `false`: when `true`, the human screen reads `TR_MASK`'s reference; the mock screen and the panel stay unmasked |
+| `screen_mask_tract` | `true`: the human screen reads `TR_MASK`'s reference; `false` reads the unmasked one. The mock screen and the panel stay unmasked |
 | `filter_k`, `filter_hdist` (the screen reuses them) | 25, 1 |
 
 Resources: `catalog` tasks use 4 GB. The `screen` label is 4 CPUs, 32 GB and 12 h, because
@@ -153,6 +154,12 @@ half of it came from tract hits. The rest remains, since a target group is still
 likely to be excluded as a kit group, so flank k-mers of target loci also match the human
 genome. Rule (d) adds 1.2 points for targets (35.3 percent) and 0.4 for kit (14.3 percent).
 Overall, (c) excludes 18.9 percent of groups and (d) 19.5, against 28.7 for (a).
+
+**Decision (gate G1): rule (c).** The human screen is the any-hit screen over the
+tract-masked reference, and `screen_mask_tract` defaults to `true`. A tract-only hit means
+the human genome carries the same repeat, not the same locus, and the allele caller needs
+both anchors to place a read, so a tract-only hit cannot make a read of the locus look like
+host. Only a flank k-mer match excludes a locus.
 
 ## Earlier hand runs
 
