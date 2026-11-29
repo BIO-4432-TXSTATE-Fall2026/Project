@@ -145,9 +145,14 @@ Findings from the `clever_galileo` screen:
 - **Tract length is not the driver.** Hit rate is 56 percent for target tracts of 12 to 17 bp
   and 65 to 71 percent for longer ones; kit tracts of 36 bp or more are hit less (14 percent).
 
-Rules (c) and (d) need the masked screen, which has not been run. Run it with `-resume` so
-only the screen task reruns. If most of the gap closes under (c), the exclusions are tract
-hits that an anchored read would not share, and masking is the cleaner rule.
+Rules (c) and (d) come from the `tiny_monod` run (`--screen_mask_tract true`), whose masked
+screen leaves the strict counts above unchanged. Masking the tract lowers the exclusion of
+target groups from 57.5 to 34.1 percent (3,982 of 11,666) and of kit groups from 19.1 to 13.9
+percent (4,904 of 35,237), so the target-versus-kit gap falls from 38 to 20 points: about
+half of it came from tract hits. The rest remains, since a target group is still 2.5 times as
+likely to be excluded as a kit group, so flank k-mers of target loci also match the human
+genome. Rule (d) adds 1.2 points for targets (35.3 percent) and 0.4 for kit (14.3 percent).
+Overall, (c) excludes 18.9 percent of groups and (d) 19.5, against 28.7 for (a).
 
 ## Earlier hand runs
 
