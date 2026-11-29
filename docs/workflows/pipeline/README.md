@@ -319,7 +319,8 @@ per spanning fragment and locus). `SPIKE_MIX` reads the pools' (the `--spike_poo
   weights are a seeded Dirichlet draw (`--spike_alpha`), fixed for its hosts. Hosts (sorted;
   `--spike_hosts`, default every sample in `results/alleles/alleles.tsv` that matches
   `--spike_host_pattern`, `^SRS`, so Salter's runs are not spiked) are dealt to the batches
-  round-robin. `spike-batches.tsv` is the design: `batch, genome, genus, weight`.
+  round-robin, or with `--spike_cross` (default) every host gets every batch.
+  `spike-batches.tsv` is the design: `batch, genome, genus, weight`.
 - **Draws.** For each host and depth `D`, a genome of weight `w` contributes `D * w` read
   pairs drawn without replacement from its pool, seeded from (`--spike_seed`, host, genome,
   depth). The sample `<host>+<batch>@<D>` is the host's alleles plus those draws, in the
@@ -377,6 +378,7 @@ reads to the caller directly.
 | `spike_seed`           | 1                    | `randomreads` seed, and the seed of the batches and draws |
 | `spike_duplicates`     | 2                    | Duplicate-kit batches, each reusing another batch's genomes |
 | `spike_alpha`          | 1.0                  | Dirichlet concentration of a batch's genus weights |
+| `spike_cross`          | true                 | Mix every batch into every host; false deals hosts to batches round-robin |
 | `spike_hosts`          | null                 | Comma-separated samples to mix into; null is the samples matching `spike_host_pattern` |
 | `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 | `samples_salter_spec`  | `contaminants/salter-reads` | The spec whose lockfile lists Salter's runs for `SAMPLE_TABLE`; the HMP samples are `hmp_sample_locks` |

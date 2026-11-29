@@ -33,6 +33,15 @@ The values were approved at gate G2 with one change, made before any tongue, sto
 Salter data was seen: `entropy_salter_min_runs` was raised from 3 to 5 so that the Salter
 criterion matches `entropy_min_samples`.
 
+### Design change: crossed spike batches, cohorts split by depth
+
+`spike-mix` used to deal the 7 hosts round-robin to its 8 batches, so each `spike:<batch>`
+cohort held one host at three depths, below `entropy_min_samples`. Now (`--spike_cross`,
+default true) every batch is mixed into all 7 hosts at every depth, 168 samples, and a spike
+cohort is `spike:<batch>@<depth>` with 7 samples. `spike_by_batch` groups by batch and
+permutes within depth. This was done before any Salter, tongue or stool result was seen, and
+no threshold changed.
+
 Changing any value after the first tongue, stool or Salter result is a deviation and has
 to be reported as one; the sensitivity grid is the pre-declared way to show how much the
 choice matters.
@@ -100,7 +109,7 @@ pixi run -e entropy python -m hmp_project entropy tables \
 ```
 
 - **Cohorts.** `hmp:<site>`, `salter:<kit>`, `salter:all`, `water` (Salter runs with no kit)
-  and `spike:<batch>`. In a spike cohort only the loci the spike contributed to count.
+  and `spike:<batch>@<depth>`. In a spike cohort only the loci the spike contributed to count.
 - **`locus-entropy.tsv`.** Per cohort and locus: the panel's genera, role, motif length, the
   median depth, the number of eligible samples, `within_mean` and `within_median` (Chao-Shen
   entropy in nats), and for loci with enough samples the between-sample metrics `jsd_obs`,
@@ -125,7 +134,7 @@ pixi run -e entropy python -m hmp_project entropy tables \
   kit and kit genus, the runs meeting the pre-registered criterion and the smallest input in
   cells among them.
 - **`h2.tsv`.** PERMANOVA tests: `salter_kit_by_kit` (kit-genus loci), `spike_by_batch`
-  (contaminant loci) and `hmp_target_by_center` (target-genus loci, permuting within body
+  (contaminant loci, permuting within depth) and `hmp_target_by_center` (target-genus loci, permuting within body
   site), each with `pseudo_f`, `r2`, `p` and the within and between distance gap. The
   distance uses only loci seen in at least two groups. The center test carries the limit
   that Salter has a single center and WUGSC and BI make up 91% of HMP runs.

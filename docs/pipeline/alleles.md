@@ -47,6 +47,7 @@ Outputs:
 | `spike_pool` | 2,000,000 read pairs per genome, the pool each host's draw is taken from |
 | `spike_seed` | 1 (simulation, batches and draws) |
 | `spike_duplicates`, `spike_alpha` | 2 duplicate-kit batches, Dirichlet concentration 1.0 |
+| `spike_cross` | true: every batch is mixed into every host at every depth (7 hosts × 8 batches × 3 depths = 168 samples); false deals the hosts to the batches round-robin |
 | `spike_hosts`, `spike_host_pattern` | unset and `^SRS`: every HMP sample in `alleles.tsv` |
 
 The gate builds a hdist-1 index of the panel of about 224 million k-mers. `TR_FILTER` and
