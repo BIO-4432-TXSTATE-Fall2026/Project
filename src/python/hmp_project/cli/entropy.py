@@ -1,0 +1,217 @@
+"""``entropy``: the entropy stage's tables and hypothesis tests.
+
+Subcommands, all reading the allele tables (``--alleles``, with ``--spiked`` and ``--labels``
+for the spike-in mixes), the panel, ``samples.tsv`` (see ``hmp_project samples``) and
+``filter-summary.tsv``:
+
+- ``tables``: ``locus-entropy.tsv`` (per cohort and locus, with the stutter-binned rows too)
+  and ``sample-locus-entropy.tsv``.
+- ``stutter``: ``stutter-profile.tsv``, from *S. bongori* in the Salter high-template runs,
+  or from the spike-ins when those are too few.
+- ``hypotheses``: ``h1.tsv`` and ``h2.tsv``, from ``locus-entropy.tsv`` and
+  ``stutter-profile.tsv``.
+- ``sensitivity``: ``sensitivity.tsv``, the H1 headline across the ``min_reads`` by
+  ``min_samples`` grid.
+
+Defaults are the pre-registered values in :mod:`hmp_project.entropy.params`. Every subcommand
+takes ``--seed``. numpy, scipy and statsmodels are imported when a subcommand runs, so
+the other subcommands work in an environment without them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+from hmp_project.entropy import params
+
+
+def _numbers(text: str, kind: type) -> list:
+    return [kind(x) for x in text.split()]
+
+
+def _inputs(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--alleles", type=Path, required=True, metavar="TSV")
+    parser.add_argument("--spiked", type=Path, metavar="TSV", help="alleles-spiked.tsv")
+    parser.add_argument("--labels", type=Path, metavar="TSV", help="spike-labels.tsv")
+    parser.add_argument("--panel", type=Path, required=True, metavar="TSV", help="tr-panel.tsv")
+    parser.add_argument("--samples", type=Path, required=True, metavar="TSV")
+    parser.add_argument("--filter-summary", type=Path, required=True, metavar="TSV")
+    parser.add_argument("--seed", type=int, default=params.SEED)
+
+
+def _thresholds(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--min-reads", type=int, default=params.MIN_READS)
+    parser.add_argument("--min-samples", type=int, default=params.MIN_SAMPLES)
+    parser.add_argument("--n-match", type=int, default=params.N_MATCH)
+    parser.add_argument("--n-rep", type=int, default=params.N_REP)
+    parser.add_argument("--n-perm", type=int, default=params.N_PERM)
+
+
+def add_parser(commands: argparse._SubParsersAction) -> None:
+    parser = commands.add_parser("entropy", help="entropy tables and the H1 and H2 tests")
+    sub = parser.add_subparsers(dest="entropy_command", required=True)
+
+    p = sub.add_parser("tables", help="per-locus and per-sample-locus entropy")
+    _inputs(p)
+    _thresholds(p)
+    p.add_argument("--out-locus", type=Path, default=Path("locus-entropy.tsv"))
+    p.add_argument("--out-sample", type=Path, default=Path("sample-locus-entropy.tsv"))
+    p.set_defaults(handler=run_tables)
+
+    p = sub.add_parser("stutter", help="the stutter profile")
+    _inputs(p)
+    p.add_argument("--min-reads", type=int, default=params.MIN_READS)
+    p.add_argument("--min-locus-samples", type=int, default=params.STUTTER_MIN_LOCUS_SAMPLES)
+    p.add_argument("--out", type=Path, default=Path("stutter-profile.tsv"))
+    p.set_defaults(handler=run_stutter)
+
+    p = sub.add_parser("hypotheses", help="the H1 and H2 tables")
+    _inputs(p)
+    _thresholds(p)
+    p.add_argument("--locus-table", type=Path, required=True, metavar="TSV")
+    p.add_argument("--stutter-profile", type=Path, required=True, metavar="TSV")
+    p.add_argument("--concentration", type=Path, required=True, metavar="TSV")
+    p.add_argument(
+        "--thin-fractions",
+        type=lambda t: _numbers(t, float),
+        default=list(params.THIN_FRACTIONS),
+        help="space-separated",
+    )
+    p.add_argument("--n-sim", type=int, default=200, help="clones per stutter-null cell")
+    p.add_argument("--out-h1", type=Path, default=Path("h1.tsv"))
+    p.add_argument("--out-h2", type=Path, default=Path("h2.tsv"))
+    p.set_defaults(handler=run_hypotheses)
+
+    p = sub.add_parser("sensitivity", help="the H1 headline across the sensitivity grid")
+    _inputs(p)
+    _thresholds(p)
+    p.add_argument(
+        "--grid-min-reads",
+        type=lambda t: _numbers(t, int),
+        default=list(params.SENSITIVITY_MIN_READS),
+        help="space-separated",
+    )
+    p.add_argument(
+        "--grid-min-samples",
+        type=lambda t: _numbers(t, int),
+        default=list(params.SENSITIVITY_MIN_SAMPLES),
+        help="space-separated",
+    )
+    p.add_argument("--out", type=Path, default=Path("sensitivity.tsv"))
+    p.set_defaults(handler=run_sensitivity)
+
+
+def _load(args: argparse.Namespace):
+    from hmp_project.entropy import tables
+
+    if bool(args.spiked) != bool(args.labels):
+        raise SystemExit("--spiked and --labels go together")
+    try:
+        samples = tables.load_samples(
+            args.alleles, args.samples, args.filter_summary, args.spiked, args.labels
+        )
+        panel = tables.read_panel(args.panel)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+    return samples, panel
+
+
+def _options(args: argparse.Namespace) -> dict:
+    return {
+        "min_reads": args.min_reads,
+        "min_samples": args.min_samples,
+        "n_match": args.n_match,
+        "n_rep": args.n_rep,
+        "n_perm": args.n_perm,
+    }
+
+
+def run_tables(args: argparse.Namespace) -> None:
+    import numpy as np
+
+    from hmp_project.entropy import tables
+
+    samples, panel = _load(args)
+    rng = np.random.default_rng(args.seed)
+    options = _options(args)
+    rows = tables.locus_table(samples, panel, rng=rng, **options)
+    rows += tables.locus_table(samples, panel, bin_stutter=True, rng=rng, **options)
+    n = tables.write_tsv(args.out_locus, tables.LOCUS_COLUMNS, rows)
+    m = tables.write_tsv(
+        args.out_sample, tables.SAMPLE_LOCUS_COLUMNS, tables.sample_locus_table(samples)
+    )
+    print(f"{n} locus rows -> {args.out_locus}; {m} sample-locus rows -> {args.out_sample}")
+
+
+def run_stutter(args: argparse.Namespace) -> None:
+    from hmp_project.entropy import stutter, tables
+
+    samples, panel = _load(args)
+    salter = {s.name: s.loci for s in samples if s.contaminant is None}
+    spike = {s.name: s.loci for s in samples if s.contaminant is not None}
+    profile = stutter.build_stutter_profile(
+        salter,
+        tables.read_sample_table(args.samples),
+        panel,
+        spike,
+        stutter.select_spike(samples),
+        min_locus_samples=args.min_locus_samples,
+        min_reads=args.min_reads,
+    )
+    n = stutter.write_profile(args.out, profile)
+    flag = " (stutter unmeasured: spike-in profile)" if profile.stutter_unmeasured else ""
+    print(f"{profile.n_informative} informative locus-samples, {n} rows -> {args.out}{flag}")
+
+
+def _concentration(path: Path) -> dict[str, dict[str, str]]:
+    with path.open(newline="") as f:
+        return {row["run"]: row for row in csv.DictReader(f, delimiter="\t")}
+
+
+def run_hypotheses(args: argparse.Namespace) -> None:
+    import numpy as np
+
+    from hmp_project.entropy import analysis, stutter, tables
+
+    samples, panel = _load(args)
+    meta = tables.read_sample_table(args.samples)
+    profile = stutter.read_profile(args.stutter_profile)
+    rng = np.random.default_rng(args.seed)
+    h1 = analysis.h1_rows(
+        analysis.read_locus_table(args.locus_table),
+        samples,
+        panel,
+        profile,
+        meta,
+        _concentration(args.concentration),
+        fractions=args.thin_fractions,
+        options=_options(args),
+        n_sim=args.n_sim,
+        rng=rng,
+    )
+    h2 = analysis.h2_rows(
+        samples, panel, meta, min_reads=args.min_reads, n_perm=args.n_perm, rng=rng
+    )
+    n1 = analysis.write_rows(args.out_h1, analysis.H1_COLUMNS, h1)
+    n2 = analysis.write_rows(args.out_h2, analysis.H2_COLUMNS, h2)
+    print(f"{n1} H1 rows -> {args.out_h1}; {n2} H2 rows -> {args.out_h2}")
+
+
+def run_sensitivity(args: argparse.Namespace) -> None:
+    import numpy as np
+
+    from hmp_project.entropy import analysis
+
+    samples, panel = _load(args)
+    rows = analysis.sensitivity_rows(
+        samples,
+        panel,
+        min_reads=args.grid_min_reads,
+        min_samples=args.grid_min_samples,
+        options=_options(args),
+        rng=np.random.default_rng(args.seed),
+    )
+    n = analysis.write_rows(args.out, analysis.SENSITIVITY_COLUMNS, rows)
+    print(f"{n} sensitivity rows -> {args.out}")

@@ -21,6 +21,8 @@ EXPECTED = {
     "entropy_salter_min_runs": params.SALTER_MIN_RUNS,
     "entropy_sensitivity_min_reads": params.SENSITIVITY_MIN_READS,
     "entropy_sensitivity_min_samples": params.SENSITIVITY_MIN_SAMPLES,
+    "entropy_stutter_min_locus_samples": params.STUTTER_MIN_LOCUS_SAMPLES,
+    "entropy_seed": params.SEED,
 }
 
 

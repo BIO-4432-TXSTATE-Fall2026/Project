@@ -1,0 +1,380 @@
+"""The tables the ``entropy`` command writes for the hypotheses.
+
+- :func:`h1_rows`: for each metric, the genus-median headline of genuine against contaminant
+  and against the *S. bongori* control, the mixed model, and the depth titration; the
+  metrics again with stutter binning; and :func:`measurable_rows`, which says which Salter
+  kit genera meet the pre-registered measurability criterion.
+- :func:`h2_rows`: the PERMANOVA of Salter kit genera by kit, spike-in loci by batch, and HMP
+  target genera by center with the body site as the stratum.
+- :func:`sensitivity_rows`: the H1 headline across the ``min_reads`` by ``min_samples`` grid.
+
+``within_excess`` is a sample-locus quantity (Chao-Shen entropy minus the stutter null of a
+clone at the same depth). At locus level it is the median over the cohort's eligible
+samples. Stutter binning discounts the same slippage the null models, so it is not applied
+to ``within_excess``.
+"""
+
+from __future__ import annotations
+
+import csv
+import math
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
+
+import numpy as np
+
+from hmp_project.entropy import hypotheses, params, tables
+from hmp_project.entropy.decompose import METRIC_COLUMNS
+from hmp_project.entropy.stutter import StutterProfile, add_within_excess
+from hmp_project.entropy.tables import PanelLocus, Sample
+
+NAN = float("nan")
+LOCUS_METRICS = ("jsd_excess", "modal_entropy", "within_median")
+TITRATION_METRICS = ("jsd_excess", "within_excess")
+OTHERS = ("contaminant", "control")
+H2_LIMITS = (
+    "Salter has a single center, and WUGSC and BI make up 91% of HMP runs, "
+    "so the center test has little power to separate sequencing sites"
+)
+
+H1_COLUMNS = (
+    "analysis",
+    "metric",
+    "other",
+    "binned",
+    "fraction",
+    "median_depth",
+    "n_genuine",
+    "n_other",
+    "median_genuine",
+    "median_other",
+    "u",
+    "p",
+    "auc",
+    "auc_lo",
+    "auc_hi",
+    "n_loci",
+    "coef_intercept",
+    "coef_contaminant",
+    "p_contaminant",
+    "coef_log_depth",
+    "p_log_depth",
+    "coef_motif_length",
+    "p_motif_length",
+    "status",
+    "kit",
+    "genus",
+    "n_runs",
+    "n_runs_measurable",
+    "measurable",
+    "min_input_cells",
+)
+H2_COLUMNS = (
+    "test",
+    "n",
+    "n_groups",
+    "loci",
+    "pairs_filled",
+    "pseudo_f",
+    "r2",
+    "p",
+    "within_mean",
+    "between_mean",
+    "gap",
+    "note",
+)
+SENSITIVITY_COLUMNS = (
+    "min_reads",
+    "min_samples",
+    "n_loci",
+    "metric",
+    "other",
+    "n_genuine",
+    "n_other",
+    "median_genuine",
+    "median_other",
+    "u",
+    "p",
+    "auc",
+    "auc_lo",
+    "auc_hi",
+)
+
+
+def read_locus_table(path: Path) -> list[dict]:
+    """The rows of a ``locus-entropy.tsv`` with its numeric columns as numbers."""
+    numeric = {*METRIC_COLUMNS, "median_depth"}
+    rows = []
+    with path.open(newline="") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            for name in numeric:
+                row[name] = NAN if row[name] == "NA" else float(row[name])
+            row["motif_length"] = int(row["motif_length"])
+            rows.append(row)
+    return rows
+
+
+def with_within_excess(
+    rows: Iterable[Mapping],
+    samples: list[Sample],
+    profile: StutterProfile,
+    panel: Mapping[str, PanelLocus],
+    rng: np.random.Generator,
+    n_sim: int,
+) -> list[dict]:
+    """Locus-table rows with ``within_excess``: the median over the cohort's samples."""
+    motifs = {locus: info.motif_length for locus, info in panel.items()}
+    per_sample = {
+        (r["sample"], r["locus_id"]): r["within_excess"]
+        for r in add_within_excess(
+            tables.sample_locus_table(samples), profile, motifs, n_sim=n_sim, rng=rng
+        )
+    }
+    cohorts = tables.cohort_loci(samples)
+    out = []
+    for row in rows:
+        by_sample = cohorts.get(row["cohort"], {}).get(row["locus_id"], {})
+        values = [per_sample[(name, row["locus_id"])] for name in by_sample]
+        values = [v for v in values if math.isfinite(v)]
+        out.append({**row, "within_excess": float(np.median(values)) if values else NAN})
+    return out
+
+
+def _thinned_rows(
+    samples: list[Sample],
+    panel: Mapping[str, PanelLocus],
+    profile: StutterProfile,
+    fraction: float,
+    rng: np.random.Generator,
+    n_sim: int,
+    options: Mapping,
+) -> list[dict]:
+    thinned = tables.thinned(samples, fraction, rng)
+    rows = tables.locus_table(thinned, panel, rng=rng, **options)
+    return with_within_excess(rows, thinned, profile, panel, rng, n_sim)
+
+
+def measurable_rows(
+    samples: Iterable[Sample],
+    panel: Mapping[str, PanelLocus],
+    meta: Mapping[str, Mapping[str, str]],
+    concentration: Mapping[str, Mapping[str, str]],
+    *,
+    min_loci: int = params.SALTER_MIN_LOCI,
+    min_fragments: int = params.SALTER_MIN_FRAGMENTS,
+    min_runs: int = params.SALTER_MIN_RUNS,
+) -> list[dict]:
+    """Per Salter kit and kit genus, whether it meets the measurability criterion.
+
+    A run is measurable for a genus when at least ``min_loci`` of the genus's loci each have
+    ``min_fragments`` fragments in it, and the genus is measurable in a kit when ``min_runs``
+    runs of the kit are. ``min_input_cells`` is the smallest input of those runs.
+    """
+    loci_of: dict[str, set[str]] = defaultdict(set)
+    for locus, info in panel.items():
+        if info.role == "kit" and not info.shared and info.genus:
+            loci_of[info.genus].add(locus)
+    runs: dict[str, list[Sample]] = defaultdict(list)
+    for sample in samples:
+        row = meta.get(sample.name)
+        if row and row["source"] == "salter" and row["kit"]:
+            runs[row["kit"]].append(sample)
+    out = []
+    for kit, kit_runs in sorted(runs.items()):
+        for genus, loci in sorted(loci_of.items()):
+            met = [
+                s
+                for s in kit_runs
+                if sum(sum(s.loci.get(locus, {}).values()) >= min_fragments for locus in loci)
+                >= min_loci
+            ]
+            cells = [
+                float(concentration[s.name]["input_cells"])
+                for s in met
+                if s.name in concentration and concentration[s.name]["input_cells"]
+            ]
+            out.append(
+                {
+                    "analysis": "measurable",
+                    "kit": kit,
+                    "genus": genus,
+                    "n_runs": len(kit_runs),
+                    "n_runs_measurable": len(met),
+                    "measurable": str(len(met) >= min_runs).lower(),
+                    "min_input_cells": min(cells) if cells else NAN,
+                }
+            )
+    return out
+
+
+def h1_rows(
+    locus_rows: Sequence[Mapping],
+    samples: list[Sample],
+    panel: Mapping[str, PanelLocus],
+    profile: StutterProfile,
+    meta: Mapping[str, Mapping[str, str]],
+    concentration: Mapping[str, Mapping[str, str]],
+    *,
+    fractions: Sequence[float] = params.THIN_FRACTIONS,
+    options: Mapping | None = None,
+    n_sim: int = 200,
+    n_boot: int = 2000,
+    rng: np.random.Generator,
+) -> list[dict]:
+    """The H1 table. ``locus_rows`` is a ``locus-entropy.tsv`` (binned rows included)."""
+    options = options or {}
+    plain = [r for r in locus_rows if r["binned"] == "false"]
+    binned = [r for r in locus_rows if r["binned"] == "true"]
+    plain = with_within_excess(plain, samples, profile, panel, rng, n_sim)
+    out: list[dict] = []
+    for is_binned, rows, metrics in (
+        ("false", plain, (*LOCUS_METRICS, "within_excess")),
+        ("true", binned, LOCUS_METRICS),
+    ):
+        for metric in metrics:
+            for other in OTHERS:
+                out.append(
+                    {
+                        "analysis": "headline",
+                        "binned": is_binned,
+                        **hypotheses.headline(rows, metric, other=other, n_boot=n_boot, rng=rng),
+                    }
+                )
+            fit = hypotheses.mixed_model(rows, metric)
+            if fit is not None:
+                out.append(
+                    {"analysis": "mixed_model", "other": "contaminant", "binned": is_binned, **fit}
+                )
+    cache: dict[float, list[dict]] = {}
+
+    def rows_at(fraction: float) -> list[dict]:
+        if fraction not in cache:
+            cache[fraction] = _thinned_rows(samples, panel, profile, fraction, rng, n_sim, options)
+        return cache[fraction]
+
+    for metric in TITRATION_METRICS:
+        for step in hypotheses.titration(rows_at, fractions, metric, rng=rng):
+            out.append({"analysis": "titration", "binned": "false", **step})
+    out.extend(measurable_rows(samples, panel, meta, concentration))
+    return out
+
+
+def _restricted(
+    samples: Iterable[Sample], keep: Callable[[Sample], bool], loci: set[str] | None
+) -> dict[str, dict[str, Mapping[int, int]]]:
+    return {
+        s.name: {k: v for k, v in s.loci.items() if loci is None or k in loci}
+        for s in samples
+        if keep(s)
+    }
+
+
+def h2_rows(
+    samples: list[Sample],
+    panel: Mapping[str, PanelLocus],
+    meta: Mapping[str, Mapping[str, str]],
+    *,
+    min_reads: int = params.MIN_READS,
+    n_perm: int = params.N_PERM,
+    rng: np.random.Generator,
+) -> list[dict]:
+    """The three PERMANOVAs: Salter by kit, spike-ins by batch, HMP by center within site."""
+    by_role = {
+        role: {k for k, v in panel.items() if v.role == role and not v.shared}
+        for role in ("kit", "target")
+    }
+    out = []
+
+    def test(name: str, data: dict, groups: dict[str, str], strata: dict[str, str] | None = None):
+        data = {n: loci for n, loci in data.items() if n in groups}
+        result = (
+            hypotheses.h2(
+                data,
+                groups,
+                strata=strata,
+                min_reads=min_reads,
+                n_perm=n_perm,
+                rng=rng,
+            )
+            if len(data) > 1
+            else {}
+        )
+        out.append(
+            {
+                "test": name,
+                "n": result.get("n", len(data)),
+                "n_groups": result.get("n_groups", NAN),
+                **{k: result.get(k, NAN) for k in H2_COLUMNS[3:-1]},
+                "note": H2_LIMITS if name.startswith("hmp") else "",
+            }
+        )
+
+    salter = {
+        s.name: meta[s.name]["kit"]
+        for s in samples
+        if s.name in meta and meta[s.name]["source"] == "salter" and meta[s.name]["kit"]
+    }
+    test(
+        "salter_kit_by_kit",
+        _restricted(samples, lambda s: s.name in salter, by_role["kit"]),
+        salter,
+    )
+    spike_samples = [s for s in samples if s.contaminant is not None]
+    spiked = {s.name: s.cohorts[0].split(":", 1)[1] for s in spike_samples}
+    contaminant_loci = {
+        s.name: {k: v for k, v in s.loci.items() if k in s.contaminant} for s in spike_samples
+    }
+    test("spike_by_batch", contaminant_loci, spiked)
+    centers = {
+        s.name: meta[s.name]["center"]
+        for s in samples
+        if s.name in meta and meta[s.name]["source"] == "hmp" and meta[s.name]["center"]
+    }
+    sites = {name: meta[name]["site"] for name in centers}
+    test(
+        "hmp_target_by_center",
+        _restricted(samples, lambda s: s.name in centers, by_role["target"]),
+        centers,
+        sites,
+    )
+    return out
+
+
+def sensitivity_rows(
+    samples: list[Sample],
+    panel: Mapping[str, PanelLocus],
+    *,
+    min_reads: Sequence[int] = params.SENSITIVITY_MIN_READS,
+    min_samples: Sequence[int] = params.SENSITIVITY_MIN_SAMPLES,
+    options: Mapping | None = None,
+    n_boot: int = 2000,
+    rng: np.random.Generator,
+) -> list[dict]:
+    """The H1 headline at every pair of ``min_reads`` and ``min_samples``."""
+    options = {k: v for k, v in (options or {}).items() if k not in ("min_reads", "min_samples")}
+    out = []
+    for reads in min_reads:
+        for n_samples in min_samples:
+            rows = tables.locus_table(
+                samples, panel, rng=rng, min_reads=reads, min_samples=n_samples, **options
+            )
+            n_loci = sum(math.isfinite(r["jsd_excess"]) for r in rows)
+            for metric in ("jsd_excess", "modal_entropy"):
+                for other in OTHERS:
+                    out.append(
+                        {
+                            "min_reads": reads,
+                            "min_samples": n_samples,
+                            "n_loci": n_loci,
+                            **hypotheses.headline(
+                                rows, metric, other=other, n_boot=n_boot, rng=rng
+                            ),
+                        }
+                    )
+    return out
+
+
+def write_rows(path: Path, columns: tuple[str, ...], rows: Iterable[Mapping]) -> int:
+    """Write ``rows`` under ``columns``; a column a row lacks is blank."""
+    return tables.write_tsv(path, columns, ({c: row.get(c, "") for c in columns} for row in rows))

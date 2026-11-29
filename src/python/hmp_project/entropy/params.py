@@ -34,3 +34,7 @@ SENSITIVITY_MIN_SAMPLES = (3, 5, 10)
 #: fragments) the *S. bongori* high-template runs must give for the stutter profile to count as
 #: measured. Below it the profile comes from the spike-ins and is flagged "stutter unmeasured".
 STUTTER_MIN_LOCUS_SAMPLES = 50
+
+#: Seed of the stochastic steps (subsampling, shuffles, thinning, the stutter null) when the
+#: command line does not give one.
+SEED = 1
