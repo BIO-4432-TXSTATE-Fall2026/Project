@@ -131,6 +131,36 @@ numpy = "*"
 scipy = "*"
 statsmodels = "*"
 
+# The pipeline stage's classifiers (`hmp_project classify`): scikit-learn and lightgbm for the
+# models, shap for the attributions, and pandas, scipy and statsmodels for the tables and the
+# tests around them. Pinned to Python 3.13 in a solve group of its own because the conda-forge
+# machine-learning builds can lag the interpreter the default environment runs.
+[tool.pixi.feature.classify]
+platforms = ["osx-arm64", "osx-64", "linux-64"]
+
+[tool.pixi.feature.classify.dependencies]
+python = "3.13.*"
+numpy = "*"
+scipy = "*"
+statsmodels = "*"
+pandas = "*"
+scikit-learn = "*"
+lightgbm = "*"
+shap = "*"
+
+# The pipeline stage's contaminant screen: the Bioconductor decontam package, run through a
+# small Rscript. R from conda-forge and decontam from bioconda, on linux and macOS
+# like the other bioconda features, never Windows. It has no Python, so it leaves the
+# default feature out.
+[tool.pixi.feature.decontam]
+channels = ["conda-forge", "bioconda"]
+platforms = ["osx-arm64", "osx-64", "linux-64"]
+
+[tool.pixi.feature.decontam.dependencies]
+r-base = "4.5.*"
+bioconductor-decontam = "*"
+r-optparse = "*"
+
 # Exploratory notebooks in notebooks/. Pandas and matplotlib are for looking at data, not
 # for producing anything the pipeline consumes, so they stay out of the default
 # environment: the CLI's only runtime dependency is still boto3.
@@ -163,6 +193,11 @@ preprocess = { solve-group = "default" }
 filter = { features = ["filter"] }
 # Same solve group as `default`, so the entropy image resolves to the versions the tests ran on.
 entropy = { features = ["entropy"], solve-group = "default" }
+# The classifiers get their own solve group on Python 3.13, so they never constrain `default`.
+classify = { features = ["classify"], solve-group = "classify" }
+test-classify = { features = ["test", "classify"], solve-group = "classify" }
+# The contaminant screen is R only, so it takes no default feature.
+decontam = { features = ["decontam"], no-default-feature = true }
 
 [tool.pixi.dependencies]
 python = ">=3.11"
