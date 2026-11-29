@@ -72,6 +72,7 @@ Outputs, in `results/catalog/`:
 | `screen_human_spec` | `reference/chm13` |
 | `screen_mock_spec` | `reference/hmp-mock` |
 | `screen_fragment`, `screen_overlap` | 100, 50 |
+| `screen_mask_tract` | `false`: when `true`, the human screen reads `TR_MASK`'s reference; the mock screen and the panel stay unmasked |
 | `filter_k`, `filter_hdist` (the screen reuses them) | 25, 1 |
 
 Resources: `catalog` tasks use 4 GB. The `screen` label is 4 CPUs, 32 GB and 12 h, because

@@ -2,6 +2,7 @@ include { SRA_RUN_METADATA } from './modules/preprocess/sra_metadata'
 include { TR_CATALOG } from './modules/preprocess/tr_catalog'
 include { TR_SWEEP } from './modules/preprocess/tr_sweep'
 include { TR_LOCI } from './modules/pipeline/tr_loci'
+include { TR_MASK } from './modules/pipeline/tr_mask'
 include { TR_SCREEN as SCREEN_HUMAN } from './modules/pipeline/tr_screen'
 include { TR_SCREEN as SCREEN_MOCK } from './modules/pipeline/tr_screen'
 include { GENOME_TAXA } from './modules/pipeline/genome_taxa'
@@ -136,7 +137,14 @@ workflow CATALOG {
 
     human_spec = manifestSpec(params.screen_human_spec)
     mock_spec = manifestSpec(params.screen_mock_spec)
-    SCREEN_HUMAN(announceStart(TR_LOCI.out.fasta, 'TR screen'), human_spec, specLock(human_spec),
+    // The human screen can read the reference with its repeat tracts masked; the mock screen
+    // and the panel always read the unmasked one.
+    human_reference = TR_LOCI.out.fasta
+    if( params.screen_mask_tract ) {
+        TR_MASK(TR_LOCI.out.fasta, TR_LOCI.out.table)
+        human_reference = TR_MASK.out.fasta
+    }
+    SCREEN_HUMAN(announceStart(human_reference, 'TR screen'), human_spec, specLock(human_spec),
                  params.screen_fragment, params.screen_overlap,
                  params.filter_k, params.filter_hdist)
     SCREEN_MOCK(TR_LOCI.out.fasta, mock_spec, specLock(mock_spec),

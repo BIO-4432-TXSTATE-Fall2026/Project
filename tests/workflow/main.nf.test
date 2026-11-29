@@ -138,6 +138,27 @@ nextflow_pipeline {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_MASK') } == 0
+        }
+    }
+
+    // The masked human screen: TR_MASK runs once and feeds only the human screen.
+    test("masks the human screen's reference on request") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog'
+                screen_mask_tract = true
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_MASK') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_HUMAN') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
         }
     }
 

@@ -146,7 +146,10 @@ that several references share to the first one loaded, so a fragment is only cre
 the loci that own the k-mers it hit.
 
 It runs twice, by alias, over `--screen_human_spec` (CHM13) and `--screen_mock_spec` (the
-mock community), under the `screen` label (4 CPUs, 32 GB, 12 h).
+mock community), under the `screen` label (4 CPUs, 32 GB, 12 h). With
+`--screen_mask_tract true` the human run reads the output of `TR_MASK` (`hmp_project
+mask-tracts`: `tr-loci.fa` with each record's repeat tract replaced by N) instead of
+`tr-loci.fa`; the mock screen, `TR_PANEL` and the gate keep the unmasked reference.
 
 ### `GENOME_TAXA`
 
@@ -336,6 +339,7 @@ reads to the caller directly.
 | `screen_human_spec`    | `reference/chm13`    | The spec whose hits exclude a locus             |
 | `screen_mock_spec`     | `reference/hmp-mock` | The spec whose hits annotate a locus            |
 | `screen_fragment`, `screen_overlap` | 100, 50 | Fragment length and overlap                     |
+| `screen_mask_tract`    | `false`              | Screen human against the tract-masked reference |
 | `filter_body_sites`    | `subgingival-plaque` | Comma-separated lockfiles under `manifests/hmp/` |
 | `filter_sample_locks`  | null                 | A glob of lockfiles; overrides the body sites   |
 | `filter_sra_specs`     | `''`                 | Comma-separated `sra` specs under `manifests/`; each run is a sample |
