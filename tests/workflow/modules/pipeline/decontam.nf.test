@@ -66,5 +66,27 @@ nextflow_process {
                 }
             }
         }
+
+        // A run with no fragments has no relative frequency: it is dropped, not an error,
+        // and the calls are those of the other 15 runs.
+        test("drops a run with no fragments") {
+            when {
+                process {
+                    """
+                    input[0] = file("${projectDir}/src/R/decontam/frequency.R")
+                    input[1] = file("${projectDir}/tests/workflow/fixtures/classify/salter-abundance-empty-run.tsv")
+                    input[2] = file("${projectDir}/tests/workflow/fixtures/classify/salter-concentration-empty-run.tsv")
+                    input[3] = 0.1
+                    """
+                }
+            }
+
+            then {
+                assert process.success
+                def lines = path(process.out.calls[0]).text.readLines()
+                assert lines.size() == 9
+                assert lines.drop(1).every { it.split('\t')[2] == '15' }
+            }
+        }
     }
 }

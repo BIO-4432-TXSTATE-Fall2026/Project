@@ -12,9 +12,10 @@
 # docs/data/derived/salter-concentration.md. The frequency model is fitted to it as if it
 # were a concentration, so the p-values are a baseline, not calibrated evidence.
 #
-# Genera with no fragments in any run are dropped before the test, since decontam cannot
-# take a zero-total column. A run with no fragments, or with a missing or non-positive
-# input_cells, is an error: decontam requires conc > 0.
+# Runs with no fragments carry no relative frequency, so they are dropped and named on
+# stderr; genera with no fragments in the remaining runs are dropped too, since decontam
+# cannot take a zero-total column. A missing or non-positive input_cells is an error:
+# decontam requires conc > 0.
 #
 # Output: one row per genus and mode, sorted by mode then genus, with
 #   genus, freq (mean relative frequency across runs), prev (runs the genus is present in),
@@ -74,7 +75,13 @@ if (any(is.na(meta$input_cells)) || any(meta$input_cells <= 0)) {
   fail("input_cells must be present and > 0 for every run")
 }
 empty <- rowSums(seqtab) == 0
-if (any(empty)) fail("runs with no fragments: ", paste(rownames(seqtab)[empty], collapse = ", "))
+if (any(empty)) {
+  message("frequency.R: dropped runs with no fragments: ",
+          paste(rownames(seqtab)[empty], collapse = ", "))
+  seqtab <- seqtab[!empty, , drop = FALSE]
+  meta <- meta[!empty, , drop = FALSE]
+}
+if (nrow(seqtab) < 2) fail("fewer than two runs have any fragments")
 seqtab <- seqtab[, colSums(seqtab) > 0, drop = FALSE]
 if (ncol(seqtab) == 0) fail("no genus has any fragments")
 

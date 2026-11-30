@@ -157,3 +157,10 @@ Changing any value above after the classify run's outputs are seen is a deviatio
 reported as one.
 
 Commit: `56a4b42676bea9a6b247d9246fdc356c268051c7`
+
+### Fix after freezing
+
+The first classify run stopped in `DECONTAM`: five Salter runs (CAMBIO 4 to 6, QIAGEN 5 and
+6) have no panel fragments of any genus, and `frequency.R` treated a run with no fragments as
+an error. Such a run has no relative frequency, so the script now drops it and names it on
+stderr. This was fixed before any classify output was seen, and no value above changed.
