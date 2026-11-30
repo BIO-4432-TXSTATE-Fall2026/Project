@@ -23,6 +23,9 @@ Outputs:
   of a group carries the same three values.
 - ``--out``: the gate's reference, the kept loci's records from ``tr-loci.fa``.
 
+Every sequence in ``--out`` is uppercase ``ACGT`` only, and so is each anchor column of
+``--table``; a record or row with any other base is an error, not dropped.
+
 A screen that names a locus the table lacks is from a different ``tr-loci.tsv``, and is an
 error.
 """
@@ -33,9 +36,11 @@ import argparse
 import csv
 from pathlib import Path
 
+from hmp_project.cli.loci import NON_ACGT
 from hmp_project.cli.taxa import read_taxa
 
 ID_SEPARATOR = "|"
+SEQUENCE_COLUMNS = ("left_anchor", "right_anchor")
 SCREEN_COLUMNS = ("human_fragments", "mock_fragments")
 TAXON_COLUMNS = ("genera", "role", "shared")
 GROUP_SEPARATOR = ";"
@@ -123,6 +128,14 @@ def build_panel(
     excluded = {locus for locus in known if human_hits.get(locus, 0) > 0}
     kept = known - excluded
     labels = group_taxa(rows, genome_taxa)
+    for row in rows:
+        if row["locus_id"] in kept:
+            for column in SEQUENCE_COLUMNS:
+                if column in row and NON_ACGT.search(row[column]):
+                    raise ValueError(
+                        f"{row['locus_id']} {row['genome']}: {column} has non-ACGT bases "
+                        f"{sorted(set(''.join(NON_ACGT.findall(row[column]))))}"
+                    )
 
     table.parent.mkdir(parents=True, exist_ok=True)
     partial = table.with_name(f".{table.name}.part")
@@ -159,7 +172,12 @@ def write_kept_records(fasta: Path, kept: set[str], out: Path) -> None:
     with fasta.open() as src, partial.open("w") as dest:
         for line in src:
             if line.startswith(">"):
-                keeping = line[1:].split(ID_SEPARATOR, 1)[0] in kept
+                header = line[1:].strip()
+                keeping = header.split(ID_SEPARATOR, 1)[0] in kept
+            elif keeping and NON_ACGT.search(line.strip()):
+                bad = sorted(set("".join(NON_ACGT.findall(line.strip()))))
+                partial.unlink()
+                raise ValueError(f"record {header} has non-ACGT bases {bad}")
             if keeping:
                 dest.write(line)
     partial.replace(out)

@@ -140,3 +140,30 @@ def test_a_genome_without_a_taxon_is_refused(inputs):
             mock="locus_id\tfragments\n",
             taxa="".join(TAXA.splitlines(keepends=True)[:3]),
         )
+
+
+@pytest.mark.parametrize("bad", ["AXA", "ANA", "aaa"])
+def test_panel_refuses_a_non_acgt_record(inputs, bad):
+    _, _, fasta = inputs
+    fasta.write_text(fasta.read_text().replace("CCC", bad))
+
+    with pytest.raises(SystemExit, match=r"L000002.*non-ACGT"):
+        run_panel(inputs, human="locus_id\tfragments\n", mock="locus_id\tfragments\n")
+
+
+def test_panel_refuses_a_non_acgt_anchor(inputs):
+    _, table, _ = inputs
+    table.write_text(table.read_text().replace("AAAA\tCCCC", "AANA\tCCCC", 1))
+
+    with pytest.raises(SystemExit, match="left_anchor has non-ACGT"):
+        run_panel(inputs, human="locus_id\tfragments\n", mock="locus_id\tfragments\n")
+
+
+def test_panel_ignores_a_bad_record_of_an_excluded_locus(inputs):
+    _, _, fasta = inputs
+    fasta.write_text(fasta.read_text().replace("AAA", "AXA", 1))
+
+    _, out = run_panel(
+        inputs, human="locus_id\tfragments\nL000001\t1\n", mock="locus_id\tfragments\n"
+    )
+    assert "X" not in out

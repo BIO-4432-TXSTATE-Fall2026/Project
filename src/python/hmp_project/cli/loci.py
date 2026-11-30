@@ -29,6 +29,14 @@ Outputs:
 
 A catalog's spec is named by its file: ``tr-catalog.kit.tsv`` is the spec ``kit``.
 
+Every sequence written is uppercase ``ACGT`` only: a call's tract, both anchors and the
+padded sequence. The reader uppercases genomes, so soft-masked lowercase passes as
+uppercase. An ``X`` anywhere in the padded sequence means a masked genome, and a non-ACGT
+base in the tract means the finder let one through; either stops the command, naming the
+genome, contig, position and offending characters. An ``N`` or IUPAC code in an anchor or
+the padding is an assembly gap near the locus, which draft genomes carry legitimately: the
+locus is dropped and counted as ``gap_drops``.
+
 Genomes are read through inTRuder's :func:`~intruder.trcore.io.read_fasta`, the reader
 the catalogs were built with, so contig names here are theirs by construction. It and the
 motif functions are imported when the command runs, since intruder and pyfastx live in
@@ -39,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -64,11 +73,27 @@ STATS_METRICS = (
     "calls",
     "regions",
     "edge_drops",
+    "gap_drops",
     "long_groups",
     "long_members",
     "groups",
     "members",
 )
+
+NON_ACGT = re.compile(r"[^ACGT]+")
+
+
+def check_acgt(sequence: str, what: str, genome: str, contig: str, start: int) -> None:
+    """Raise unless ``sequence`` is uppercase ACGT only. ``start`` is its 0-based
+    position on ``contig``, and ``what`` names it in the error.
+    """
+    bad = NON_ACGT.search(sequence)
+    if bad:
+        found = "".join(sorted(set("".join(NON_ACGT.findall(sequence)))))
+        raise ValueError(
+            f"{genome}/{contig}:{start + bad.start()}: {what} has non-ACGT bases {found!r}"
+        )
+
 
 #: A locus's id is the first field of its FASTA header, ahead of this separator.
 ID_SEPARATOR = "|"
@@ -185,6 +210,7 @@ def run(args: argparse.Namespace) -> None:
         f"{stats.get('calls')} calls -> {stats.get('regions')} regions -> "
         f"{stats.get('groups')} groups, {stats.get('members')} members "
         f"(dropped {stats.get('edge_drops')} at a contig edge, "
+        f"{stats.get('gap_drops')} at an assembly gap, "
         f"{stats.get('long_groups')} groups too long) -> {args.table}, {args.out}"
     )
 
@@ -297,11 +323,21 @@ def build_loci(
                 if start - anchor < 0 or end + anchor > length:
                     stats.add("edge_drops", spec)
                     continue
+                padded = max(0, start - flank), min(length, end + flank)
+                check_acgt(record.sequence[start:end], "tract", genome, record.name, start)
+                lo, hi = min(padded[0], start - anchor), max(padded[1], end + anchor)
+                window = record.sequence[lo:hi]
+                if "X" in window:
+                    check_acgt(
+                        window, "anchors or padding (masked genome)", genome, record.name, lo
+                    )
+                if NON_ACGT.search(window):
+                    stats.add("gap_drops", spec)
+                    continue
                 longest = max(calls, key=lambda call: call.end - call.start)
                 left, right = oriented_anchors(
                     record.sequence[start - anchor : start], record.sequence[end : end + anchor]
                 )
-                padded = max(0, start - flank), min(length, end + flank)
                 regions.append(
                     Region(
                         spec=spec,

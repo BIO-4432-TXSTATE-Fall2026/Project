@@ -260,3 +260,54 @@ def test_loci_refuses_a_genome_listed_twice(world):
 
     with pytest.raises(SystemExit, match="listed twice"):
         run_loci(world)
+
+
+def corrupt(world, genome: str, offset: int, base: str) -> None:
+    """Replace the base at ``offset`` of genome A's contig (``world["spans"]["x"]`` is
+    relative to it)."""
+    path = world["dir"] / f"{genome}.fa"
+    header, sequence = path.read_text().splitlines()
+    path.write_text(f"{header}\n{sequence[:offset]}{base}{sequence[offset + 1 :]}\n")
+
+
+def test_loci_accepts_clean_input_unchanged(world):
+    out = run_loci(world, "--anchor=20")
+    assert out["stats"][("groups", "all")] == 2
+    assert all(set(seq) <= set("ACGT") for _, seq in out["fasta"])
+
+
+@pytest.mark.parametrize("base", ["X", "N"])
+def test_loci_refuses_a_non_acgt_tract(world, base):
+    start, _ = world["spans"]["x"]
+    corrupt(world, "A", start + 3, base)
+
+    with pytest.raises(SystemExit, match=rf"A/c1:{start + 3}: tract.*'{base}'"):
+        run_loci(world, "--anchor=20")
+    assert not (world["dir"] / "tr-loci.fa").exists()
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_loci_drops_a_locus_with_a_gap_in_an_anchor(world, side):
+    start, end = world["spans"]["x"]
+    clean = run_loci(world, "--anchor=20")
+    corrupt(world, "A", start - 2 if side == "left" else end + 5, "N")
+    out = run_loci(world, "--anchor=20")
+    assert out["stats"][("gap_drops", "all")] == 1
+    assert out["stats"][("members", "all")] == clean["stats"][("members", "all")] - 1
+    assert all(set(seq) <= set("ACGT") for _, seq in out["fasta"])
+
+
+def test_loci_refuses_a_masked_anchor(world):
+    _, end = world["spans"]["x"]
+    corrupt(world, "A", end + 5, "X")
+    with pytest.raises(SystemExit, match=r"A/c1:\d+: anchors or padding \(masked genome\).*'X'"):
+        run_loci(world, "--anchor=20")
+
+
+def test_loci_reads_lowercase_as_uppercase(world):
+    # inTRuder's reader uppercases, so lowercase never reaches the check.
+    before = run_loci(world, "--anchor=20")["fasta"]
+    path = world["dir"] / "A.fa"
+    header, sequence = path.read_text().splitlines()
+    path.write_text(f"{header}\n{sequence.lower()}\n")
+    assert run_loci(world, "--anchor=20")["fasta"] == before

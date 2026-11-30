@@ -54,7 +54,7 @@ Outputs, in `results/catalog/`:
 |---|---|
 | `tr-catalog.<spec>.tsv` | The finder's calls for one panel spec |
 | `tr-loci.tsv`, `tr-loci.fa` | One row per member of every locus group, and the padded FASTA |
-| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, long_groups, long_members, groups, members, for `all` and each spec |
+| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, for `all` and each spec |
 | `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
 | `genome-taxa.tsv` | `genome, spec, organism, species, genus, role` for every panel genome |
 | `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`) and `shared`; and the gate reference |
