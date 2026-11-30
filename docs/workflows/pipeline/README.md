@@ -135,7 +135,7 @@ in `--panel_specs` with the same `catalog_*` parameters. Each task carries its o
 names, `tr-catalog.<spec>.tsv` and `.bed`, so the specs do not publish over each other.
 Genomes are named by `--name-from auto`: a spec of the `hmp` dataset by directory (the
 organism is in the directory and the file name is an accession), any other by file (one
-genome per file, as slacken and CHM13 arrive).
+genome per file, as ncbi, slacken and CHM13 arrive).
 
 ### `TR_LOCI`
 
@@ -203,11 +203,11 @@ mask-tracts`: `tr-loci.fa` with each record's repeat tract replaced by N) instea
 Names each genome in `--panel_specs` for the panel: `hmp_project taxa` writes
 `genome-taxa.tsv`, one row per genome with `genome, spec, organism, species, genus, role`.
 HMP genomes take their organism from the HMP reference listing (`--taxa_hmp_list_spec`),
-falling back to the FASTA header for a genome the listing lacks; slacken genomes take it
-from the first FASTA header. The genus is the organism's first word and the species adds
+falling back to the FASTA header for a genome the listing lacks; ncbi and slacken genomes
+take it from the first FASTA header. The genus is the organism's first word and the species adds
 the epithet, or is the whole name when the epithet is `sp.` or a strain. The role is
-`target` for an HMP spec and the spec's own name (`kit`, `misclassified`, `bongori`) for a
-slacken one. Same sync, reduce, delete shape as `TR_LOCI`, and the same genome names.
+`target` for an HMP spec and the spec's own name (`kit`, `misclassified`, `bongori`) for an
+ncbi or slacken one. Same sync, reduce, delete shape as `TR_LOCI`, and the same genome names.
 
 ### `TR_PANEL`
 

@@ -7,7 +7,7 @@ reference: if a TR locus cataloged in one of these genomes also matches
 allele calls for an organism that was never in the sample.
 
 ```sh
-pixi run new reference/misclassified --dataset=slacken \
+pixi run new reference/misclassified --dataset=ncbi \
   --accession=GCF_000026745.1 ...  # one --accession per genome, 10 in all
   --description="Complete RefSeq genomes for the genera Gihawi et al. (2023) attribute \
 to human-read misclassification: Streptococcus, Mycobacterium and Staphylococcus, three \
@@ -15,9 +15,8 @@ species each, and Waddlia chondrophila"
 pixi run sync manifests/reference/misclassified.json
 ```
 
-10 genomes, about 32 MB, complete RefSeq assemblies from the `slacken` library.
-**Sync on a compute node**, as for [`kit`](kit.md): the first slacken sync fetches about
-725 MB of library index files.
+10 genomes, about 9 MB as gzipped FASTA, complete RefSeq assemblies fetched by accession
+from NCBI's public FTP mirror over HTTPS, unmasked, as for [`kit`](kit.md).
 
 | Genus | Genomes |
 | ----- | ------- |
@@ -52,4 +51,4 @@ contamination, so these genera have no place in the spike-in benchmark
 ## Sources
 
 - [Gihawi et al. 2023, mBio](https://doi.org/10.1128/mbio.01607-23), Tables S1 and S5
-- [Slacken metagenomic reference libraries, Registry of Open Data on AWS](https://registry.opendata.aws/slacken/)
+- [NCBI genomes FTP](https://ftp.ncbi.nlm.nih.gov/genomes/all/), public and free to use

@@ -5,7 +5,7 @@ half of the TR locus catalog, and the source of the clonal reads laid onto HMP s
 Which genera, and why those five, is the rest of this page.
 
 ```sh
-pixi run new reference/kit --dataset=slacken \
+pixi run new reference/kit --dataset=ncbi \
   --accession=GCF_000284275.1 ...  # one --accession per genome, 30 in all
   --description="Kit-contaminant genomes for the spike-in benchmark: complete RefSeq \
 genomes for Bradyrhizobium, Burkholderia, Methylobacterium, Sphingomonas and \
@@ -13,10 +13,10 @@ Flavobacterium, six species each (Salter et al. 2014 Table 1)"
 pixi run sync manifests/reference/kit.json
 ```
 
-30 genomes, about 192 MB. Every one is a complete RefSeq assembly, one per species, cut
-by byte range out of the `slacken` bacterial library (RefSeq release 224), so the 583 GB
-library is never downloaded. **Sync on a compute node**: the first slacken sync fetches
-the library's index files, about 725 MB, to find where each genome starts.
+30 genomes, about 55 MB as gzipped FASTA. Every one is a complete RefSeq assembly, one
+per species, fetched by accession from NCBI's public FTP mirror over HTTPS (no account or
+API key). The sequences are NCBI's own, unmasked: no low-complexity masking has touched
+them, so repeat tracts are intact.
 
 ## The genera
 
@@ -72,11 +72,11 @@ below. Six species per genus means a synthetic batch can use a strain no other b
 
 ## Traps
 
-- **The lock tracks the library, not the genome.** Slacken locks record `library.fna`'s
-  ETag, so a rebuilt library marks all 30 genomes changed even when the sequence did not
-  move. RefSeq release 224 is what the accessions were chosen against.
-- **Kraken headers.** Sequence headers keep the `kraken:taxid|<taxid>|` prefix the
-  library uses. Anything parsing accessions out of FASTA headers has to strip it.
+- **The lock tracks each genome.** `ncbi` locks record the MD5 NCBI publishes in the
+  assembly's `md5checksums.txt` as the ETag, so a genome NCBI re-uploads is marked
+  changed, and a download that does not match the MD5 fails.
+- **Headers.** Sequence headers are NCBI's: `>NZ_CP000001.1 Genus species strain X
+  chromosome, complete genome`, with no taxid prefix.
 - **Genus, not strain, is the label.** Salter et al. identify kit contaminants to genus.
   Which species within the genus was in any given kit is unknown, so the six species per
   genus are diversity, not a claim about what was in the reagent.
@@ -85,4 +85,4 @@ below. Six species per genus means a synthetic batch can use a strain no other b
 
 - [Salter et al. 2014, BMC Biology](https://doi.org/10.1186/s12915-014-0087-z), Table 1
   and "Shotgun metagenomics of a pure *S. bongori* culture"
-- [Slacken metagenomic reference libraries, Registry of Open Data on AWS](https://registry.opendata.aws/slacken/)
+- [NCBI genomes FTP](https://ftp.ncbi.nlm.nih.gov/genomes/all/), public and free to use

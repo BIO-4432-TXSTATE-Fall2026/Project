@@ -6,19 +6,17 @@ at a tandem-repeat locus the *S. bongori* allele is known in advance, and any ot
 the reads show comes from kit contamination or error.
 
 ```sh
-pixi run new reference/bongori --dataset=slacken \
+pixi run new reference/bongori --dataset=ncbi \
   --accession=GCF_000252995.1 ...  # one --accession per genome, 6 in all
   --description="Salmonella bongori genomes: NCTC 12419, the strain of the Salter et al. \
 (2014) dilution series, and five other complete RefSeq assemblies"
 pixi run sync manifests/reference/bongori.json
 ```
 
-6 genomes, about 27 MB. Every one is a complete RefSeq assembly cut by byte range out of
-the `slacken` bacterial library (RefSeq release 224), so the library is never downloaded.
-**Sync on a compute node**: the first slacken sync fetches the library's index files,
-about 725 MB, to find where each genome starts. The spec has no lock until then. A
-catalog run that finds no lock syncs the spec inside its task, as it does for
-[`reference/kit`](kit.md).
+6 genomes, about 8 MB as gzipped FASTA. Every one is a complete RefSeq assembly fetched
+by accession from NCBI's public FTP mirror over HTTPS (no account or API key), with the
+sequences unmasked. A catalog run that finds no lock syncs the spec inside its task, as
+it does for [`reference/kit`](kit.md).
 
 ## The genomes
 
@@ -43,12 +41,10 @@ that is stable across all six is a safer clonal control than one NCTC 12419 alon
 - **Clone, not community.** Reads from the dilution series are one organism plus
   contamination, so an *S. bongori* locus is expected to call a single allele per
   replicate. More than one is contamination or error, which is what makes it a control.
-- **The lock tracks the library, not the genome.** As for `reference/kit`, a rebuilt
-  library marks every genome changed even when the sequence did not move.
-- **Kraken headers.** Sequence headers keep the `kraken:taxid|<taxid>|` prefix.
+- **The lock tracks each genome.** As for `reference/kit`, it records NCBI's MD5.
 
 ## Sources
 
 - [Salter et al. 2014, BMC Biology](https://doi.org/10.1186/s12915-014-0087-z), "Shotgun
   metagenomics of a pure *S. bongori* culture" and Methods
-- [Slacken metagenomic reference libraries, Registry of Open Data on AWS](https://registry.opendata.aws/slacken/)
+- [NCBI genomes FTP](https://ftp.ncbi.nlm.nih.gov/genomes/all/), public and free to use

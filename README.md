@@ -47,6 +47,9 @@ those files have a null `sha256` until a real sync downloads them.
 
 Datasets are `hmp`, `hmpdcc` (iHMP and a per-run copy of HMP1 from the HMP DACC),
 `human-pangenomics` (T2T-CHM13 and HPRC human assemblies),
+`ncbi` (unmasked genome assemblies by assembly accession, `GCF_` or `GCA_`, as
+`.fna.gz` over HTTPS from NCBI's public FTP mirror, locked by NCBI's MD5; no account or
+key, and not hosted by region),
 `pmc` (PubMed Central open-access articles and their supplementary files),
 `slacken` (complete RefSeq genomes, by assembly accession, cut out of a Kraken2
 library by byte range), `sra` (NCBI SRA run data), and `sra-metadata` (SRA run
