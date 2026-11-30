@@ -42,6 +42,16 @@ cohort is `spike:<batch>@<depth>` with 7 samples. `spike_by_batch` groups by bat
 permutes within depth. This was done before any Salter, tongue or stool result was seen, and
 no threshold changed.
 
+### Design change: spike depths of 1e6 and 3e6 read pairs
+
+At 1,000, 10,000 and 100,000 read pairs a spike leaves a median of one fragment per locus per
+sample, so almost no spike locus-sample reaches `entropy_min_reads`: in the first small-dataset
+run (job 1643805), 8 of 23,856 spike cohort-locus rows had at least `entropy_min_samples`
+eligible samples. `spike_reads` gained 1,000,000 and 3,000,000, and `spike_pool` rose from
+2,000,000 to 5,000,000 to hold them. The three low depths stay as the titration. This change
+was made after that run's entropy outputs, including the Salter rows of `h1.tsv`, had been
+seen. It changes only how much spike material is simulated; no threshold changed.
+
 Changing any value after the first tongue, stool or Salter result is a deviation and has
 to be reported as one; the sensitivity grid is the pre-declared way to show how much the
 choice matters.

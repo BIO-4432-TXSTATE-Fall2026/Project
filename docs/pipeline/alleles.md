@@ -43,8 +43,8 @@ Outputs:
 | `filter_k`, `filter_hdist`, `filter_flank` | 25, 1, 50 |
 | `alleles_anchor`, `alleles_mismatches` | unset (the `loci_anchor` of 20), 1 |
 | `spike_spec` | `reference/kit` (30 genomes) |
-| `spike_reads` | 1,000, 10,000 and 100,000 read pairs: the check's depths and the contamination depths |
-| `spike_pool` | 2,000,000 read pairs per genome, the pool each host's draw is taken from |
+| `spike_reads` | 1,000, 10,000, 100,000, 1,000,000 and 3,000,000 read pairs: the check's depths and the contamination depths |
+| `spike_pool` | 5,000,000 read pairs per genome, the pool each host's draw is taken from |
 | `spike_seed` | 1 (simulation, batches and draws) |
 | `spike_duplicates`, `spike_alpha` | 2 duplicate-kit batches, Dirichlet concentration 1.0 |
 | `spike_cross` | true: every batch is mixed into every host at every depth (7 hosts × 8 batches × 3 depths = 168 samples); false deals the hosts to the batches round-robin |
