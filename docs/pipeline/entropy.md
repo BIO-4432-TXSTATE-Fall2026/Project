@@ -175,6 +175,12 @@ same inputs and seed gives the same tables.
 
 ## Small-dataset run record
 
+These results predate two later findings. The kit and bongori loci are largely masked `X`
+runs, and the spike class is 7 draws from one simulated pool, so its between-sample
+diversity is zero by construction. The stutter profile, the spike rows of H1 and H2, and
+every spike-based number are superseded. The plaque rows are not affected by the pool
+finding.
+
 The run of `--pipeline entropy` on the 7 plaque samples, the 35 Salter runs and the 280
 spike samples (8 batches crossed onto the 7 hosts at 1e3, 1e4, 1e5, 1e6 and 3e6 read pairs).
 Run names, jobs and wall times are in [alleles.md](alleles.md#small-dataset-run-record); the
@@ -187,7 +193,9 @@ under Pre-registration, and no threshold changed.
 (22,535 fragments), above the `entropy_stutter_min_locus_samples` of 50, so
 `stutter_unmeasured` is false and the spike-ins are not used for the profile. 99.86% of
 fragments sit at the sample's modal length; offsets of -1 and +1 are 0.08% and 0.02%. The
-mononucleotide loci supply 907 of the locus-samples and nearly all of the stutter.
+loci called mononucleotide supply 907 of the locus-samples and nearly all of the stutter.
+These are runs of `X` from the masked library, not real homopolymers, so this row is not a
+measure of homopolymer stutter.
 
 ### Measurable cohort-locus rows
 

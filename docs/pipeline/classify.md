@@ -245,6 +245,11 @@ null, so a rerun with the same inputs and seed gives the same tables.
 
 ## Small-dataset run record
 
+These results predate two later findings. The spike class is 7 draws from one simulated
+pool, so it has zero between-sample diversity by construction, and the kit loci are largely
+masked `X` runs. The cross-validation, SHAP, decontam comparison and transfer numbers are
+superseded and are not evidence that the classifier detects contamination.
+
 The run of `--pipeline classify` on the entropy outputs of run `big_caravaggio` (see
 [alleles.md](alleles.md#small-dataset-run-record)): slurm job 1647148, code `32a17bb`. An
 earlier attempt, job 1647137, stopped in `DECONTAM`; see Fix after freezing under
@@ -302,10 +307,11 @@ TR-diversity features (`within_excess`, `jsd_excess`, `within_median`, `modal_en
 
 ### Design leak
 
-The features that separate the classes are properties of how the cohorts were built, not of
-the allele distributions. Every spike cohort is at exactly 1e6 or 3e6 read pairs, with 7
-samples and constructed batches; HMP plaque is at about 2.7e7 reads, from a single sequencing
-center. The medians over training rows therefore differ by construction:
+The spike class is 7 draws from one simulated pool, so its between-sample diversity is zero
+by construction. Classifier performance on it is not evidence. The features that separate
+the classes are properties of how the cohorts were built, not of the allele distributions.
+Every spike cohort is at exactly 1e6 or 3e6 read pairs, with 7 samples
+and constructed batches; HMP plaque is at about 2.7e7 reads, from a single sequencing center. The medians over training rows therefore differ by construction:
 
 | Feature (median) | Label 1 (spike) | Label 0 (HMP) |
 |---|---|---|

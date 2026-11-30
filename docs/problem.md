@@ -25,10 +25,12 @@ same species carries different strain structure in every sample.
 Kit contaminants are **clones**. They are a few strains from one manufacturing run, so
 they are near-identical in every sample they appear in.
 
-Tandem repeat (TR) loci mutate faster than anything else in a bacterial genome
-(van Belkum et al., 1998), which makes TR allele lengths a high-resolution fingerprint of
-provenance. Reading them across samples turns a biological measurement into a
-computational filter, and one that needs no negative control.
+Tandem repeat (TR) loci mutate faster than most of a bacterial genome
+(van Belkum et al., 1998), so their allele lengths can differ between strains. If they do
+at read-resolvable loci, allele lengths across samples separate clones from populations
+without a negative control. At the first cataloged loci, genuine taxa looked clonal, so
+the study treats strain-level TR polymorphism as a premise to be tested by a gate, not as
+a given.
 
 **H1 (primary).** At a given locus, genuine signal shows high cross-sample entropy in TR
 allele length; contaminants show low entropy. The gap should remain detectable at the low

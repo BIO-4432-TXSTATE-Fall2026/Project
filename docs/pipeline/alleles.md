@@ -120,6 +120,12 @@ in the panel (a mean of 74 at 100,000 pairs), which the panel's groups can share
 
 ## Small-dataset run record
 
+These results predate two later findings. The kit and bongori genomes came from the
+Kraken2-masked library, so many kit loci are `X` runs rather than real repeats, and the
+spike contaminant class is 7 draws from one simulated pool. The kit-locus counts, the
+spike-in check and every number derived from the spike cohorts are superseded. The plaque
+gate and allele counts are not affected.
+
 The 7 subgingival-plaque samples, the 35 Salter runs (`contaminants/salter-reads`) and the
 spike-ins mixed into the 7 plaque hosts, against the rebuilt panel (`scruffy_bhabha`). The
 earlier record above is the pilot on the previous panel, so its pass fractions are not
@@ -224,9 +230,11 @@ pairs). Each genome expects 547 to 1,540 loci (a mean of 1,046).
 | 3,000,000 | 0.999 | 0.983 | 0.999 | 835.9 | 171.6 |
 | 5,000,000 (pool) | 0.999 | 0.981 | 0.999 | 852.7 | 180.3 |
 
-Exactness holds at every depth and the called loci grow with depth, from 7 at 1,000 pairs
-to 853 at the pool. The lowest exact fraction at 1,000 pairs is a genome with few called
-loci.
+The called loci grow with depth, from 7 at 1,000 pairs to 853 at the pool. The exact
+fractions were measured on masked genomes, where many loci are `X` runs that cannot
+misalign the way real sequence can. They are not evidence of accuracy on real sequence and
+will be re-measured on unmasked genomes. The lowest exact fraction at 1,000 pairs is a
+genome with few called loci.
 
 ## Next: stool and tongue
 

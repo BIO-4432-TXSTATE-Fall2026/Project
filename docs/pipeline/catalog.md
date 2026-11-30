@@ -83,6 +83,11 @@ leaving a pipe idle.
 
 ## Run record
 
+These results predate two later findings. The kit, bongori and misclassified genomes came
+from the Kraken2-masked library (`library.fna.masked`), so most kit loci are runs of `X`
+catalogued as single-base repeats. The kit and bongori rows (calls, groups, members, rates)
+describe that masked reference and are superseded. The hmp-target rows are not affected.
+
 Run `scruffy_bhabha` (head job 1643782), 2026-11-29, clone at `6be90e6`, 7 min 33 s. It
 used the defaults: the four panel specs and `screen_mask_tract=true`, so the human screen
 ran over the tract-masked reference (rule (c)). It resumed from `tiny_monod`. The first
