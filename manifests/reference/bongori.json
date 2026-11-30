@@ -1,6 +1,6 @@
 {
   "description": "Salmonella bongori genomes: NCTC 12419, the strain of the Salter et al. (2014) dilution series, and five other complete RefSeq assemblies",
-  "dataset": "slacken",
+  "dataset": "ncbi",
   "accessions": [
     "GCF_000252995.1",
     "GCF_000439255.1",

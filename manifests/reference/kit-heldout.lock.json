@@ -1,0 +1,329 @@
+{
+  "spec": "reference/kit-heldout.json",
+  "dataset": "ncbi",
+  "source": "https://ftp.ncbi.nlm.nih.gov/genomes/",
+  "files": [
+    {
+      "key": "GCF_001641185.1/GCF_001641185.1.fna.gz",
+      "size": 934752,
+      "etag": "1e700e021b793c4416b3aa2bf481e469",
+      "last_modified": "2022-01-24T07:03:17Z",
+      "sha256": "a3748eaa605ba375fa5810d02a676177d4c7b83d50545a412767697793a1bff4",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_001718575.1/GCF_001718575.1.fna.gz",
+      "size": 2367901,
+      "etag": "25476f1a2136c8ed6ea03eaf70703000",
+      "last_modified": "2016-09-05T00:09:51Z",
+      "sha256": "0d3caf5405eccf501a0e6aceca3706b97b83d7d3ad0b0b8c8d0b6d1a44f39954",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_003173755.1/GCF_003173755.1.fna.gz",
+      "size": 1718543,
+      "etag": "d543a9138da7830724bce8147f9c1c8a",
+      "last_modified": "2020-01-23T00:31:47Z",
+      "sha256": "7756186bc8e1c441a3e8aeaf14435b78dcef1aa3982bdae71ea317fc61c0e93e",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_004114955.1/GCF_004114955.1.fna.gz",
+      "size": 2359924,
+      "etag": "2968afbe2d446ccddb75685f5317f758",
+      "last_modified": "2019-12-10T00:31:01Z",
+      "sha256": "12f60c7f6cc688d9c559db0a7d13e5f169bf6696533cdeca61978219179c8c73",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_007290395.2/GCF_007290395.2.fna.gz",
+      "size": 2099558,
+      "etag": "1aed9359b88b49eba8a6adf2805dbc92",
+      "last_modified": "2024-02-28T14:30:18Z",
+      "sha256": "66e95bcae06eb12eddcd3f983ee07cc973aac61354ec6e16c5a43f30b71500d2",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_007859635.1/GCF_007859635.1.fna.gz",
+      "size": 978141,
+      "etag": "f350f7c85a1b33bb3218ff4885568fe5",
+      "last_modified": "2021-02-24T14:49:13Z",
+      "sha256": "55589f6dba2a42e518e01591117f6ba7e4979959b42339a6d7ee5fe093f0322c",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_007998985.1/GCF_007998985.1.fna.gz",
+      "size": 647669,
+      "etag": "b707dc5038fb9ff0d0adf332298a67ff",
+      "last_modified": "2021-08-17T03:00:05Z",
+      "sha256": "9c0e783158f88e4446e5fa1a84ffa55d5bd60d2cd0d4fff6b3d6c3525a1f0679",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_011068405.5/GCF_011068405.5.fna.gz",
+      "size": 3325746,
+      "etag": "e867973f28352d6783465a1d61b70388",
+      "last_modified": "2022-11-13T22:58:38Z",
+      "sha256": "e3cf88abad5d8ca438d3b19acf6ae882c72a78dd7fa5eef6c89e061d0b877fcf",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_014169955.1/GCF_014169955.1.fna.gz",
+      "size": 1161674,
+      "etag": "ed2af7211fcbae1a8e999109359c9c4c",
+      "last_modified": "2020-12-21T15:44:24Z",
+      "sha256": "f62ab8ee80791701c9b5e6ef7c976d7ac36130245bf1136eaef188c65e9e6c1a",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_014489515.1/GCF_014489515.1.fna.gz",
+      "size": 806862,
+      "etag": "9cec1d9aea4d8a40fbeffbef8a4302ff",
+      "last_modified": "2020-09-07T13:07:50Z",
+      "sha256": "725f0ac22b5b8419cacab284713d92d5799064054a5d4f8150f4aba7411ca062",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_015624505.1/GCF_015624505.1.fna.gz",
+      "size": 2200054,
+      "etag": "576b7517c46c93c78f10b325fa03bd51",
+      "last_modified": "2023-07-30T21:30:11Z",
+      "sha256": "7b3295922520cf8b6fc86875b9a0ace07ebfec79b9d8ad464cd12c019778aa03",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_016458785.1/GCF_016458785.1.fna.gz",
+      "size": 1781731,
+      "etag": "37ba4bc687fd8ef6e1aa7bf8dfdc9c81",
+      "last_modified": "2021-01-06T16:15:30Z",
+      "sha256": "da75ec1d55f303d8f9c899350686e43153e4e8c56d6ce0ef631e8a93fec1dbec",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_017352115.1/GCF_017352115.1.fna.gz",
+      "size": 1601806,
+      "etag": "06174a4f3135f0a714c4154647b29548",
+      "last_modified": "2022-02-20T22:34:45Z",
+      "sha256": "ef2887d0390a39d844cfa7fa935b56d5c5a03dd44617ecdabebab1baf055cb58",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_019930585.1/GCF_019930585.1.fna.gz",
+      "size": 1223208,
+      "etag": "382811d594f91e70163d26c1cfb5b9f1",
+      "last_modified": "2023-11-01T14:08:46Z",
+      "sha256": "bd0a4c0354ea8f1398a10627156d037962bfab763619f261c08499435ce8ed73",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_021052265.1/GCF_021052265.1.fna.gz",
+      "size": 2847400,
+      "etag": "788ef90ad797a9fd61e85718e1b34746",
+      "last_modified": "2021-12-08T09:22:27Z",
+      "sha256": "dbfc4c16b70c0be8b00b8a256dd5f2a8a94784ad64c5e979f32543773fc946f0",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_021228015.1/GCF_021228015.1.fna.gz",
+      "size": 2175721,
+      "etag": "4e5e6abfbd5455d0dffe05d990285335",
+      "last_modified": "2021-12-20T10:10:33Z",
+      "sha256": "799bf7d18ea8371b0299c8c1f9795e89106a225a66c85c4f1a8610054793f22e",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_021391395.1/GCF_021391395.1.fna.gz",
+      "size": 1245177,
+      "etag": "f0ea6e92b17243520d0edec58bfa27d9",
+      "last_modified": "2022-11-06T22:34:44Z",
+      "sha256": "09ea29acb800172a61f2e8cbb8519a49042136b1dbeec97fb5dd4dac23717002",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_021398735.1/GCF_021398735.1.fna.gz",
+      "size": 1867843,
+      "etag": "b2d4626e8ab96c87bf5a43618b6ec252",
+      "last_modified": "2022-01-12T10:11:57Z",
+      "sha256": "cad6fffbde5716edeedc158a145715e3db01c50ce47d264873222f844658d1d3",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_021484845.1/GCF_021484845.1.fna.gz",
+      "size": 1925804,
+      "etag": "9e7a6522ed2b18e27747a96b3d48b5eb",
+      "last_modified": "2022-01-17T11:44:26Z",
+      "sha256": "a5b5340822d0fabe2d086c58877896a529df03cceb23d4066483486d48552700",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_022533465.1/GCF_022533465.1.fna.gz",
+      "size": 1505753,
+      "etag": "91507cffa7d2745779d0c27916ee6a33",
+      "last_modified": "2022-03-12T11:11:39Z",
+      "sha256": "bd4a2a69d49d502e06faf9e22733aacc5706618f594044611af8e8722f49ea32",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_022809715.1/GCF_022809715.1.fna.gz",
+      "size": 2174179,
+      "etag": "a38dc2df014a557540afd9ed6180e269",
+      "last_modified": "2022-04-06T12:17:17Z",
+      "sha256": "5a6b4efe76f81c7d82a25954dfcde55ac1e4f2bb9fe9a434d5ddc7e0705fccd9",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_023374675.1/GCF_023374675.1.fna.gz",
+      "size": 2407809,
+      "etag": "0ecf97adbff1e35e0eb159408285eaab",
+      "last_modified": "2022-05-18T21:20:55Z",
+      "sha256": "343a167784f0738d0db0f9c97479ccbe483f25829b3fd8c999d04dacf20350f5",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_023374695.1/GCF_023374695.1.fna.gz",
+      "size": 1783010,
+      "etag": "4d0d7346c0b610986a3795315e95a378",
+      "last_modified": "2022-05-18T23:21:09Z",
+      "sha256": "19d83abb0dc2cbb70f374df39c45b95d94b23dacb3a60f16cc6889a498fb77ed",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_023612075.1/GCF_023612075.1.fna.gz",
+      "size": 1473902,
+      "etag": "634ef929c540e772a9916d1df73f6e7b",
+      "last_modified": "2022-06-02T13:17:29Z",
+      "sha256": "7b4a8729078d8765619e7f666f7dc082c0e1699f7b2e511b73d97d02bce5cc8f",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_025643575.1/GCF_025643575.1.fna.gz",
+      "size": 2246418,
+      "etag": "7a1ee7aeab9f3fafcc3a5392fb2d9727",
+      "last_modified": "2022-10-13T10:12:44Z",
+      "sha256": "a24995d3fad04ff6de2c81337b809afc3d2b06cd4664716637f2d36c802e5123",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_027111275.1/GCF_027111275.1.fna.gz",
+      "size": 1556351,
+      "etag": "7abd7692ef014acaaf7c1761d993a844",
+      "last_modified": "2023-06-24T00:41:02Z",
+      "sha256": "97e5168eae7aa41a6943f6b52ff0847392bcc84ed33ffec353e236d8e0f5323a",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_029761955.1/GCF_029761955.1.fna.gz",
+      "size": 1824965,
+      "etag": "ea3f5f3207cf7500dc76ea04da3dd017",
+      "last_modified": "2023-04-17T12:38:55Z",
+      "sha256": "799c56bad891ff3ce392ca510cf6931bc85253d3e1d471a6f1fba574c991730f",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_029866485.1/GCF_029866485.1.fna.gz",
+      "size": 734456,
+      "etag": "6a07ab8012db8f64e063b176f72c8a04",
+      "last_modified": "2023-04-26T16:19:35Z",
+      "sha256": "c0ce125707bbd71b8428115036d1b7f932a63bbef64515477286899d447a787e",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_030388325.1/GCF_030388325.1.fna.gz",
+      "size": 1540847,
+      "etag": "a9ac0c3a34370f25067f04ba531c5281",
+      "last_modified": "2023-07-07T16:38:18Z",
+      "sha256": "f51c9549d2af6b2ba10a1d19671c0e0bb7b803ab451dc706383728d2a891d6e6",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    },
+    {
+      "key": "GCF_038449195.1/GCF_038449195.1.fna.gz",
+      "size": 2591660,
+      "etag": "5b13e5ebc194ff372c02c094e4fc7423",
+      "last_modified": "2024-04-27T09:29:20Z",
+      "sha256": "e65b5dfe424c313c0d342d44c7b8bca304550baba5bf8de3cde00cfffddaa305",
+      "downloaded_at": "2026-11-30T22:39:03.046260Z"
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-11-30T22:39:03.046260Z",
+      "spec_sha256": "9cf4739d0d5e0329e001b9a617dd03fa5a3cde9e18c5e8395b2f96c4d34ce6f7",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "http",
+          "base_url": "https://ftp.ncbi.nlm.nih.gov/genomes/"
+        }
+      },
+      "files": 30,
+      "bytes": 53108864,
+      "added": [
+        "GCF_001641185.1/GCF_001641185.1.fna.gz",
+        "GCF_001718575.1/GCF_001718575.1.fna.gz",
+        "GCF_003173755.1/GCF_003173755.1.fna.gz",
+        "GCF_004114955.1/GCF_004114955.1.fna.gz",
+        "GCF_007290395.2/GCF_007290395.2.fna.gz",
+        "GCF_007859635.1/GCF_007859635.1.fna.gz",
+        "GCF_007998985.1/GCF_007998985.1.fna.gz",
+        "GCF_011068405.5/GCF_011068405.5.fna.gz",
+        "GCF_014169955.1/GCF_014169955.1.fna.gz",
+        "GCF_014489515.1/GCF_014489515.1.fna.gz",
+        "GCF_015624505.1/GCF_015624505.1.fna.gz",
+        "GCF_016458785.1/GCF_016458785.1.fna.gz",
+        "GCF_017352115.1/GCF_017352115.1.fna.gz",
+        "GCF_019930585.1/GCF_019930585.1.fna.gz",
+        "GCF_021052265.1/GCF_021052265.1.fna.gz",
+        "GCF_021228015.1/GCF_021228015.1.fna.gz",
+        "GCF_021391395.1/GCF_021391395.1.fna.gz",
+        "GCF_021398735.1/GCF_021398735.1.fna.gz",
+        "GCF_021484845.1/GCF_021484845.1.fna.gz",
+        "GCF_022533465.1/GCF_022533465.1.fna.gz",
+        "GCF_022809715.1/GCF_022809715.1.fna.gz",
+        "GCF_023374675.1/GCF_023374675.1.fna.gz",
+        "GCF_023374695.1/GCF_023374695.1.fna.gz",
+        "GCF_023612075.1/GCF_023612075.1.fna.gz",
+        "GCF_025643575.1/GCF_025643575.1.fna.gz",
+        "GCF_027111275.1/GCF_027111275.1.fna.gz",
+        "GCF_029761955.1/GCF_029761955.1.fna.gz",
+        "GCF_029866485.1/GCF_029866485.1.fna.gz",
+        "GCF_030388325.1/GCF_030388325.1.fna.gz",
+        "GCF_038449195.1/GCF_038449195.1.fna.gz"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": [
+        "GCF_001641185.1/GCF_001641185.1.fna.gz",
+        "GCF_001718575.1/GCF_001718575.1.fna.gz",
+        "GCF_003173755.1/GCF_003173755.1.fna.gz",
+        "GCF_004114955.1/GCF_004114955.1.fna.gz",
+        "GCF_007290395.2/GCF_007290395.2.fna.gz",
+        "GCF_007859635.1/GCF_007859635.1.fna.gz",
+        "GCF_007998985.1/GCF_007998985.1.fna.gz",
+        "GCF_011068405.5/GCF_011068405.5.fna.gz",
+        "GCF_014169955.1/GCF_014169955.1.fna.gz",
+        "GCF_014489515.1/GCF_014489515.1.fna.gz",
+        "GCF_015624505.1/GCF_015624505.1.fna.gz",
+        "GCF_016458785.1/GCF_016458785.1.fna.gz",
+        "GCF_017352115.1/GCF_017352115.1.fna.gz",
+        "GCF_019930585.1/GCF_019930585.1.fna.gz",
+        "GCF_021052265.1/GCF_021052265.1.fna.gz",
+        "GCF_021228015.1/GCF_021228015.1.fna.gz",
+        "GCF_021391395.1/GCF_021391395.1.fna.gz",
+        "GCF_021398735.1/GCF_021398735.1.fna.gz",
+        "GCF_021484845.1/GCF_021484845.1.fna.gz",
+        "GCF_022533465.1/GCF_022533465.1.fna.gz",
+        "GCF_022809715.1/GCF_022809715.1.fna.gz",
+        "GCF_023374675.1/GCF_023374675.1.fna.gz",
+        "GCF_023374695.1/GCF_023374695.1.fna.gz",
+        "GCF_023612075.1/GCF_023612075.1.fna.gz",
+        "GCF_025643575.1/GCF_025643575.1.fna.gz",
+        "GCF_027111275.1/GCF_027111275.1.fna.gz",
+        "GCF_029761955.1/GCF_029761955.1.fna.gz",
+        "GCF_029866485.1/GCF_029866485.1.fna.gz",
+        "GCF_030388325.1/GCF_030388325.1.fna.gz",
+        "GCF_038449195.1/GCF_038449195.1.fna.gz"
+      ]
+    }
+  ]
+}

@@ -1,131 +1,128 @@
 {
   "spec": "reference/misclassified.json",
-  "dataset": "slacken",
-  "source": "s3://slacken/index/rspc-224/library/bacteria/",
+  "dataset": "ncbi",
+  "source": "https://ftp.ncbi.nlm.nih.gov/genomes/",
   "files": [
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000013425.1/GCF_000013425.1.fna",
-      "size": 2860653,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "bb6f928731c3b703fabc2e9605a68416aff608528bbdca1ee58fb2c482d3389c",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000013425.1/GCF_000013425.1.fna.gz",
+      "size": 820675,
+      "etag": "b086eb1020e7df022afa545dc6d93297",
+      "last_modified": "2016-05-25T16:25:18Z",
+      "sha256": "f30fbb37ecacc1c6baca951ada10065a39a29e019c81f664a5d1fca3d8818adb",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000026745.1/GCF_000026745.1.fna",
-      "size": 2201128,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "ef1edf4a32e8efc641b80ddf71db39de40bf9727a42002e5b673f84e56274c5d",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000026745.1/GCF_000026745.1.fna.gz",
+      "size": 644527,
+      "etag": "d3c0fb7a9b4d086d0a16e6f97b142793",
+      "last_modified": "2020-12-18T23:29:28Z",
+      "sha256": "9b24b1241b5e10d6332070c04cc2398a8a9fd06378cbfaefd39993eec5f5888c",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000092785.1/GCF_000092785.1.fna",
-      "size": 2161698,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "4fd65eaa677777721f2e0551bfa30ffc1a9c5111eb906cd64dd003d79b4a3063",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000092785.1/GCF_000092785.1.fna.gz",
+      "size": 633293,
+      "etag": "e8431b7ba11b32fc0785c4ada194595b",
+      "last_modified": "2020-05-03T21:52:56Z",
+      "sha256": "d33478fb748ea7ec337590d98b47074489f1158cd24509f34b33bd726aee1d4b",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000157895.3/GCF_000157895.3.fna",
-      "size": 6668769,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "63138bccdd8c626636e19e799cc113f689208a476b3280660794805b9f7d8e81",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000157895.3/GCF_000157895.3.fna.gz",
+      "size": 1891960,
+      "etag": "1ef31ab36e65da0543d25d562e3aa69e",
+      "last_modified": "2020-05-07T22:01:50Z",
+      "sha256": "b08079e46e1db479c36b35fbdca3967108b5c6716d424b2f311ad7c3be060a78",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000195955.2/GCF_000195955.2.fna",
-      "size": 4472886,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "66ca80bb40a055d217e3acf93ddfe1fb1af4e2cf492f920e1d3bc051fa9beb0c",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000195955.2/GCF_000195955.2.fna.gz",
+      "size": 1277508,
+      "etag": "f93726a0a6e57af2bf1173998fbeb546",
+      "last_modified": "2016-05-21T02:28:56Z",
+      "sha256": "35911742cea55cd556d54948f56e3efa757e40d44e18ebc8742cacc59b2a976e",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000221985.1/GCF_000221985.1.fna",
-      "size": 2226152,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "fe3b9e951afa30650ea2223df2503e16cc890277ef23bd9a5a4aeb40e59f0098",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000221985.1/GCF_000221985.1.fna.gz",
+      "size": 649082,
+      "etag": "1ecbf6002c940c5c9f6b558a768eb906",
+      "last_modified": "2020-01-20T15:30:08Z",
+      "sha256": "73f3feceb736852e754cb382b95d85c6129b58f0cf66bfdeec9d98aa51acf271",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000236925.1/GCF_000236925.1.fna",
-      "size": 2826525,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "510c694d38fdb339f54bcc4cb3ecddd59cea2d69d7fc9c07c2e30612bb0dc0ac",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000236925.1/GCF_000236925.1.fna.gz",
+      "size": 808806,
+      "etag": "d477d74770c4083843ba345d30c8c98e",
+      "last_modified": "2020-12-18T23:43:16Z",
+      "sha256": "5276e90246e472b0c07917677b2fda234d545df65965986148780c457a79812a",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000253375.1/GCF_000253375.1.fna",
-      "size": 4544401,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "63c0c761e8641a07bd0ca5c720ad2d0522c55012b26dd13cd3decb4a8cc6289a",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000253375.1/GCF_000253375.1.fna.gz",
+      "size": 1294622,
+      "etag": "b9591948130b70895c33dc899c86f2b4",
+      "last_modified": "2020-12-22T02:08:37Z",
+      "sha256": "a94e6fc17b4356952979216276d011bbadaf817a003ae52936f7e1a32228730c",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_000709415.1/GCF_000709415.1.fna",
-      "size": 2795956,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "6529c9b4b6960300c04c99ac78cac2d2f06aa0322f6566499bb958c8befd8c42",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_000709415.1/GCF_000709415.1.fna.gz",
+      "size": 803054,
+      "etag": "cd9aab43cdab7d701546a78def2c8506",
+      "last_modified": "2020-04-02T21:44:28Z",
+      "sha256": "46a1a3693ae263b035bb5e2bb98277638b9780b7b6e256dfd1ec7c06cec69f71",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     },
     {
-      "key": "index/rspc-224/library/bacteria/GCF_001412635.1/GCF_001412635.1.fna",
-      "size": 1951341,
-      "etag": "ff625f660f2307d0d1790b97c3844cab-544",
-      "last_modified": "2025-05-20T10:44:04Z",
-      "sha256": "09af7c4ef6d26a1d802c7b939d8c2980b41ecd96d13796d5d88dfddf0b6b9f74",
-      "downloaded_at": "2026-11-25T21:35:30.762447Z"
+      "key": "GCF_001412635.1/GCF_001412635.1.fna.gz",
+      "size": 569891,
+      "etag": "51fa52cce9fe43c1922ec13ba9f6410d",
+      "last_modified": "2020-02-03T16:31:52Z",
+      "sha256": "d05eebc3227339161dfc506b5af9425e2b100a59e7ab4122bf96db092bcd9c24",
+      "downloaded_at": "2026-11-30T22:43:27.003700Z"
     }
   ],
   "history": [
     {
-      "synced_at": "2026-11-25T21:35:30.762447Z",
-      "spec_sha256": "29f096e2c954ebc5e04250f04822a99b65f9ec3575c39513a581a2d83ed2762b",
+      "synced_at": "2026-11-30T22:43:27.003700Z",
+      "spec_sha256": "72ab4200f613fae85e72818ed3dac5e895299055b957bd570e8a7a5624e11227",
       "tooling": {
         "hmp_project": "0.1.0",
-        "python": "3.14.7",
+        "python": "3.15.2",
         "provider": {
-          "type": "s3",
-          "bucket": "slacken",
-          "region": "us-east-1",
-          "anonymous": true,
-          "boto3": "1.43.92"
+          "type": "http",
+          "base_url": "https://ftp.ncbi.nlm.nih.gov/genomes/"
         }
       },
       "files": 10,
-      "bytes": 32709509,
+      "bytes": 9393418,
       "added": [
-        "index/rspc-224/library/bacteria/GCF_000013425.1/GCF_000013425.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000026745.1/GCF_000026745.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000092785.1/GCF_000092785.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000157895.3/GCF_000157895.3.fna",
-        "index/rspc-224/library/bacteria/GCF_000195955.2/GCF_000195955.2.fna",
-        "index/rspc-224/library/bacteria/GCF_000221985.1/GCF_000221985.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000236925.1/GCF_000236925.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000253375.1/GCF_000253375.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000709415.1/GCF_000709415.1.fna",
-        "index/rspc-224/library/bacteria/GCF_001412635.1/GCF_001412635.1.fna"
+        "GCF_000013425.1/GCF_000013425.1.fna.gz",
+        "GCF_000026745.1/GCF_000026745.1.fna.gz",
+        "GCF_000092785.1/GCF_000092785.1.fna.gz",
+        "GCF_000157895.3/GCF_000157895.3.fna.gz",
+        "GCF_000195955.2/GCF_000195955.2.fna.gz",
+        "GCF_000221985.1/GCF_000221985.1.fna.gz",
+        "GCF_000236925.1/GCF_000236925.1.fna.gz",
+        "GCF_000253375.1/GCF_000253375.1.fna.gz",
+        "GCF_000709415.1/GCF_000709415.1.fna.gz",
+        "GCF_001412635.1/GCF_001412635.1.fna.gz"
       ],
       "changed": [],
       "removed": [],
       "downloaded": [
-        "index/rspc-224/library/bacteria/GCF_000013425.1/GCF_000013425.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000026745.1/GCF_000026745.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000092785.1/GCF_000092785.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000157895.3/GCF_000157895.3.fna",
-        "index/rspc-224/library/bacteria/GCF_000195955.2/GCF_000195955.2.fna",
-        "index/rspc-224/library/bacteria/GCF_000221985.1/GCF_000221985.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000236925.1/GCF_000236925.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000253375.1/GCF_000253375.1.fna",
-        "index/rspc-224/library/bacteria/GCF_000709415.1/GCF_000709415.1.fna",
-        "index/rspc-224/library/bacteria/GCF_001412635.1/GCF_001412635.1.fna"
+        "GCF_000013425.1/GCF_000013425.1.fna.gz",
+        "GCF_000026745.1/GCF_000026745.1.fna.gz",
+        "GCF_000092785.1/GCF_000092785.1.fna.gz",
+        "GCF_000157895.3/GCF_000157895.3.fna.gz",
+        "GCF_000195955.2/GCF_000195955.2.fna.gz",
+        "GCF_000221985.1/GCF_000221985.1.fna.gz",
+        "GCF_000236925.1/GCF_000236925.1.fna.gz",
+        "GCF_000253375.1/GCF_000253375.1.fna.gz",
+        "GCF_000709415.1/GCF_000709415.1.fna.gz",
+        "GCF_001412635.1/GCF_001412635.1.fna.gz"
       ]
     }
   ]

@@ -1,0 +1,89 @@
+{
+  "spec": "reference/bongori.json",
+  "dataset": "ncbi",
+  "source": "https://ftp.ncbi.nlm.nih.gov/genomes/",
+  "files": [
+    {
+      "key": "GCF_000252995.1/GCF_000252995.1.fna.gz",
+      "size": 1327025,
+      "etag": "8d34bb789220ecd3a26a1ace2d5898d0",
+      "last_modified": "2020-12-18T23:43:54Z",
+      "sha256": "16ff9e688bb9dfec43c30dc436f8f083516b73feb5f77698f69b9353c6b18545",
+      "downloaded_at": "2026-11-30T22:42:41.984724Z"
+    },
+    {
+      "key": "GCF_000439255.1/GCF_000439255.1.fna.gz",
+      "size": 1416936,
+      "etag": "4b37df21bd30e41e3ba9dbdad4d3c50e",
+      "last_modified": "2020-09-06T13:58:45Z",
+      "sha256": "f4a62dce086caf995d2468f0cba9236316e4e2c77067240e7ef68d9e8d6c84c9",
+      "downloaded_at": "2026-11-30T22:42:41.984724Z"
+    },
+    {
+      "key": "GCF_000709535.1/GCF_000709535.1.fna.gz",
+      "size": 1307393,
+      "etag": "5090ca8cec8305413a482d53bbcc28a4",
+      "last_modified": "2020-01-23T09:27:58Z",
+      "sha256": "a2d282c3c4faed62bb100425ce11992485d24d6c4ff0308ad85f3aa7f00662e5",
+      "downloaded_at": "2026-11-30T22:42:41.984724Z"
+    },
+    {
+      "key": "GCF_002211925.1/GCF_002211925.1.fna.gz",
+      "size": 1328218,
+      "etag": "46bc586b0a7649421421aac5bac158ca",
+      "last_modified": "2018-01-15T04:46:25Z",
+      "sha256": "b0d2c76a143e87c6668d77247ff87712499fb65bbe418b8cdfc8f605210def61",
+      "downloaded_at": "2026-11-30T22:42:41.984724Z"
+    },
+    {
+      "key": "GCF_013138145.1/GCF_013138145.1.fna.gz",
+      "size": 1337229,
+      "etag": "4bc33b07aa600cd4e0aaef90d8af2555",
+      "last_modified": "2020-05-23T14:07:56Z",
+      "sha256": "6d1292b0e5e456b224977494f94136fa8b3485a8bfba98d0f07e63fe0a72fada",
+      "downloaded_at": "2026-11-30T22:42:41.984724Z"
+    },
+    {
+      "key": "GCF_014338425.1/GCF_014338425.1.fna.gz",
+      "size": 1342781,
+      "etag": "17f83da5d0062834aa7d48ed3210d974",
+      "last_modified": "2021-05-26T20:48:09Z",
+      "sha256": "006f68bdddaac5817a8b9fc6ff800b59de0d2d7beee792ea6c31492ed7c65348",
+      "downloaded_at": "2026-11-30T22:42:41.984724Z"
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-11-30T22:42:41.984724Z",
+      "spec_sha256": "71cc9bc08f92744022ca50b92261891114b68d7c9a7a42ba56a8afb5fb8b4608",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "http",
+          "base_url": "https://ftp.ncbi.nlm.nih.gov/genomes/"
+        }
+      },
+      "files": 6,
+      "bytes": 8059582,
+      "added": [
+        "GCF_000252995.1/GCF_000252995.1.fna.gz",
+        "GCF_000439255.1/GCF_000439255.1.fna.gz",
+        "GCF_000709535.1/GCF_000709535.1.fna.gz",
+        "GCF_002211925.1/GCF_002211925.1.fna.gz",
+        "GCF_013138145.1/GCF_013138145.1.fna.gz",
+        "GCF_014338425.1/GCF_014338425.1.fna.gz"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": [
+        "GCF_000252995.1/GCF_000252995.1.fna.gz",
+        "GCF_000439255.1/GCF_000439255.1.fna.gz",
+        "GCF_000709535.1/GCF_000709535.1.fna.gz",
+        "GCF_002211925.1/GCF_002211925.1.fna.gz",
+        "GCF_013138145.1/GCF_013138145.1.fna.gz",
+        "GCF_014338425.1/GCF_014338425.1.fna.gz"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "description": "Held-out kit genomes for the spike-in benchmark: one complete RefSeq genome per reference/kit genome that is not in the panel, another strain of its species where RefSeq release 224 has one (12) and otherwise a named species of its genus the kit does not use (18)",
+  "dataset": "ncbi",
+  "accessions": [
+    "GCF_007290395.2",
+    "GCF_038449195.1",
+    "GCF_021052265.1",
+    "GCF_011068405.5",
+    "GCF_015624505.1",
+    "GCF_004114955.1",
+    "GCF_025643575.1",
+    "GCF_023374695.1",
+    "GCF_001718575.1",
+    "GCF_016458785.1",
+    "GCF_022809715.1",
+    "GCF_023374675.1",
+    "GCF_030388325.1",
+    "GCF_017352115.1",
+    "GCF_027111275.1",
+    "GCF_001641185.1",
+    "GCF_023612075.1",
+    "GCF_029866485.1",
+    "GCF_021484845.1",
+    "GCF_022533465.1",
+    "GCF_021398735.1",
+    "GCF_029761955.1",
+    "GCF_003173755.1",
+    "GCF_021228015.1",
+    "GCF_019930585.1",
+    "GCF_014489515.1",
+    "GCF_021391395.1",
+    "GCF_007998985.1",
+    "GCF_007859635.1",
+    "GCF_014169955.1"
+  ],
+  "include": [
+    "*"
+  ]
+}

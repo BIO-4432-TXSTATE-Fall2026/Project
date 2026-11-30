@@ -1,6 +1,6 @@
 {
   "description": "Complete RefSeq genomes for the genera Gihawi et al. (2023) attribute to human-read misclassification: Streptococcus, Mycobacterium and Staphylococcus, three species each, and Waddlia chondrophila",
-  "dataset": "slacken",
+  "dataset": "ncbi",
   "accessions": [
     "GCF_000026745.1",
     "GCF_000221985.1",

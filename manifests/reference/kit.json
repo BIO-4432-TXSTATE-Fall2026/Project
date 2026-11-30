@@ -1,6 +1,6 @@
 {
   "description": "Kit-contaminant genomes for the spike-in benchmark: complete RefSeq genomes for Bradyrhizobium, Burkholderia, Methylobacterium, Sphingomonas and Flavobacterium, six species each (Salter et al. 2014 Table 1)",
-  "dataset": "slacken",
+  "dataset": "ncbi",
   "accessions": [
     "GCF_000284275.1",
     "GCF_000344805.1",
