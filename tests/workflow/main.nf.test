@@ -69,6 +69,12 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:STUTTER') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
+            // The classify part reads the entropy tables, labels, alleles and panel of this run.
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_FEATURES') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_TRAIN') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:SALTER_ABUNDANCE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:DECONTAM') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:BASELINE_COMPARE') } == 1
         }
     }
 
@@ -91,6 +97,7 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:') } == 0
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:') } == 0
         }
     }
 
@@ -293,6 +300,43 @@ nextflow_pipeline {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
+        }
+    }
+
+    // The classify part reads the published entropy tables, spike labels, alleles and panel,
+    // so with none published it stops rather than classifying nothing.
+    test("stops when the classify part has no published entropy") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'classify'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:') } == 0
+        }
+    }
+
+    // The entropy tables, labels, alleles and panel come from one run when their parts run
+    // together: the classifier follows the entropy tables without any published file.
+    test("runs classify after the parts that feed it") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy,classify'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_TRAIN') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:BASELINE_COMPARE') } == 1
         }
     }
 }

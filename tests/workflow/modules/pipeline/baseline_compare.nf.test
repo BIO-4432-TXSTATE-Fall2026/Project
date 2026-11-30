@@ -1,0 +1,27 @@
+nextflow_process {
+
+    name "BASELINE_COMPARE"
+    script "workflows/modules/pipeline/baseline_compare.nf"
+    process "BASELINE_COMPARE"
+
+    // Stubbed: the tables are tested in tests/python/classify. This checks that every input is
+    // staged and the outputs come back with their headers.
+    test("emits the baseline table") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/classify/decontam.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/classify/genus-calls.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.baseline[0]).text.startsWith('row_type\tmethod\tgenus\ttruth')
+        }
+    }
+}

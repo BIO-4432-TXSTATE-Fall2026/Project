@@ -1,0 +1,32 @@
+nextflow_process {
+
+    name "CLASSIFY_FEATURES"
+    script "workflows/modules/pipeline/classify_features.nf"
+    process "CLASSIFY_FEATURES"
+
+    // Stubbed: the tables are tested in tests/python/classify. This checks that every input is
+    // staged and the outputs come back with their headers.
+    test("emits the feature table") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/entropy/locus-entropy.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/classify/sample-locus-entropy.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/stutter-profile.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[4] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[5] = file("${projectDir}/tests/workflow/fixtures/entropy/spike-labels.tsv")
+                input[6] = 200
+                input[7] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.features[0]).text.startsWith('cohort\tlocus_id\tgenus\trole\tsplit\tlabel')
+        }
+    }
+}

@@ -1,0 +1,29 @@
+nextflow_process {
+
+    name "SALTER_ABUNDANCE"
+    script "workflows/modules/pipeline/salter_abundance.nf"
+    process "SALTER_ABUNDANCE"
+
+    // Stubbed: the tables are tested in tests/python/classify. This checks that every input is
+    // staged and the outputs come back with their headers.
+    test("emits the abundance matrix and the concentrations used") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-concentration.tsv")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.abundance[0]).text.startsWith('run')
+            assert path(process.out.concentration[0]).text.startsWith('run\tkit\tinput_cells')
+        }
+    }
+}

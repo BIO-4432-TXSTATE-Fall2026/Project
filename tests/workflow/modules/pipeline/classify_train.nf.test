@@ -1,0 +1,36 @@
+nextflow_process {
+
+    name "CLASSIFY_TRAIN"
+    script "workflows/modules/pipeline/classify_train.nf"
+    process "CLASSIFY_TRAIN"
+
+    // Stubbed: the tables are tested in tests/python/classify. This checks that every input is
+    // staged and the outputs come back with their headers.
+    test("emits every table and the transfer test") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/classify/features.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/classify/gihawi-labels.tsv")
+                input[2] = 50
+                input[3] = 3
+                input[4] = 1000
+                input[5] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.cv[0]).text.startsWith('model\tunit\tgenus')
+            assert path(process.out.scores[0]).text.startsWith('cohort\tlocus_id\tgenus')
+            assert path(process.out.shap[0]).text.startsWith('cohort\tlocus_id\tshap_')
+            assert path(process.out.shap_summary[0]).text.startsWith('feature\tmean_abs_shap\trank')
+            assert path(process.out.genus_calls[0]).text.startsWith('cohort\tgenus\trole')
+            assert path(process.out.ablation[0]).text.startsWith('variant\tfeatures')
+            assert path(process.out.transfer[0]).text.startsWith('row_type\tcohort\tgenus\tcancer')
+        }
+    }
+}

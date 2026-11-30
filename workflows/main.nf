@@ -21,6 +21,11 @@ include { SAMPLE_TABLE } from './modules/pipeline/sample_table'
 include { ENTROPY } from './modules/pipeline/entropy'
 include { STUTTER } from './modules/pipeline/stutter'
 include { HYPOTHESES } from './modules/pipeline/hypotheses'
+include { CLASSIFY_FEATURES } from './modules/pipeline/classify_features'
+include { CLASSIFY_TRAIN } from './modules/pipeline/classify_train'
+include { SALTER_ABUNDANCE } from './modules/pipeline/salter_abundance'
+include { DECONTAM } from './modules/pipeline/decontam'
+include { BASELINE_COMPARE } from './modules/pipeline/baseline_compare'
 include { notifyRun; announceStart; announceDone } from './modules/notify'
 
 // A genome spec's lockfile, or nothing if the spec has never been synced. The catalog
@@ -344,16 +349,67 @@ workflow ENTROPY_STAGE {
                params.entropy_seed)
 
     emit:
+    samples = SAMPLE_TABLE.out.samples
+    locus = ENTROPY.out.locus
+    sample = ENTROPY.out.sample
+    profile = STUTTER.out.profile
     tables = SAMPLE_TABLE.out.samples.mix(ENTROPY.out.locus, ENTROPY.out.sample,
                                           STUTTER.out.profile)
     tests = announceDone(HYPOTHESES.out.h1.mix(HYPOTHESES.out.h2, HYPOTHESES.out.sensitivity),
                          'Entropy')
 }
 
+// The classify stage: the features built from the entropy tables, the classifier trained on
+// them and tested on Gihawi's labels, and the Salter dilution series run through decontam
+// as the baseline the classifier is compared against. Run on its own, the entropy tables,
+// the spike labels, the alleles and the panel are the ones earlier runs published; the
+// Salter concentrations and Gihawi's labels are committed tables. See docs/pipeline/classify.md.
+workflow CLASSIFY_STAGE {
+    take:
+    locus
+    sample
+    profile
+    samples
+    labels
+    alleles
+    panel_table
+
+    main:
+    derived = "${projectDir}/../data/derived"
+    CLASSIFY_FEATURES(locus.first(), sample.first(), profile.first(), panel_table.first(),
+                      samples.first(), labels.first(),
+                      params.classify_n_sim, params.classify_seed)
+
+    CLASSIFY_TRAIN(CLASSIFY_FEATURES.out.features,
+                   file("${derived}/${params.gihawi_labels_table}", checkIfExists: true),
+                   params.classify_min_rows_per_class, params.classify_min_genera_per_class,
+                   params.classify_n_boot, params.classify_seed)
+
+    SALTER_ABUNDANCE(alleles.first(), panel_table.first(), samples.first(),
+                     file("${derived}/${params.salter_concentration_table}",
+                          checkIfExists: true))
+
+    // The script is staged as an input: the image carries no repository source.
+    DECONTAM(file("${projectDir}/../src/R/decontam/frequency.R", checkIfExists: true),
+             SALTER_ABUNDANCE.out.abundance, SALTER_ABUNDANCE.out.concentration,
+             params.classify_decontam_threshold)
+
+    BASELINE_COMPARE(DECONTAM.out.calls, CLASSIFY_TRAIN.out.genus_calls, panel_table.first())
+
+    emit:
+    tables = CLASSIFY_FEATURES.out.features
+        .mix(CLASSIFY_TRAIN.out.cv, CLASSIFY_TRAIN.out.scores, CLASSIFY_TRAIN.out.shap,
+             CLASSIFY_TRAIN.out.shap_summary, CLASSIFY_TRAIN.out.genus_calls,
+             CLASSIFY_TRAIN.out.ablation, CLASSIFY_TRAIN.out.transfer)
+    baseline = SALTER_ABUNDANCE.out.abundance
+        .mix(SALTER_ABUNDANCE.out.concentration, DECONTAM.out.calls,
+             announceDone(BASELINE_COMPARE.out.baseline, 'Classify'))
+}
+
 // What a run of `--pipeline` asks for: each part named, `all` meaning every one, and the
 // parts that did not run left for the published outputs of an earlier run to stand in.
 def pipelineParts(selection) {
-    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy']
+    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'classify']
     def named = selection.toString().tokenize(',').collect { part -> part.trim() }
     def unknown = named.findAll { part -> part != 'all' && !(part in known) }
     if (unknown || !named) {
@@ -391,6 +447,8 @@ workflow {
     spike_tables = channel.empty()
     entropy_tables = channel.empty()
     entropy_tests = channel.empty()
+    classify_tables = channel.empty()
+    classify_baseline = channel.empty()
     if (params.stage == 'preprocess') {
         if (!(params.preprocess in ['all', 'tables', 'catalog', 'sweep'])) {
             error("unknown --preprocess '${params.preprocess}'; " +
@@ -424,7 +482,7 @@ workflow {
             if ('filter' in parts || 'spike' in parts) {
                 panel_fasta = published('catalog/tr-panel.fa')
             }
-            if ('alleles' in parts || 'spike' in parts || 'entropy' in parts) {
+            if ('alleles' in parts || 'spike' in parts || 'entropy' in parts || 'classify' in parts) {
                 panel_table = published('catalog/tr-panel.tsv')
             }
             if ('spike' in parts) {
@@ -450,7 +508,7 @@ workflow {
             allele_stats = called.stats
             host_alleles = called.alleles
         }
-        else if ('spike' in parts || 'entropy' in parts) {
+        else if ('spike' in parts || 'entropy' in parts || 'classify' in parts) {
             host_alleles = published('alleles/alleles.tsv')
         }
         spike_alleles = channel.empty()
@@ -467,12 +525,35 @@ workflow {
             spike_alleles = published('spike/alleles-spiked.tsv')
             spike_labels = published('spike/spike-labels.tsv')
         }
+        entropy_locus = channel.empty()
+        entropy_sample = channel.empty()
+        entropy_profile = channel.empty()
+        entropy_samples = channel.empty()
         if ('entropy' in parts) {
             filter_summary = ('filter' in parts) ? summary : published('filter/filter-summary.tsv')
             measured = ENTROPY_STAGE(host_alleles, spike_alleles, spike_labels, panel_table,
                                      filter_summary)
             entropy_tables = measured.tables
             entropy_tests = measured.tests
+            entropy_locus = measured.locus
+            entropy_sample = measured.sample
+            entropy_profile = measured.profile
+            entropy_samples = measured.samples
+        }
+        else if ('classify' in parts) {
+            entropy_locus = published('entropy/locus-entropy.tsv')
+            entropy_sample = published('entropy/sample-locus-entropy.tsv')
+            entropy_profile = published('entropy/stutter-profile.tsv')
+            entropy_samples = published('entropy/samples.tsv')
+        }
+        if ('classify' in parts) {
+            if (!('spike' in parts) && !('entropy' in parts)) {
+                spike_labels = published('spike/spike-labels.tsv')
+            }
+            classified = CLASSIFY_STAGE(entropy_locus, entropy_sample, entropy_profile,
+                                        entropy_samples, spike_labels, host_alleles, panel_table)
+            classify_tables = classified.tables
+            classify_baseline = classified.baseline
         }
     }
     else {
@@ -499,6 +580,8 @@ workflow {
     spike_tables = spike_tables
     entropy_tables = entropy_tables
     entropy_tests = entropy_tests
+    classify_tables = classify_tables
+    classify_baseline = classify_baseline
 }
 
 output {
@@ -587,6 +670,16 @@ output {
     }
     entropy_tests {
         path 'entropy'
+        mode 'copy'
+    }
+    // The classifier's features, cross-validation, scores, attributions, genus calls and
+    // transfer test, and the decontam baseline it is compared against.
+    classify_tables {
+        path 'classify'
+        mode 'copy'
+    }
+    classify_baseline {
+        path 'classify'
         mode 'copy'
     }
 }
