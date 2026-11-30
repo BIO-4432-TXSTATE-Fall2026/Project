@@ -172,3 +172,98 @@ command option of the same meaning.
 The stutter null's clones per cell (`--n-sim`, 200) and the bootstrap sizes are not
 pre-registered thresholds. `--seed` fixes every shuffle, draw and thinning, so a rerun with the
 same inputs and seed gives the same tables.
+
+## Small-dataset run record
+
+The run of `--pipeline entropy` on the 7 plaque samples, the 35 Salter runs and the 280
+spike samples (8 batches crossed onto the 7 hosts at 1e3, 1e4, 1e5, 1e6 and 3e6 read pairs).
+Run names, jobs and wall times are in [alleles.md](alleles.md#small-dataset-run-record); the
+tables below are the second run's. The spike design is described in the two design changes
+under Pre-registration, and no threshold changed.
+
+### Stutter profile
+
+`source` is `bongori`: *S. bongori* in the Salter runs gave 1,752 informative locus-samples
+(22,535 fragments), above the `entropy_stutter_min_locus_samples` of 50, so
+`stutter_unmeasured` is false and the spike-ins are not used for the profile. 99.86% of
+fragments sit at the sample's modal length; offsets of -1 and +1 are 0.08% and 0.02%. The
+mononucleotide loci supply 907 of the locus-samples and nearly all of the stutter.
+
+### Measurable cohort-locus rows
+
+Rows of `locus-entropy.tsv` (unbinned) with `n_samples` of at least
+`entropy_min_samples` = 5, which are the rows that carry between-sample metrics.
+
+| Cohort source | Depth | Cohort-locus rows | Measurable, run 2 |
+|---|---|---|---|
+| spike | 1e3 | 478 | 0 |
+| spike | 1e4 | 4,135 | 0 |
+| spike | 1e5 | 19,539 | 6 |
+| spike | 1e6 | 34,231 | 7,512 |
+| spike | 3e6 | 37,827 | 17,791 |
+| HMP plaque | | 3,281 | 272 |
+| `salter:all` (bongori) | | 378 | 253 |
+
+In run 1 (spike depths 1e3, 1e4 and 1e5, one batch dealt to each host) 8 of 23,856 spike
+rows were measurable; the same three depths in run 2 give 6 of 24,152. The per-kit Salter
+cohorts and `water` have no measurable rows. The two deeper spike depths are what make the
+spike side testable.
+
+### H1
+
+The headline compares genus medians of the 6 HMP target genera with the 5 kit spike genera
+(`contaminant`) and the 1 control genus (*S. bongori*). Parsing `h1.tsv` needs pandas, not
+a column position, because `fraction` is empty on the headline rows.
+
+| Metric | Contaminant AUC (95% interval) | Contaminant p | Control AUC | Control p |
+|---|---|---|---|---|
+| `jsd_excess` | 0.5 (0.5 to 0.5) | NA | 0.5 | NA |
+| `modal_entropy` | 0.5 (0.5 to 0.5) | NA | 0.5 | NA |
+| `within_median` | 0.5 (0.5 to 0.5) | NA | 0.5 | NA |
+| `within_excess` | 0.6 (0.5 to 0.8) | 0.36 | 1.0 (1.0 to 1.0) | 0.041 |
+
+Every genus median of `jsd_excess`, `modal_entropy` and `within_median` is 0 on both sides,
+so the AUC is 0.5 and there is no p-value. `within_excess` gives AUC 0.6 against the
+contaminants (p 0.36), and 1.0 against the single control genus (p 0.041), which one genus
+cannot support. The binned repeat of the headline gives the same 0.5 for the three metrics
+it covers. In the mixed model the contaminant coefficient is negative for every metric and
+p is 0.081 (`jsd_excess`), 0.096 (`modal_entropy`), 0.043 (`within_median`) and 0.028
+(`within_excess`), uncorrected for four metrics.
+
+H1 is not supported on the small dataset. The sample is small: 6 against 5 genera, with
+most genus medians at 0.
+
+**Measurable Salter rows.** All 20 kit-genus rows of the `measurable` analysis are false:
+no Salter kit genus meets the criterion (20 loci with 3 fragments in 5 runs) in any of the 4
+kits, with 0 measurable runs among the 3 (CAMBIO), 8 (MP_BIO), 4 (PSP_PLUS) and 5 (QIAGEN)
+runs that hold alleles. The contaminant side therefore rests on the spike-ins, as the
+pre-registration anticipated.
+
+**Titration.** `jsd_excess` against contaminants, as the plaque samples are thinned:
+
+| Fraction | 1 | 0.5 | 0.25 | 0.1 | 0.05 | 0.01 |
+|---|---|---|---|---|---|---|
+| Genuine genera with a value | 6 | 4 | 4 | 1 | 0 | 0 |
+| AUC | 0.5 | 0.5 | 0.5 | 1.0 | NA | NA |
+
+At 0.1 the single genuine genus gives AUC 1.0 with p 0.074, which is one genus; below it no
+genuine genus keeps a between-sample metric. `within_excess` stays at AUC 0.6 from fraction
+1 to 0.1, falls to 0.5 at 0.05 and is 0.75 (p 0.21) at 0.01 from 2 genuine genera.
+`sensitivity.tsv` gives AUC 0.5 for `jsd_excess` and `modal_entropy` in every populated
+cell of the `min_reads` by `min_samples` grid; cells with `min_samples` 10 are empty or hold
+one locus.
+
+### H2
+
+| Test | n | Groups | Loci | Pairs filled | Pseudo-F | R2 | p |
+|---|---|---|---|---|---|---|---|
+| `salter_kit_by_kit` | 20 | 4 | 0 | 190 | inf | 0 | 1 |
+| `spike_by_batch` | 280 | 8 | 6,828 | 29,433 | -13.5 | -0.53 | 0.99 |
+| `hmp_target_by_center` | 7 | 1 | 0 | 21 | NA | NA | NA |
+
+- `salter_kit_by_kit` has no kit-genus locus seen in two groups, so there is nothing to test.
+- `spike_by_batch` has a negative pseudo-F. That is possible with non-Euclidean distances
+  and incompletely filled pairs (29,433 of 39,060), so it is read as no batch structure,
+  not interpreted further. The mean within-batch distance is 0.0089 and the between-batch
+  distance 0.0105.
+- `hmp_target_by_center` is NA because the 7 plaque samples have one center (WUGSC).

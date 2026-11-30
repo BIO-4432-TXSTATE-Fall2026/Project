@@ -118,6 +118,116 @@ pairs are from genomes with 2 to 5 called loci, where one wrong call moves the f
 a fifth. `loci_unexpected` counts loci a genome's reads called that are not members of it
 in the panel (a mean of 74 at 100,000 pairs), which the panel's groups can share across genomes.
 
+## Small-dataset run record
+
+The 7 subgingival-plaque samples, the 35 Salter runs (`contaminants/salter-reads`) and the
+spike-ins mixed into the 7 plaque hosts, against the rebuilt panel (`scruffy_bhabha`). The
+earlier record above is the pilot on the previous panel, so its pass fractions are not
+comparable.
+
+| Run | Name | Head job | Code | Parts | Wall time |
+|---|---|---|---|---|---|
+| 1 | `hungry_volta` | 1643805 | `e58d542` | `filter,alleles,spike,entropy`, spike depths 1e3, 1e4, 1e5 | 1 h 23 min 33 s |
+| 2 | `big_caravaggio` | 1646472 | `245e63d` | resumed run 1's `filter` and `alleles`; spike depths 1e3, 1e4, 1e5, 1e6, 3e6 from a pool of 5e6 | 4 h 45 min 05 s |
+
+About 4 h of run 2 was `SIMULATE_READS`. The tables in `results/` are run 2's; the filter
+and alleles tables are identical in the two runs because they were cached. Run 2 crossed
+the 8 spike batches onto the 7 hosts at 5 depths, 280 spike samples. Run 1's spike cohorts
+were almost all unmeasurable, which is why the spike depths changed; see
+[entropy.md](entropy.md#design-change-spike-depths-of-1e6-and-3e6-read-pairs).
+
+### Small-dataset gate and alleles
+
+Each plaque sample took 57 to 154 seconds to gate and each Salter run 12 to 25 seconds. The
+plaque samples pass 0.49 to 0.88% of reads (0.67% overall). Salter runs are far smaller:
+4.46 million reads seen in all, 2.31% passed overall. Loci called is the number of
+distinct panel loci with at least one called allele in the sample, fragments the sum of
+`reads` in `alleles.tsv`.
+
+| Sample | Reads seen | Passed | Pass fraction | Loci called | Fragments |
+|---|---|---|---|---|---|
+| SRS013950 | 28,293,689 | 249,610 | 0.88% | 1,518 | 12,666 |
+| SRS014107 | 11,784,578 | 58,104 | 0.49% | 519 | 1,461 |
+| SRS014477 | 11,592,657 | 60,039 | 0.52% | 794 | 2,293 |
+| SRS014691 | 27,845,487 | 203,778 | 0.73% | 1,868 | 15,604 |
+| SRS019029 | 29,676,084 | 170,220 | 0.57% | 1,894 | 9,161 |
+| SRS019129 | 17,595,401 | 116,159 | 0.66% | 1,155 | 3,658 |
+| SRS063215 | 26,146,463 | 172,907 | 0.66% | 1,311 | 8,007 |
+
+| Kit | Dilution | Run | Reads seen | Passed | Pass fraction | Loci called | Fragments |
+|---|---|---|---|---|---|---|---|
+| CAMBIO | 1 | ERR588920 | 449,388 | 11,145 | 2.48% | 307 | 2,840 |
+| CAMBIO | 2 | ERR588921 | 196,034 | 4,711 | 2.40% | 287 | 1,177 |
+| CAMBIO | 3 | ERR588922 | 420 | 7 | 1.67% | 2 | 2 |
+| CAMBIO | 4 | ERR588923 | 158 | 5 | 3.16% | 0 | 0 |
+| CAMBIO | 5 | ERR588924 | 18 | 0 | 0.00% | 0 | 0 |
+| CAMBIO | 6 | ERR588925 | 34 | 0 | 0.00% | 0 | 0 |
+| CAMBIO | 7 | ERR588926 | 34 | 0 | 0.00% | 0 | 0 |
+| CAMBIO | 8 | ERR588927 | 30 | 0 | 0.00% | 0 | 0 |
+| CAMBIO | 9 | ERR588928 | 24 | 0 | 0.00% | 0 | 0 |
+| CAMBIO | 10 | ERR588929 | 26 | 0 | 0.00% | 0 | 0 |
+| MP_BIO | 1 | ERR588930 | 494,040 | 11,455 | 2.32% | 313 | 2,903 |
+| MP_BIO | 2 | ERR588931 | 1,152,810 | 28,681 | 2.49% | 335 | 7,380 |
+| MP_BIO | 3 | ERR588932 | 1,083,836 | 24,512 | 2.26% | 324 | 5,393 |
+| MP_BIO | 4 | ERR588933 | 35,348 | 719 | 2.03% | 104 | 144 |
+| MP_BIO | 5 | ERR588934 | 73,442 | 1,507 | 2.05% | 124 | 169 |
+| MP_BIO | 6 | ERR588935 | 14,424 | 224 | 1.55% | 7 | 7 |
+| MP_BIO | 7 | ERR588936 | 10,610 | 142 | 1.34% | 0 | 0 |
+| MP_BIO | 8 | ERR588937 | 9,928 | 152 | 1.53% | 0 | 0 |
+| MP_BIO | 9 | ERR588938 | 3,452 | 49 | 1.42% | 1 | 1 |
+| MP_BIO | 10 | ERR588939 | 8,522 | 148 | 1.74% | 2 | 2 |
+| QIAGEN | 1 | ERR588940 | 498,658 | 11,156 | 2.24% | 308 | 2,462 |
+| QIAGEN | 2 | ERR588941 | 186,892 | 4,123 | 2.21% | 263 | 922 |
+| QIAGEN | 3 | ERR588942 | 41,106 | 744 | 1.81% | 110 | 146 |
+| QIAGEN | 4 | ERR588943 | 17,210 | 170 | 0.99% | 16 | 16 |
+| QIAGEN | 5 | ERR588944 | 24,654 | 160 | 0.65% | 0 | 0 |
+| QIAGEN | 6 | ERR588945 | 16,218 | 103 | 0.64% | 0 | 0 |
+| QIAGEN | 7 | ERR588946 | 13,380 | 101 | 0.75% | 1 | 1 |
+| QIAGEN | 8 | ERR588947 | 17,102 | 110 | 0.64% | 0 | 0 |
+| QIAGEN | 9 | ERR588948 | 16,714 | 115 | 0.69% | 0 | 0 |
+| QIAGEN | 10 | ERR588949 | 6,412 | 47 | 0.73% | 0 | 0 |
+| PSP_PLUS | 1 | ERR588950 | 3,096 | 58 | 1.87% | 1 | 1 |
+| PSP_PLUS | 2 | ERR588951 | 25,726 | 865 | 3.36% | 14 | 15 |
+| PSP_PLUS | 3 | ERR588952 | 15,528 | 463 | 2.98% | 2 | 2 |
+| PSP_PLUS | 4 | ERR588953 | 42,830 | 1,290 | 3.01% | 7 | 9 |
+| none | - | ERR588954 | 620 | 16 | 2.58% | 1 | 1 |
+
+Pass fractions run 0.6 to 3.4% across the Salter kits, and runs at the high dilutions see
+only tens of reads: a CAMBIO run at dilution 5 or above sees 18 to 34, and none passes.
+
+Only 21 of the 35 Salter runs appear in `alleles.tsv`; 14 gave no alleles:
+
+| Kit | Runs with no alleles | Runs with alleles |
+|---|---|---|
+| CAMBIO | dilutions 4 to 10 (7) | dilutions 1 to 3 |
+| MP_BIO | dilutions 7 and 8 (2) | dilutions 1 to 6, 9, 10 |
+| QIAGEN | dilutions 5, 6, 8, 9, 10 (5) | dilutions 1 to 4, 7 |
+| PSP_PLUS | none | dilutions 1 to 4 |
+| no kit (`ERR588954`) | none | the run |
+
+Across the Salter runs 378 distinct loci are called, against 3,281 across the plaque
+samples; the runs past the first few dilutions of each kit hold one to a few loci. Every
+one of the 3,653 distinct `locus_id` values in `alleles.tsv` is in
+`results/catalog/tr-panel.tsv`.
+
+### Small-dataset spike-in check
+
+`spike-check.tsv` holds 30 genomes at each of the five depths and at the pool (5,000,000
+pairs). Each genome expects 547 to 1,540 loci (a mean of 1,046).
+
+| Read pairs | Mean exact | Lowest exact | Mean within one unit | Mean loci called | Mean loci unexpected |
+|---|---|---|---|---|---|
+| 1,000 | 0.989 | 0.667 | 0.994 | 7.2 | 0.8 |
+| 10,000 | 0.997 | 0.926 | 0.999 | 63.8 | 10.3 |
+| 100,000 | 0.998 | 0.977 | 0.999 | 405.6 | 76.3 |
+| 1,000,000 | 0.999 | 0.982 | 0.999 | 766.7 | 152.5 |
+| 3,000,000 | 0.999 | 0.983 | 0.999 | 835.9 | 171.6 |
+| 5,000,000 (pool) | 0.999 | 0.981 | 0.999 | 852.7 | 180.3 |
+
+Exactness holds at every depth and the called loci grow with depth, from 7 at 1,000 pairs
+to 853 at the pool. The lowest exact fraction at 1,000 pairs is a genome with few called
+loci.
+
 ## Next: stool and tongue
 
 Not yet run. The 7 plaque samples are 10 GB compressed and publish 67 MB of reads, so the
