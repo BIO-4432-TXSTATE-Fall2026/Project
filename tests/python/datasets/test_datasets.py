@@ -52,7 +52,9 @@ def test_resolve_region_rejects_unavailable_or_ambiguous(region, message):
         TwoRegionDataset.resolve_region(region)
 
 
-@pytest.mark.parametrize("name", sorted(DATASETS))
+@pytest.mark.parametrize(
+    "name", sorted(name for name, cls in DATASETS.items() if issubclass(cls, S3Dataset))
+)
 def test_registered_dataset_regions_are_real_s3_regions(name):
     known = set(boto3.session.Session().get_available_regions("s3"))
     assert DATASETS[name].BUCKETS

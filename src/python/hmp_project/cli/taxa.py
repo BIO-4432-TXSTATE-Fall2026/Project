@@ -9,16 +9,17 @@ joins onto the loci.
 - ``hmp`` specs: the HMP reference listing (``--hmp-list``), a map from each genome's
   directory id to its organism. A genome the listing lacks, because it was added to the
   spec after the listing was frozen, falls back to its FASTA header.
-- ``slacken`` specs: the description in the first FASTA record's header, which
-  RefSeq's header carries after the accession. A trailing ``[organism]``, as HMP
-  headers have, wins over the description.
+- ``slacken`` and ``ncbi`` specs: the description in the first FASTA record's header,
+  which RefSeq's header carries after the accession. Slacken's accession has a
+  ``kraken:taxid|<taxid>|`` prefix, which is part of the first word and so ignored. A
+  trailing ``[organism]``, as HMP headers have, wins over the description.
 
 **Genus and species.** The genus is the organism's first word, past ``Candidatus`` and
 without brackets. The species is the genus and the epithet, unless the epithet is not a
 species name (``sp.``, ``cf.``, a capitalised strain or a digit), when the species is the
 whole organism name, so two unidentified strains are never merged into one species.
 
-**Role.** ``target`` for every ``hmp`` spec; for a ``slacken`` spec the spec's own name,
+**Role.** ``target`` for every ``hmp`` spec; for a ``slacken`` or ``ncbi`` spec the spec's own name,
 which must be one of ``kit``, ``misclassified`` or ``bongori``.
 
 ``panel`` collapses a locus group's members into three columns: ``genera`` (sorted,
@@ -123,11 +124,11 @@ def spec_role(spec: Spec) -> str:
     if spec.dataset == "hmp":
         return TARGET_ROLE
     stem = spec.path.stem
-    if spec.dataset == "slacken" and stem in SLACKEN_ROLES:
+    if spec.dataset in ("slacken", "ncbi") and stem in SLACKEN_ROLES:
         return stem
     raise ValueError(
         f"{spec.name}: no role for a {spec.dataset} spec named {stem!r}; "
-        f"slacken specs are named one of {', '.join(SLACKEN_ROLES)}"
+        f"slacken and ncbi specs are named one of {', '.join(SLACKEN_ROLES)}"
     )
 
 

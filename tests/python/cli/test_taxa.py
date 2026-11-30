@@ -116,3 +116,21 @@ def test_taxa_names_every_genome_and_gives_it_its_role(synced, monkeypatch):
     assert rows["222"]["species"] == "Streptococcus sp. 2_1_36FAA"
     assert (rows["333"]["genus"], rows["333"]["role"]) == ("Veillonella", "target")
     assert (rows["GCF_1.1"]["genus"], rows["GCF_1.1"]["role"]) == ("Methylobacterium", "kit")
+
+
+def test_an_ncbi_genome_is_named_by_its_header_and_its_spec_gives_the_role(tmp_path):
+    import gzip
+
+    from hmp_project.cli.taxa import spec_role
+
+    genome = tmp_path / "GCF_1.1.fna.gz"
+    with gzip.open(genome, "wt") as f:
+        f.write(">NZ_CP000001.1 Burkholderia cenocepacia J2315 chromosome 1, complete genome\nAC\n")
+    spec = tmp_path / "manifests" / "kit.json"
+    spec.parent.mkdir()
+    spec.write_text(json.dumps({"dataset": "ncbi", "accessions": ["GCF_000009505.1"]}))
+
+    organism = fasta_organism(genome)
+
+    assert genus_and_species(organism) == ("Burkholderia", "Burkholderia cenocepacia")
+    assert spec_role(Spec.load(spec)) == "kit"

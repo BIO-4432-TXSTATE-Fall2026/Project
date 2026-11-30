@@ -10,15 +10,17 @@ from hmp_project.datasets.base import Dataset, S3Dataset
 from hmp_project.datasets.hmp import HMPDataset
 from hmp_project.datasets.hmpdcc import HMPDCCDataset
 from hmp_project.datasets.human_pangenomics import HumanPangenomicsDataset
+from hmp_project.datasets.ncbi import NCBIDataset
 from hmp_project.datasets.pmc import PMCDataset
 from hmp_project.datasets.slacken import SlackenDataset
 from hmp_project.datasets.sra import SRADataset
 from hmp_project.datasets.sra_metadata import SRAMetadataDataset
 
-DATASETS: dict[str, type[S3Dataset]] = {
+DATASETS: dict[str, type[Dataset]] = {
     "hmp": HMPDataset,
     "hmpdcc": HMPDCCDataset,
     "human-pangenomics": HumanPangenomicsDataset,
+    "ncbi": NCBIDataset,
     "pmc": PMCDataset,
     "slacken": SlackenDataset,
     "sra": SRADataset,
@@ -31,6 +33,7 @@ __all__ = [
     "HMPDCCDataset",
     "HMPDataset",
     "HumanPangenomicsDataset",
+    "NCBIDataset",
     "PMCDataset",
     "S3Dataset",
     "SRADataset",
