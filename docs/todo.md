@@ -8,11 +8,11 @@ Steps for the project in `docs/documents/proposal.pdf`, in rough order. Data cho
 ## The measurements
 
 What the project has to measure, and against what, to say anything about H1 or H2. The
-sections below are the machinery; this is the experiment. The entropy and classification
-measurements have not been done: there is no entropy code and no classifier in the
-repository. `--stage pipeline` runs the catalog, the streaming read filter, the allele caller and the spike-in check, and stops
-there: allele tables for the plaque samples exist, and the stutter model and everything
-after read them.
+sections below are the machinery; this is the experiment. `--stage pipeline` runs the
+catalog, the streaming read filter, the allele caller, the spike-in check, the entropy
+tables and tests, and the classifier with its `decontam` baseline. All of it has been run on
+the small dataset (7 plaque samples, the Salter runs and the spike-ins); the full-dataset
+run is still open (§4). The small-dataset records are in `docs/pipeline/`.
 
 1. **Does a catalog locus exist where we say it does?** Call loci in the 22 mock-community
    strains, then screen them back against those same genomes. The only ground truth
@@ -77,9 +77,7 @@ after read them.
 
 Two constraints bound all of the above. The proposal's Target Domain has no data behind
 it — no TCGA manifest, no dbGaP access — so the stress test is the spike-in benchmark or
-nothing. And every allele length currently carries a flank-dependent inflation of 33–48%
-from the finder's `max_extension`, so steps 3 onward measure noise until that is fixed
-(§2).
+nothing.
 
 ## 0. Proposal
 
@@ -409,25 +407,25 @@ fixing before adding a fifth, and each of these makes the microbial path cheaper
       read the pass fraction from `filter-summary.tsv` to size the stool and tongue runs
 - [x] Anchor reads to cataloged loci
 - [x] Measure allele lengths per sample
-- [ ] Apply a stutter model adapted from STRling and HipSTR
+- [x] Apply a stutter model adapted from STRling and HipSTR
 
 ## 4. Confounder control
 
-- [ ] Compute cross-sample TR entropy per locus
-- [ ] Use a bias-corrected estimator (e.g. Chao–Shen), no rarefying
-- [ ] Include sequencing depth as a covariate
+- [x] Compute cross-sample TR entropy per locus
+- [x] Use a bias-corrected estimator (e.g. Chao–Shen), no rarefying
+- [x] Include sequencing depth as a covariate
 - [ ] Establish HMP baseline entropy for shared taxa (positive control)
 
 ## 5. Classification and validation
 
 - [x] Build the spike-in benchmark: clonal contaminant reads on HMP samples, one strain
       per synthetic batch, titrated to tumor-like depths
-- [ ] Build TR diversity and batch features. The fork's
+- [x] Build TR diversity and batch features. The fork's
       `modeling/unsupervised/isolation_forest` already has the feature registry, motif
       strata, SHAP attribution and per-candidate split traces; its intrinsic features
       (GC, Shannon entropy, purity, motif length, rep units) carry over, while its cohort
       features (VAF, DV/DR depth) are VCF-only and need per-sample equivalents
-- [ ] Train a gradient boosting model with SHAP attribution. Isolation forest is the
+- [x] Train a gradient boosting model with SHAP attribution. Isolation forest is the
       unsupervised fallback if the spike-in benchmark yields too few labels to train on;
       its STRchive recall gate is a human-only calibration and needs replacing with the
       mock community
@@ -440,7 +438,17 @@ fixing before adding a fifth, and each of these makes the microbial path cheaper
       *and* batch, but all 35 Salter runs are one center (`UBP-CNRS`), so the contaminant
       side has no center variation at all — H2 is a kit claim on this data, and restating
       it that way is the honest fix
-- [ ] Compare against decontam as the baseline
+- [x] Compare against decontam as the baseline
+- [ ] Run the full dataset (stool and tongue dorsum with plaque) through `entropy` and
+      `classify`. The small dataset has 7 plaque hosts, no measurable Salter kit rows and
+      kit genera with 0 to 4 fragments per Salter run, which is too little for H1, H2 or
+      the `decontam` comparison
+- [ ] Remove the design leak from the classifier's separation. Its perfect AUROC rests on
+      depth, sample count and batch share, which differ by construction between the spike
+      cohorts (1e6 or 3e6 read pairs, 7 samples, constructed batches) and HMP plaque (about
+      2.7e7 reads, one center), not on clonal against population TR diversity
+      (`docs/pipeline/classify.md`). A depth- and batch-matched reanalysis would be
+      exploratory and a deviation from the pre-registration, and has to be reported as one
 
 ## 6. Open source
 

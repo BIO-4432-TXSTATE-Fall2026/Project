@@ -101,7 +101,7 @@ On SLURM, launch from a filesystem the compute nodes share; see `docs/HPC/RUNNIN
 
 A run does one stage, chosen with `--stage`. `preprocess` rebuilds the committed tables in
 `data/derived/` from their upstream catalogs; `pipeline`, the analysis, runs in parts chosen
-with `--pipeline`: `catalog`, `filter`, `alleles`, `spike` and `entropy`. How the pipeline is put together is in `docs/workflows/`,
+with `--pipeline`: `catalog`, `filter`, `alleles`, `spike`, `entropy` and `classify`. How the pipeline is put together is in `docs/workflows/`,
 and preprocessing in `docs/workflows/preprocess/`.
 
 Each stage has one image, mapped to its label in `conf/containers.config`. Running the

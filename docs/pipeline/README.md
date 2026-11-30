@@ -9,6 +9,7 @@ they produced.
 | [catalog.md](catalog.md) | `--pipeline catalog` | `results/catalog/`: the human-screened locus panel |
 | [alleles.md](alleles.md) | `--pipeline filter`, `alleles`, `spike` | `results/{filter,alleles,spike}/`: gated reads, allele tables, the spike-in check |
 | [entropy.md](entropy.md) | `entropy` thresholds | the pre-registered values of the entropy stage |
+| [classify.md](classify.md) | `--pipeline classify` | `results/classify/`: the contaminant classifier, the `decontam` baseline and the transfer test |
 
 Setup that is done once per clone (Pixi, Apptainer, `.env`, registry access) is in
 [HPC/RUNNING.md](../HPC/RUNNING.md). The process and parameter reference is

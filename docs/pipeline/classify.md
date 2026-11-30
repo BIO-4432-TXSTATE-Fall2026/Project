@@ -164,3 +164,193 @@ The first classify run stopped in `DECONTAM`: five Salter runs (CAMBIO 4 to 6, Q
 6) have no panel fragments of any genus, and `frequency.R` treated a run with no fragments as
 an error. Such a run has no relative frequency, so the script now drops it and names it on
 stderr. This was fixed before any classify output was seen, and no value above changed.
+
+## Commands
+
+`hmp_project classify` wraps the library. It reads the entropy stage's tables, and every
+subcommand takes `--seed`; `abundance`, `compare` and `transfer` are deterministic and ignore
+it.
+
+| Subcommand | Writes | Does |
+|---|---|---|
+| `features` | `features.tsv` | One row per measurable cohort and locus: the features, the label and the `split` |
+| `train` | `cv.tsv`, `scores.tsv`, `shap.tsv`, `shap-summary.tsv`, `genus-calls.tsv`, `ablation.tsv` | Cross-validation, scores, SHAP, the ablation and the genus calls |
+| `abundance` | `salter-abundance.tsv`, `salter-concentration-used.tsv` | Fragments per Salter run and genus, and the concentrations of the runs that have them |
+| `compare` | `baseline.tsv` | `decontam` and the classifier against the Salter truth |
+| `transfer` | `transfer.tsv` | The HMP genus calls against Gihawi's labels |
+
+`features` reads `--locus-table` (`locus-entropy.tsv`), `--sample-table`
+(`sample-locus-entropy.tsv`), `--stutter-profile`, `--panel`, `--samples` and `--labels`
+(`spike-labels.tsv`). `train` reads `--features`. `abundance` reads `--alleles`, `--panel`,
+`--samples` and `--concentration` (`data/derived/salter-concentration.tsv`). `compare` reads
+`--decontam` (`decontam.tsv`), `--genus-calls` and `--panel`. `transfer` reads `--genus-calls`
+and `--gihawi` (`data/derived/gihawi-labels.tsv`). The `decontam` table is written by
+`src/R/decontam/frequency.R`, run in the `decontam` image.
+
+The pipeline's `--pipeline classify` runs `CLASSIFY_FEATURES`, `CLASSIFY_TRAIN` (which also
+runs `transfer`), `SALTER_ABUNDANCE`, `DECONTAM` and `BASELINE_COMPARE`, and writes the tables
+above, `features.tsv`, `transfer.tsv` and `decontam.tsv` to `results/classify/`. On its own it
+reads the entropy, spike, alleles and catalog tables published by earlier runs:
+
+```sh
+pixi run pipeline --stage pipeline --pipeline classify -profile slurm,apptainer --slurm_queue shared
+```
+
+The same commands run directly in the `classify` environment, for example on the published
+results:
+
+```sh
+pixi run -e classify python -m hmp_project classify train \
+  --features results/classify/features.tsv --out-dir results/classify
+```
+
+- **`features.tsv`.** `cohort`, `locus_id`, `genus`, `role`, `split`, `label`, the ten headline
+  features and the three intrinsic ones. `label` is empty outside the `train` split.
+- **`cv.tsv`.** Per model, a row per held-out genus (`mean_score`, `n_rows`) and a `pooled`
+  row with `auroc`, `auprc` and their intervals. `headline` marks the headline model's rows
+  and `note` gives the reason when the fallback applied.
+- **`scores.tsv`.** Per row, `score_gb`, `score_if` and the headline `score`. `score_kind` is
+  `oof` for training rows and `final` for every other row.
+- **`shap.tsv`, `shap-summary.tsv`.** The SHAP value of each headline feature for each row,
+  and the mean absolute value per feature, ranked.
+- **`genus-calls.tsv`.** Per cohort and genus: the median score, the threshold and `flagged`.
+- **`ablation.tsv`.** The headline model and the model with the intrinsic features added, with
+  the AUROC and AUPRC gaps between them.
+- **`salter-abundance.tsv`.** One row per Salter run with `input_cells`, one column per genus
+  with fragments, and a comment line naming the runs dropped for lacking `input_cells`.
+- **`decontam.tsv`.** Per genus and mode (`pooled`, `batch`): mean frequency, prevalence, both
+  p-values and the call.
+- **`baseline.tsv`.** `genus` rows per method (`decontam_pooled`, `decontam_batch`, `classify`)
+  with the truth and the call, then `method` rows with `tp`, `fp`, `tn`, `fn`, sensitivity and
+  specificity.
+- **`transfer.tsv`.** `genus` rows per HMP cohort, genus and Gihawi cancer type, then one
+  `summary` row with the Mann-Whitney `u` and `p`.
+
+## Parameters
+
+The values are above under Pre-registration; the pipeline passes each `classify_*` param to
+the command option of the same meaning.
+
+| Param | Option |
+|---|---|
+| `classify_seed` | `--seed` on every subcommand |
+| `classify_min_rows_per_class`, `classify_min_genera_per_class` | `--min-rows-per-class`, `--min-genera-per-class` (`train`) |
+| `classify_n_boot` | `--n-boot` (`train`) |
+| `classify_n_sim` | `--n-sim` (`features`) |
+| `classify_decontam_threshold` | `--threshold` (`frequency.R`) |
+| `gihawi_labels_table` | the file of `data/derived/` given to `transfer --gihawi` |
+
+`--seed` fixes the boosting subsample, the isolation forest, the bootstrap and the stutter
+null, so a rerun with the same inputs and seed gives the same tables.
+
+## Small-dataset run record
+
+The run of `--pipeline classify` on the entropy outputs of run `big_caravaggio` (see
+[alleles.md](alleles.md#small-dataset-run-record)): slurm job 1647148, code `32a17bb`. An
+earlier attempt, job 1647137, stopped in `DECONTAM`; see Fix after freezing under
+Pre-registration. The tables are in `results/classify/`.
+
+### Rows
+
+`features.tsv` has 25,572 rows. Training rows are 25,555: label 1 is 25,303 spike cohort-locus
+rows from 5 kit genera, and label 0 is 252 HMP target rows from 6 genera. The 17 `hmp_other`
+rows are scored for the transfer test. There are no measurable `salter_kit` or
+`salter_bongori` rows, so the Salter held-out test could not be run and the classifier makes
+no Salter genus calls. The `classify` rows of `baseline.tsv` are therefore `NA`.
+
+| Split | Label | Rows | Genera |
+|---|---|---|---|
+| `train` | 1 | 25,303 | 5 (kit) |
+| `train` | 0 | 252 | 6 (HMP target) |
+| `hmp_other` | | 17 | |
+| `salter_kit`, `salter_bongori` | | 0 | |
+
+### Cross-validation
+
+Gradient boosting is the headline model; the fallback rule did not trigger. Leave-one-genus-out
+over 11 genera, pooled over the 25,555 out-of-fold scores:
+
+| Model | AUROC (95% interval) | AUPRC (95% interval) |
+|---|---|---|
+| Gradient boosting (headline) | 1.0 (1.0 to 1.0) | 1.0 (1.0 to 1.0) |
+| Isolation forest | 0.90 (0.79 to 0.95) | 0.997 (0.994 to 1.0) |
+
+The mean out-of-fold boosting score is 0.993 to 0.996 for each kit genus and 0.004 to 0.007
+for each HMP genus. The ablation that adds the intrinsic features (`purity`,
+`rep_over_motif`, `motif_gc`) is also AUROC 1.0 and AUPRC 1.0, so the gap is 0.
+
+### SHAP
+
+Mean absolute SHAP of the headline features, ranked:
+
+| Rank | Feature | Mean abs SHAP |
+|---|---|---|
+| 1 | `batch_top_share` | 0.320 |
+| 2 | `log_median_depth` | 0.194 |
+| 3 | `n_samples` | 0.081 |
+| 4 | `motif_length` | 0.072 |
+| 5 | `within_excess` | 0.021 |
+| 6 | `batch_eta2` | 0.018 |
+| 7 | `jsd_excess` | 0.0007 |
+| 8 | `p_perm` | 0.00007 |
+| 9 | `within_median` | 0.00001 |
+| 10 | `modal_entropy` | 0.00000007 |
+
+The four leading features are depth, sample count, batch share and motif length. The
+TR-diversity features (`within_excess`, `jsd_excess`, `within_median`, `modal_entropy`,
+`p_perm`) carry almost no attribution.
+
+### Design leak
+
+The features that separate the classes are properties of how the cohorts were built, not of
+the allele distributions. Every spike cohort is at exactly 1e6 or 3e6 read pairs, with 7
+samples and constructed batches; HMP plaque is at about 2.7e7 reads, from a single sequencing
+center. The medians over training rows therefore differ by construction:
+
+| Feature (median) | Label 1 (spike) | Label 0 (HMP) |
+|---|---|---|
+| `log_median_depth` | 14.9 | 17.1 |
+| `n_samples` | 7 | 5 |
+| `batch_top_share` | 0.65 | 1.0 |
+
+The perfect AUROC measures the model telling spike-in cohorts from HMP cohorts. It does not
+measure clonal against population TR diversity, and it is not a finding about contamination.
+The pre-registered result is reported as it is. A depth- and batch-matched reanalysis would be
+exploratory and a deviation from the pre-registration.
+
+### Genus calls
+
+The Youden threshold is 0.982. No HMP genus is flagged, and all 5 spike genera are flagged
+(each of their cohort medians is above the threshold).
+
+### decontam baseline
+
+22 of the 35 Salter runs have `input_cells`. 5 of those had no panel fragments (CAMBIO 4 to 6,
+QIAGEN 5 and 6) and were dropped, leaving 17. Kit genera have 0 to 4 fragments per run;
+*Salmonella* makes up 23,564 of the 23,588 fragments.
+
+| Genus | Truth | Pooled p | Batch p | Called (both modes) |
+|---|---|---|---|---|
+| *Bradyrhizobium* | contaminant | 0.72 | 0.57 | no |
+| *Burkholderia* | contaminant | 0.0061 | 0.0061 | yes |
+| *Methylobacterium* | contaminant | 0.25 | NA | no |
+| *Sphingomonas* | contaminant | 0.84 | 0.63 | no |
+| *Salmonella* | control | 1.0 | 0.94 | no |
+
+Pooled and batch modes both call *Burkholderia* only, so sensitivity is 1/4 and specificity
+1/1. *Methylobacterium* has no batch p-value. The classifier made no Salter calls (sensitivity
+0 of 4, specificity not tested). n is tiny, so these are counts and not estimates.
+
+### Transfer
+
+Six genera overlap the Gihawi labels and have plaque reads and panel loci: *Campylobacter*,
+*Fusobacterium*, *Porphyromonas*, *Prevotella*, *Streptococcus* and *Veillonella*. None is
+flagged. Inflated genera (4) have a median genus score of 0.00435 and the other genera (2)
+0.00503; the Mann-Whitney U is 0 (p 0.13). This is a transfer test with tiny n, not
+validation.
+
+### Reproducibility
+
+Re-running `classify train` with the same seed gave byte-identical `cv.tsv`, `scores.tsv`,
+`shap.tsv`, `shap-summary.tsv`, `genus-calls.tsv` and `ablation.tsv`, both locally and
+against the cluster outputs.

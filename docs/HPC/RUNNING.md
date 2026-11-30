@@ -94,23 +94,25 @@ What the stage builds is in `docs/workflows/preprocess/`.
 
 ## The read filter
 
-`--stage pipeline` has five parts, and `--pipeline` takes one or a comma-separated list:
+`--stage pipeline` has six parts, and `--pipeline` takes one or a comma-separated list:
 `catalog` builds the panel of TR loci (a catalog per spec in `--panel_specs`, merged into
 loci, screened against CHM13 and the mock community); `filter` streams each HMP sample from
 S3 through a gate built from the panel, one array task per sample; `alleles` measures each
 kept read's repeat between its locus's anchors; `spike` scores the caller on simulated
 kit genomes and mixes them into the samples; `entropy` computes the entropy tables, the
-stutter profile and the H1 and H2 tests from their published outputs. The default, `all`,
+stutter profile and the H1 and H2 tests from their published outputs; `classify` trains the
+contaminant classifier on those tables and runs `decontam` on the Salter series as its baseline.
+The default, `all`,
 runs them in that order.
 What they run and why is in `docs/workflows/pipeline/`, and the commands and run records
 for each are in `docs/pipeline/`.
 
 Images are pulled by the `latest` tag and a cached copy is reused. After code baked into an
 image changes (`src/python`), run the Containers workflow in GitHub Actions on the pushed
-commit, then delete the cached `catalog`, `filter` and `entropy` images:
+commit, then delete the cached `catalog`, `filter`, `entropy`, `classify` and `decontam` images:
 
 ```sh
-rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-{catalog,filter,entropy}-latest*
+rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-{catalog,filter,entropy,classify,decontam}-latest*
 ```
 
 Then, from the clone, as detached head jobs:
