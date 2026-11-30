@@ -124,6 +124,24 @@ def test_features_command(inputs):
     assert float(hmp["rep_over_motif"]) == pytest.approx(5.0)
 
 
+def test_unmeasurable_rows_are_left_out(inputs):
+    lines = (inputs / "locus.tsv").read_text().splitlines()
+    header = lines[0].split("\t")
+    column = header.index("n_samples")
+    edited = [lines[0]]
+    for line in lines[1:]:
+        cells = line.split("\t")
+        if cells[0] == "spike:b1@1000":
+            cells[column] = "4"
+        edited.append("\t".join(cells))
+    (inputs / "locus.tsv").write_text("\n".join(edited) + "\n")
+    run_features(inputs, inputs / "features.tsv")
+    rows = read(inputs / "features.tsv")
+    assert "spike:b1@1000" not in {r["cohort"] for r in rows}
+    assert "spike:b2@1000" in {r["cohort"] for r in rows}
+    assert all(float(r["n_samples"]) >= 5 for r in rows)
+
+
 def test_train_command_writes_every_table(inputs):
     run_features(inputs, inputs / "features.tsv")
     out = inputs / "model"

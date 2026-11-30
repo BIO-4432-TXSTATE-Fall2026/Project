@@ -48,6 +48,7 @@ CV_COLUMNS = (
     "mean_score",
     *STAT_COLUMNS,
     "headline",
+    "note",
 )
 ABLATION_COLUMNS = (
     "variant",
@@ -101,7 +102,7 @@ def _boosting(seed: int):
 
 
 def _fit_forest(x: np.ndarray, seed: int):
-    medians = np.nan_to_num(np.nanmedian(np.where(np.isfinite(x), x, np.nan), axis=0))
+    medians = np.array([np.median(c[np.isfinite(c)]) if np.isfinite(c).any() else 0.0 for c in x.T])
     filled = np.where(np.isfinite(x), x, medians)
     forest = IsolationForest(n_estimators=100, random_state=seed, n_jobs=1).fit(filled)
 
@@ -109,15 +110,6 @@ def _fit_forest(x: np.ndarray, seed: int):
         return -forest.score_samples(np.where(np.isfinite(other), other, medians))
 
     return score
-
-
-def _check_classes(genera: np.ndarray, y: np.ndarray) -> None:
-    for label in (0, 1):
-        if len(set(genera[y == label])) < 2:
-            raise ValueError(
-                f"leave-one-genus-out needs at least two genera in class {label}; "
-                f"found {len(set(genera[y == label]))}"
-            )
 
 
 def gb_out_of_fold(x: np.ndarray, y: np.ndarray, genera: np.ndarray, seed: int) -> np.ndarray:
@@ -132,10 +124,14 @@ def gb_out_of_fold(x: np.ndarray, y: np.ndarray, genera: np.ndarray, seed: int) 
 
 def forest_out_of_fold(x: np.ndarray, y: np.ndarray, genera: np.ndarray, seed: int) -> np.ndarray:
     """Isolation-forest scores: each label-0 genus is scored by a forest fitted without it,
-    and label-1 rows by the forest fitted on every label-0 row."""
+    and label-1 rows by the forest fitted on every label-0 row. With a single label-0 genus
+    there is nothing to leave it out of, so it is scored by the full forest as well."""
     scores = np.full(len(y), NAN)
     normal = y == 0
-    scores[~normal] = _fit_forest(x[normal], seed)(x[~normal])
+    if (~normal).any():
+        scores[~normal] = _fit_forest(x[normal], seed)(x[~normal])
+    if len(set(genera[normal])) < 2:
+        return scores
     for genus in sorted(set(genera[normal])):
         test = genera == genus
         scores[test] = _fit_forest(x[normal & ~test], seed)(x[test])
@@ -150,10 +146,11 @@ def _stats(
     rng: np.random.Generator,
 ) -> dict[str, float]:
     """Pooled AUROC and AUPRC, with percentile intervals over genera resampled within class."""
-    out = {
-        "auroc": float(roc_auc_score(y, score)),
-        "auprc": float(average_precision_score(y, score)),
-    }
+    out = dict.fromkeys(STAT_COLUMNS, NAN)
+    if len(set(y)) < 2:
+        return out
+    out["auroc"] = float(roc_auc_score(y, score))
+    out["auprc"] = float(average_precision_score(y, score))
     members = {g: np.flatnonzero(genera == g) for g in sorted(set(genera))}
     pools = [sorted(set(genera[y == label])) for label in (0, 1)]
     aurocs, auprcs = [], []
@@ -174,6 +171,7 @@ def _cv_rows(
     score: np.ndarray,
     genera: np.ndarray,
     headline: bool,
+    note: str,
     n_boot: int,
     rng: np.random.Generator,
 ) -> list[dict]:
@@ -192,6 +190,7 @@ def _cv_rows(
                 "mean_score": float(score[keep].mean()),
                 **blank,
                 "headline": str(headline).lower(),
+                "note": "",
             }
         )
     rows.append(
@@ -205,6 +204,7 @@ def _cv_rows(
             "mean_score": float(score.mean()),
             **_stats(y, score, genera, n_boot, rng),
             "headline": str(headline).lower(),
+            "note": note,
         }
     )
     return rows
@@ -242,6 +242,19 @@ class Result:
     headline: str
 
 
+def _note(y: np.ndarray, genera: np.ndarray, min_rows: int, min_genera: int) -> str:
+    """Why the isolation forest is the headline, or an empty string."""
+    reasons = []
+    for k in (0, 1):
+        rows, n_genera = int((y == k).sum()), len(set(genera[y == k]))
+        if rows < min_rows or n_genera < min_genera:
+            reasons.append(
+                f"class {k} has {rows} rows and {n_genera} genera "
+                f"(needs {min_rows} and {min_genera})"
+            )
+    return "isolation forest is the headline: " + "; ".join(reasons) if reasons else ""
+
+
 def train(
     rows: list[dict],
     *,
@@ -250,63 +263,98 @@ def train(
     min_rows_per_class: int = params.MIN_ROWS_PER_CLASS,
     min_genera_per_class: int = params.MIN_GENERA_PER_CLASS,
 ) -> Result:
-    """Fit, cross-validate and score ``rows`` (:func:`features.read_features`)."""
+    """Fit, cross-validate and score ``rows`` (:func:`features.read_features`).
+
+    The counts behind the headline rule are those of the rows given, which
+    :func:`features.build_features` has already limited to measurable ones. A class with too
+    few rows or genera makes the isolation forest the headline, with the reason in the
+    ``note`` of the pooled ``cv.tsv`` rows. The boosting model is cross-validated, fitted and
+    explained only when each class has at least two genera (the least leave-one-genus-out
+    needs); otherwise its scores are ``NA`` and its SHAP and ablation tables are empty. Only a
+    missing label-0 class raises.
+    """
     columns = features.HEADLINE
     train_rows = [r for r in rows if r["split"] == "train"]
     y = np.array([r["label"] for r in train_rows], dtype=int)
     genera = np.array([r["genus"] for r in train_rows])
-    if len(train_rows) == 0:
-        raise ValueError("no training rows: need spike kit loci and HMP target loci")
-    _check_classes(genera, y)
+    if not (y == 0).any():
+        raise ValueError("no label-0 training rows: need measurable HMP target loci")
     rng = np.random.default_rng(seed)
 
     x_train = _matrix(train_rows, columns)
     x_all = _matrix(rows, columns)
-    small = any(
-        (y == k).sum() < min_rows_per_class or len(set(genera[y == k])) < min_genera_per_class
-        for k in (0, 1)
-    )
-    headline = ISOLATION_FOREST if small else GB
+    note = _note(y, genera, min_rows_per_class, min_genera_per_class)
+    headline = ISOLATION_FOREST if note else GB
+    can_boost = all(len(set(genera[y == k])) >= 2 for k in (0, 1))
+    if not can_boost:
+        headline = ISOLATION_FOREST
+        note = note or "isolation forest is the headline: a class has fewer than 2 genera"
 
+    nan_scores = np.full(len(y), NAN)
     oof = {
-        GB: gb_out_of_fold(x_train, y, genera, seed),
+        GB: gb_out_of_fold(x_train, y, genera, seed) if can_boost else nan_scores,
         ISOLATION_FOREST: forest_out_of_fold(x_train, y, genera, seed),
     }
     cv: list[dict] = []
     for name in (GB, ISOLATION_FOREST):
-        cv += _cv_rows(name, y, oof[name], genera, name == headline, n_boot, rng)
+        if name == GB and not can_boost:
+            cv.append(
+                {
+                    "model": GB,
+                    "unit": "pooled",
+                    "genus": "",
+                    "label": "",
+                    "n_rows": len(y),
+                    "n_genera": len(set(genera)),
+                    "mean_score": NAN,
+                    **dict.fromkeys(STAT_COLUMNS, NAN),
+                    "headline": "false",
+                    "note": "not cross-validated: a class has fewer than 2 genera",
+                }
+            )
+            continue
+        cv += _cv_rows(name, y, oof[name], genera, name == headline, note, n_boot, rng)
 
-    wide = (*columns, *features.INTRINSIC)
-    x_wide = _matrix(train_rows, wide)
-    wide_oof = gb_out_of_fold(x_wide, y, genera, seed)
-    base = next(r for r in cv if r["model"] == GB and r["unit"] == "pooled")
-    ablation = []
-    for variant, used, score in (
-        ("gb_headline", columns, oof[GB]),
-        ("gb_with_intrinsic", wide, wide_oof),
-    ):
-        stats = base if score is oof[GB] else _stats(y, score, genera, n_boot, rng)
-        ablation.append(
-            {
-                "variant": variant,
-                "features": " ".join(used),
-                "n_rows": len(y),
-                "n_genera": len(set(genera)),
-                **{name: stats[name] for name in STAT_COLUMNS},
-                "auroc_gap": stats["auroc"] - base["auroc"],
-                "auprc_gap": stats["auprc"] - base["auprc"],
-            }
-        )
+    ablation: list[dict] = []
+    if can_boost:
+        wide = (*columns, *features.INTRINSIC)
+        wide_oof = gb_out_of_fold(_matrix(train_rows, wide), y, genera, seed)
+        base = next(r for r in cv if r["model"] == GB and r["unit"] == "pooled")
+        for variant, used, score in (
+            ("gb_headline", columns, oof[GB]),
+            ("gb_with_intrinsic", wide, wide_oof),
+        ):
+            stats = base if score is oof[GB] else _stats(y, score, genera, n_boot, rng)
+            ablation.append(
+                {
+                    "variant": variant,
+                    "features": " ".join(used),
+                    "n_rows": len(y),
+                    "n_genera": len(set(genera)),
+                    **{name: stats[name] for name in STAT_COLUMNS},
+                    "auroc_gap": stats["auroc"] - base["auroc"],
+                    "auprc_gap": stats["auprc"] - base["auprc"],
+                }
+            )
 
-    final = _boosting(seed).fit(x_train, y)
     forest = _fit_forest(x_train[y == 0], seed)
-    score_gb = final.predict_proba(x_all)[:, 1]
     score_if = forest(x_all)
+    final = None
+    if can_boost:
+        final = _boosting(seed).fit(x_train, y)
+        score_gb = final.predict_proba(x_all)[:, 1]
+    else:
+        score_gb = np.full(len(rows), NAN)
     kind = ["final"] * len(rows)
     position = {id(r): i for i, r in enumerate(rows)}
-    for r, a, b in zip(train_rows, oof[GB], oof[ISOLATION_FOREST], strict=True):
+    for j, r in enumerate(train_rows):
         i = position[id(r)]
-        score_gb[i], score_if[i], kind[i] = a, b, "oof"
+        if np.isfinite(oof[headline][j]):
+            kind[i] = "oof"
+        if np.isfinite(oof[GB][j]):
+            score_gb[i] = oof[GB][j]
+        if np.isfinite(oof[ISOLATION_FOREST][j]):
+            score_if[i] = oof[ISOLATION_FOREST][j]
     chosen = score_gb if headline == GB else score_if
     scores = [
         {
@@ -319,27 +367,31 @@ def train(
         for i, r in enumerate(rows)
     ]
 
-    contributions = _shap_values(final, x_all)
-    shap_rows = [
-        {
-            "cohort": r["cohort"],
-            "locus_id": r["locus_id"],
-            **{f"shap_{c}": float(contributions[i, j]) for j, c in enumerate(columns)},
-        }
-        for i, r in enumerate(rows)
-    ]
-    means = np.abs(contributions).mean(axis=0)
-    order = sorted(range(len(columns)), key=lambda j: (-means[j], columns[j]))
-    summary = [
-        {"feature": columns[j], "mean_abs_shap": float(means[j]), "rank": rank + 1}
-        for rank, j in enumerate(order)
-    ]
+    shap_rows: list[dict] = []
+    summary: list[dict] = []
+    if final is not None:
+        contributions = _shap_values(final, x_all)
+        shap_rows = [
+            {
+                "cohort": r["cohort"],
+                "locus_id": r["locus_id"],
+                **{f"shap_{c}": float(contributions[i, j]) for j, c in enumerate(columns)},
+            }
+            for i, r in enumerate(rows)
+        ]
+        means = np.abs(contributions).mean(axis=0)
+        order = sorted(range(len(columns)), key=lambda j: (-means[j], columns[j]))
+        summary = [
+            {"feature": columns[j], "mean_abs_shap": float(means[j]), "rank": rank + 1}
+            for rank, j in enumerate(order)
+        ]
 
     oof_scores = oof[headline]
+    finite = np.isfinite(oof_scores)
+    threshold = _youden(y[finite], oof_scores[finite]) if len(set(y[finite])) == 2 else NAN
     return Result(
-        cv, scores, shap_rows, summary, genus_calls(scores, _youden(y, oof_scores), headline),
-        ablation, headline,
-    )  # fmt: skip
+        cv, scores, shap_rows, summary, genus_calls(scores, threshold, headline), ablation, headline
+    )
 
 
 def genus_calls(scores: list[dict], threshold: float, model: str) -> list[dict]:
@@ -361,7 +413,7 @@ def genus_calls(scores: list[dict], threshold: float, model: str) -> list[dict]:
                 "n_loci": len(values),
                 "median_score": median,
                 "threshold": threshold,
-                "flagged": str(median > threshold).lower(),
+                "flagged": "NA" if math.isnan(threshold) else str(median > threshold).lower(),
                 "model": model,
             }
         )

@@ -11,6 +11,10 @@ loci are used. Each row gets a ``split``, which says how the model treats it:
 - ``salter_bongori``: a ``salter:<kit>`` cohort at a ``bongori`` locus, the clonal culture.
 - ``hmp_other``: an HMP cohort at any other role, scored for the transfer test.
 
+Only measurable rows are kept: a cohort and locus with at least ``entropy.params.MIN_SAMPLES``
+eligible samples, the condition under which ``locus-entropy.tsv`` has between-sample metrics
+and the H1 headline uses the row. Rows below it are not trained on or scored.
+
 Features:
 
 - TR diversity: ``within_median``, ``within_excess``, ``jsd_excess``, ``p_perm``,
@@ -206,6 +210,8 @@ def build_features(
     out = []
     for row in locus_rows:
         if row["binned"] != "false" or row["cohort"] in SKIPPED_COHORTS:
+            continue
+        if not row["n_samples"] >= params.MIN_SAMPLES:
             continue
         assigned = _split(row)
         if assigned is None:

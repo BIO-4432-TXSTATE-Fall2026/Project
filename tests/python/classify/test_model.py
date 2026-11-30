@@ -27,6 +27,7 @@ def synthetic_rows(n_genera=6, loci=12, seed=0, signal=3.0):
                 }
                 for name in (*features.HEADLINE, *features.INTRINSIC):
                     row[name] = float(rng.normal())
+                row["n_samples"] = 10.0
                 row["jsd_excess"] += shift
                 row["batch_top_share"] += -shift
                 rows.append(row)
@@ -95,9 +96,40 @@ def test_leave_one_genus_out_never_shares_a_genus(monkeypatch):
     assert all(not (train & test) for train, test in seen)
 
 
-def test_one_genus_per_class_is_rejected():
-    with pytest.raises(ValueError, match="at least two genera"):
-        model.train(synthetic_rows(n_genera=1))
+def test_one_positive_genus_falls_back_to_the_isolation_forest():
+    rows = [r for r in synthetic_rows() if r["label"] != 1 or r["genus"] == "K0"]
+    result = model.train(rows, n_boot=10)
+    assert result.headline == "isolation_forest"
+    pooled = {r["model"]: r for r in result.cv if r["unit"] == "pooled"}
+    assert "isolation forest is the headline" in pooled["isolation_forest"]["note"]
+    assert "class 1 has 12 rows and 1 genera" in pooled["isolation_forest"]["note"]
+    assert "not cross-validated" in pooled["gb"]["note"]
+    assert np.isnan(pooled["gb"]["auroc"]) and np.isfinite(pooled["isolation_forest"]["auroc"])
+    assert all(np.isnan(r["score_gb"]) for r in result.scores)
+    assert result.shap == [] and result.ablation == []
+    assert {r["model"] for r in result.genus_calls} == {"isolation_forest"}
+
+
+def test_no_positive_rows_still_scores_with_the_isolation_forest():
+    rows = [r for r in synthetic_rows() if r["label"] != 1]
+    result = model.train(rows, n_boot=10)
+    assert result.headline == "isolation_forest"
+    assert {r["flagged"] for r in result.genus_calls} == {"NA"}
+    assert all(np.isfinite(r["score"]) for r in result.scores)
+
+
+def test_missing_label_zero_rows_are_rejected():
+    rows = [r for r in synthetic_rows() if r["label"] != 0]
+    with pytest.raises(ValueError, match="label-0"):
+        model.train(rows)
+
+
+def test_all_missing_feature_column_is_filled_without_a_warning(recwarn):
+    rows = synthetic_rows()
+    for r in rows:
+        r["p_perm"] = float("nan")
+    model.train(rows, n_boot=5)
+    assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
 
 
 def test_same_seed_gives_identical_results():
