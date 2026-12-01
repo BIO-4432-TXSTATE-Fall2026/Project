@@ -393,13 +393,13 @@ def test_filter_gates_an_sra_run_and_deletes_the_archive(tmp_path, run):
 
 
 def test_sra_mates_share_the_name_stem_alleles_collapses(tmp_path, run):
-    from hmp_project.cli.alleles import parse_header
+    from hmp_project.cli.alleles import fragment_stem
 
     spec, _ = run
     run_sra(spec, tmp_path)
 
     lines = gzip.decompress((tmp_path / "out" / "ERR588920.loci.fastq.gz").read_bytes())
-    stems = [parse_header(line.decode())[0] for line in lines.splitlines()[::4]]
+    stems = [fragment_stem(line.decode()) for line in lines.splitlines()[::4]]
     assert stems == ["ERR588920.1", "ERR588920.1", "ERR588920.2", "ERR588920.2"]
 
 

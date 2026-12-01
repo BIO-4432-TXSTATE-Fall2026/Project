@@ -1,26 +1,33 @@
 """``alleles``: call each panel locus's repeat length from the reads the gate kept.
 
-Reads ``<sample>.loci.fastq.gz`` from ``filter``, whose headers list the panel loci each
-read matched (``@name<TAB>L000007|genome|contig:l-r=16``), and ``tr-panel.tsv``, which
-holds each locus's two anchors: the ``--anchor`` bases immediately left and right of the
-repeat. A group of genomes shares one anchor pair, so a locus id is a locus across genomes.
+Reads ``<sample>.loci.fastq.gz`` from ``filter`` and ``tr-panel.tsv``, which holds each
+locus's two anchors: the ``--anchor`` bases immediately left and right of the repeat. A
+group of genomes shares one anchor pair, so a locus id is a locus across genomes. The
+loci that ``filter`` lists in a read's header are not used; only the read name is, for the
+mate stem.
 
-For every read and each candidate locus the read or its reverse complement is searched
-for the left anchor and then the right anchor downstream of it, each within
-``--mismatches`` substitutions (Hamming; no gaps, so an indel in an anchor is a miss):
+Every read is first cut to its first ``--max-read-length`` bases, so every sample and
+every simulated arm is called on reads of one length.
+
+The candidate loci of a read are the loci any of whose anchors the read or its reverse
+complement shows, found by one seed index over every panel anchor (see ``AnchorIndex``).
+For each candidate locus the left anchor is searched and then the right anchor downstream
+of it, each within ``--mismatches`` substitutions (Hamming; no gaps, so an indel in an
+anchor is a miss):
 
 - **Spanning**: both anchors found. The allele is the gap between them,
   ``right_start - left_end`` bases, the repeat's length as the panel measures it.
 - **Flanking**: one anchor found. The read is counted, and gives no length.
 
 A read that matches several loci goes to the one with the fewest mismatches, spanning
-before flanking; a tie at the best is **ambiguous** and counts nowhere else. A read none
-of whose candidates holds an anchor is **unassigned**.
+before flanking; a tie at the best is **ambiguous** and counts nowhere else. A read that
+shows no anchor of any locus is **unassigned**.
 
 Mates are one fragment. Reads are grouped by name stem (``/1``, ``/2`` and a trailing
 Illumina ``1:``-style comment removed) per locus, so a fragment is counted once. When
 both mates span with different lengths the fewer-mismatch call is kept, a tie going to the
-first mate, and the fragment is counted as discordant.
+first mate, and the fragment is counted as discordant. Each mate is assigned to a locus on
+its own, so a pair whose mates fall at different loci counts once at each.
 
 Outputs, no stutter correction: raw length counts for the entropy stage.
 
@@ -43,11 +50,12 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import combinations
 from pathlib import Path
 from typing import IO
 
-ID_SEPARATOR = "|"
+from hmp_project.cli.loci import hamming_within
+
 ALLELE_COLUMNS = ("sample", "locus_id", "allele_bp", "reads")
 FRAGMENT_COLUMNS = ("fragment", "locus_id", "allele_bp")
 STATS_COLUMNS = (
@@ -62,6 +70,7 @@ STATS_COLUMNS = (
 )
 COMPLEMENT = str.maketrans("ACGTacgt", "TGCAtgca")
 MATE_SUFFIX = re.compile(r"/[12]$")
+DEFAULT_MAX_READ_LENGTH = 100
 
 
 @dataclass(frozen=True)
@@ -92,6 +101,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     )
     parser.add_argument("--mismatches", type=int, default=1, help="Hamming distance per anchor")
     parser.add_argument(
+        "--max-read-length",
+        type=positive_int,
+        default=DEFAULT_MAX_READ_LENGTH,
+        help="cut every read, each mate, to its first this many bases before calling",
+    )
+    parser.add_argument(
         "--fragments",
         action="store_true",
         help="also write <sample>.fragments.tsv.gz: one row per spanning fragment and locus",
@@ -100,12 +115,21 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.set_defaults(handler=run)
 
 
+def positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, got {text}")
+    return value
+
+
 def run(args: argparse.Namespace) -> None:
     sample = args.sample or args.reads.name.split(".", 1)[0]
     try:
         anchors = read_anchors(args.panel, args.anchor)
         with open_reads(args.reads) as f:
-            alleles, stats, fragments = call_alleles(f, anchors, args.mismatches)
+            alleles, stats, fragments = call_alleles(
+                f, anchors, args.mismatches, args.max_read_length
+            )
     except ValueError as error:
         raise SystemExit(f"{sample}: {error}") from None
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -151,64 +175,105 @@ def reverse_complement(sequence: str) -> str:
     return sequence.translate(COMPLEMENT)[::-1]
 
 
-def find_anchor(sequence: str, anchor: str, mismatches: int) -> list[tuple[int, int]]:
-    """``(position, mismatches)`` for every place ``anchor`` matches ``sequence`` within
-    ``mismatches`` substitutions. With that many mismatches, at least one of
-    ``mismatches + 1`` pieces of the anchor matches exactly, so only the places a piece
-    occurs are compared in full.
+class AnchorIndex:
+    """Every panel anchor, searchable in a read for up to ``mismatches`` substitutions.
+
+    An anchor of ``n`` bases is cut into ``mismatches + 2`` blocks. With at most
+    ``mismatches`` substitutions at least two blocks match exactly, so each pair of blocks
+    is a seed: the two blocks' bases joined are a key into a table of the anchors that
+    have them. A read window is compared in full (``loci.hamming_within``) only when some
+    seed of it is in the table. Two blocks make a seed of about ``2n / (mismatches + 2)``
+    bases, long enough that a window rarely shares one with an anchor by chance, where a
+    single block (``mismatches + 1`` of them) is 6 or 7 bases for a 20 base anchor and
+    would hit the panel at nearly every position. With no mismatches the seed is the whole
+    anchor. The tables are built once. Anchors are kept once per distinct sequence, with
+    the loci and sides (0 left, 1 right) that use them.
     """
-    n = len(anchor)
-    pieces = mismatches + 1
-    bounds = [n * i // pieces for i in range(pieces + 1)]
-    found: dict[int, int] = {}
-    for start, stop in pairwise(bounds):
-        piece = anchor[start:stop]
-        at = sequence.find(piece)
-        while at != -1:
-            position = at - start
-            if position >= 0 and position + n <= len(sequence) and position not in found:
-                distance = sum(
-                    a != b for a, b in zip(sequence[position : position + n], anchor, strict=True)
-                )
-                if distance <= mismatches:
-                    found[position] = distance
-            at = sequence.find(piece, at + 1)
-    return sorted(found.items())
+
+    def __init__(self, anchors: dict[str, tuple[str, str]], mismatches: int) -> None:
+        self.mismatches = mismatches
+        self.owners: dict[str, list[tuple[str, int]]] = defaultdict(list)
+        for locus, pair in anchors.items():
+            for side, anchor in enumerate(pair):
+                self.owners[anchor].append((locus, side))
+        need = 2 if mismatches > 0 else 1
+        parts = mismatches + need
+        # anchor length -> [((start, stop, start, stop) of a seed's blocks, key -> anchors)]
+        self.tables: dict[int, list[tuple[tuple[int, int, int, int], dict[str, list[str]]]]] = {}
+        for anchor in self.owners:
+            n = len(anchor)
+            if n not in self.tables:
+                cuts = [n * i // parts for i in range(parts + 1)]
+                spans = [(cuts[i], cuts[i + 1]) for i in range(parts)]
+                self.tables[n] = [
+                    ((*spans[pick[0]], *(spans[pick[1]] if need == 2 else (0, 0))), {})
+                    for pick in combinations(range(parts), need)
+                ]
+            for (s1, e1, s2, e2), table in self.tables[n]:
+                table.setdefault(anchor[s1:e1] + anchor[s2:e2], []).append(anchor)
+
+    def find(self, sequence: str) -> dict[str, list[tuple[int, int]]]:
+        """``{anchor: [(position, mismatches), ...]}`` for every anchor that matches
+        ``sequence`` within the index's mismatches, positions ascending."""
+        found: dict[str, dict[int, int]] = defaultdict(dict)
+        limit = self.mismatches
+        seen: set[tuple[str, int]] = set()
+        for n, seeds in self.tables.items():
+            for i in range(len(sequence) - n + 1):
+                for (s1, e1, s2, e2), table in seeds:
+                    anchors = table.get(sequence[i + s1 : i + e1] + sequence[i + s2 : i + e2])
+                    if anchors is None:
+                        continue
+                    for anchor in anchors:
+                        if (anchor, i) in seen:
+                            continue
+                        seen.add((anchor, i))
+                        window = sequence[i : i + n]
+                        if hamming_within(window, anchor, limit):
+                            found[anchor][i] = sum(
+                                a != b for a, b in zip(window, anchor, strict=True)
+                            )
+        return {anchor: sorted(hits.items()) for anchor, hits in found.items()}
+
+    def calls(self, sequence: str) -> list[Call]:
+        """One call for each locus any of whose anchors ``sequence`` or its reverse
+        complement shows: spanning when a right anchor lies downstream of a left anchor on
+        one strand, the fewest mismatches first, otherwise the fewest-mismatch flank.
+        """
+        spans: dict[str, list[Call]] = defaultdict(list)
+        flanks: dict[str, list[Call]] = defaultdict(list)
+        for strand in (sequence, reverse_complement(sequence)):
+            lefts: dict[str, list[tuple[int, int, int]]] = defaultdict(list)
+            rights: dict[str, list[tuple[int, int]]] = defaultdict(list)
+            for anchor, hits in self.find(strand).items():
+                for locus, side in self.owners[anchor]:
+                    for position, mismatches in hits:
+                        flanks[locus].append(Call(locus, None, mismatches))
+                        if side == 0:
+                            lefts[locus].append((position, mismatches, len(anchor)))
+                        else:
+                            rights[locus].append((position, mismatches))
+            for locus, left_hits in lefts.items():
+                for lpos, lmm, length in left_hits:
+                    spans[locus].extend(
+                        Call(locus, rpos - (lpos + length), lmm + rmm)
+                        for rpos, rmm in rights.get(locus, ())
+                        if rpos >= lpos + length
+                    )
+        calls = []
+        for locus, locus_flanks in flanks.items():
+            if locus_spans := spans.get(locus):
+                calls.append(min(locus_spans, key=lambda call: (call.mismatches, call.allele)))
+            else:
+                calls.append(min(locus_flanks, key=lambda call: call.mismatches))
+        return calls
 
 
-def call_locus(sequence: str, locus: str, anchors: tuple[str, str], mismatches: int) -> Call | None:
-    """The best way ``sequence`` or its reverse complement shows ``locus``, or ``None``."""
-    left, right = anchors
-    spans: list[Call] = []
-    flanks: list[Call] = []
-    for strand in (sequence, reverse_complement(sequence)):
-        lefts = find_anchor(strand, left, mismatches)
-        rights = find_anchor(strand, right, mismatches)
-        for lpos, lmm in lefts:
-            spans.extend(
-                Call(locus, rpos - (lpos + len(left)), lmm + rmm)
-                for rpos, rmm in rights
-                if rpos >= lpos + len(left)
-            )
-        flanks.extend(Call(locus, None, mm) for _, mm in lefts + rights)
-    if spans:
-        return min(spans, key=lambda call: (call.mismatches, call.allele))
-    return min(flanks, key=lambda call: call.mismatches, default=None)
-
-
-def parse_header(header: str) -> tuple[str, list[str]]:
-    """The fragment stem and the candidate locus ids from a ``rename=t`` header."""
-    name, *matches = header[1:].rstrip("\r\n").split("\t")
+def fragment_stem(header: str) -> str:
+    """The fragment stem of a read header: its first word without a ``/1`` or ``/2``."""
+    name = header[1:].rstrip("\r\n").split("\t", 1)[0]
     token = name.split(None, 1)[0] if name.strip() else name
-    loci = []
-    for match in matches:
-        ref, sep, count = match.rpartition("=")
-        if not sep or not count.isdigit() or not ref:
-            raise ValueError(f"not a matched reference, expected name=count: {match!r}")
-        locus = ref.split(ID_SEPARATOR, 1)[0]
-        if locus not in loci:
-            loci.append(locus)
-    return MATE_SUFFIX.sub("", token), loci
+    return MATE_SUFFIX.sub("", token)
 
 
 def records(lines: IO[str]) -> Iterator[tuple[str, str]]:
@@ -222,21 +287,21 @@ def records(lines: IO[str]) -> Iterator[tuple[str, str]]:
 
 
 def call_alleles(
-    lines: IO[str], anchors: dict[str, tuple[str, str]], mismatches: int
+    lines: IO[str],
+    anchors: dict[str, tuple[str, str]],
+    mismatches: int,
+    max_read_length: int = DEFAULT_MAX_READ_LENGTH,
 ) -> tuple[Counter[tuple[str, int]], dict[str, int], list[tuple[str, str, int]]]:
     """Allele counts per ``(locus_id, allele_bp)``, the read statistics, and the
-    ``(fragment, locus_id, allele_bp)`` of every spanning fragment."""
+    ``(fragment, locus_id, allele_bp)`` of every spanning fragment. Each read is cut to
+    its first ``max_read_length`` bases before anything else."""
     stats = dict.fromkeys(STATS_COLUMNS[1:], 0)
     fragments: dict[tuple[str, str], list[Call]] = defaultdict(list)
+    index = AnchorIndex(anchors, mismatches)
     for header, sequence in records(lines):
         stats["reads_in"] += 1
-        stem, candidates = parse_header(header)
-        calls = []
-        for locus in candidates:
-            if locus not in anchors:
-                raise ValueError(f"{locus} is not in the panel; reads and panel do not match")
-            if call := call_locus(sequence, locus, anchors[locus], mismatches):
-                calls.append(call)
+        stem = fragment_stem(header)
+        calls = index.calls(sequence[:max_read_length])
         if not calls:
             stats["unassigned"] += 1
             continue
