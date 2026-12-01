@@ -134,3 +134,9 @@ def test_an_ncbi_genome_is_named_by_its_header_and_its_spec_gives_the_role(tmp_p
 
     assert genus_and_species(organism) == ("Burkholderia", "Burkholderia cenocepacia")
     assert spec_role(Spec.load(spec)) == "kit"
+
+
+def test_the_heldout_kit_spec_has_the_kit_role():
+    from hmp_project.cli.taxa import SLACKEN_ROLES
+
+    assert SLACKEN_ROLES["kit-heldout"] == SLACKEN_ROLES["kit"] == "kit"

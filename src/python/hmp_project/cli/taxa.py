@@ -19,8 +19,9 @@ without brackets. The species is the genus and the epithet, unless the epithet i
 species name (``sp.``, ``cf.``, a capitalised strain or a digit), when the species is the
 whole organism name, so two unidentified strains are never merged into one species.
 
-**Role.** ``target`` for every ``hmp`` spec; for a ``slacken`` or ``ncbi`` spec the spec's own name,
-which must be one of ``kit``, ``misclassified`` or ``bongori``.
+**Role.** ``target`` for every ``hmp`` spec; for a ``slacken`` or ``ncbi`` spec the role its
+name maps to in :data:`SLACKEN_ROLES`: ``kit``, ``misclassified`` and ``bongori`` are their
+own role, and ``kit-heldout``, the spike-in genomes kept out of the panel, is ``kit``.
 
 ``panel`` collapses a locus group's members into three columns: ``genera`` (sorted,
 ``;``-joined), ``role`` (the group's roles, sorted and ``;``-joined, so a group of kit and
@@ -46,7 +47,13 @@ from hmp_project.manifest import Spec, open_dataset, read_lock
 
 COLUMNS = ("genome", "spec", "organism", "species", "genus", "role")
 TARGET_ROLE = "target"
-SLACKEN_ROLES = ("kit", "misclassified", "bongori")
+#: Role of a ``slacken`` spec, by the spec's file name.
+SLACKEN_ROLES = {
+    "kit": "kit",
+    "kit-heldout": "kit",
+    "misclassified": "misclassified",
+    "bongori": "bongori",
+}
 EPITHET = re.compile(r"[a-z][a-z-]+")
 NOT_A_SPECIES = {"sp", "cf", "aff", "bacterium", "genomosp", "gen"}
 BRACKETED_ORGANISM = re.compile(r"\[([^\]]+)\]\s*$")
@@ -125,7 +132,7 @@ def spec_role(spec: Spec) -> str:
         return TARGET_ROLE
     stem = spec.path.stem
     if spec.dataset in ("slacken", "ncbi") and stem in SLACKEN_ROLES:
-        return stem
+        return SLACKEN_ROLES[stem]
     raise ValueError(
         f"{spec.name}: no role for a {spec.dataset} spec named {stem!r}; "
         f"slacken and ncbi specs are named one of {', '.join(SLACKEN_ROLES)}"
