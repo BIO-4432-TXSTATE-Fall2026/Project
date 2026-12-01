@@ -1,11 +1,4 @@
-# What this project does
 
-One picture of the whole project. The claim being tested is in `docs/problem.md`, the
-step-by-step plan in `docs/todo.md`.
-
-In one line: **genuine microbes are populations and kit contaminants are clones, so
-tandem-repeat allele length should vary across samples for one and not the other** — and
-that difference becomes a contaminant filter that needs no negative control.
 
 ```mermaid
 flowchart TD
@@ -109,28 +102,3 @@ halo so crossings read as jumps, and screenshots the result at the trailing scal
 It needs Google Chrome installed and network access for the Mermaid module, so it is a
 macOS helper rather than a Pixi task. GitHub draws the block above with its own layout
 engine, so the page and the PNG route their edges differently.
-
-## How to read it
-
-- **Three colours, three roles.** Blue is the genuine side (HMP, real people, real
-  diversity). Tan is the contaminant side (Salter's kits, the clonal spike-ins, the known
-  false positives). Purple is reference material — the genomes that say *where* to look,
-  and the screens that decide which loci are trustworthy.
-- **The two hexagons in lane 2 are screens, not steps.** Everything downstream is
-  conditional on them. The human screen excludes: a locus whose sequence also occurs in
-  human cannot separate contamination from host — that is the same confusion one level
-  down. The mock screen only annotates, with whether the locus recovers in genomes of known
-  strains: most target genera and every kit genus are not in the mock community, so
-  filtering on it would drop most of the panel.
-- **Lane 3 never lands the data.** The HMP samples are ~6.5 TB decompressed, so each is
-  read, unpacked and filtered in a single pass on the cluster, and only locus-hitting
-  reads are kept.
-- **Lane 4 is the experiment.** Lanes 1–3 are machinery whose only purpose is to produce
-  a defensible number for the entropy of one locus in one sample.
-
-## State of play
-
-Lanes 1–3 are partly built: data acquisition, the TR finder, the locus merge, both screens
-and the streaming read filter exist (`--stage pipeline`, `--pipeline catalog` then
-`filter`). Anchoring reads to loci, allele calling, the stutter model, entropy, both
-hypothesis tests and the classifier do not exist yet. `docs/todo.md` tracks each box.
