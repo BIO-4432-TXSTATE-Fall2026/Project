@@ -333,10 +333,11 @@ sample are the depth covariate §4 needs; the pass fraction decides the disk bud
 
 ### `TR_ALLELES`
 
-One task per sample over `<sample>.loci.fastq.gz` and `tr-panel.tsv`. For each read it takes
-the candidate loci from the header, then searches the read and its reverse complement for
-the locus's left anchor and the right anchor downstream of it, each within
-`--alleles_mismatches` substitutions (Hamming, no gaps). Both anchors make a **spanning**
+One task per sample over `<sample>.loci.fastq.gz` and `tr-panel.tsv`. Each read, each mate, is
+first cut to its first `--alleles_max_read_length` bases. The candidate loci are those whose
+anchors a seed index over the whole panel finds in the read or its reverse complement (the
+loci in the header are ignored); for each it looks for the left anchor and the right anchor
+downstream of it, each within `--alleles_mismatches` substitutions (Hamming, no gaps). Both anchors make a **spanning**
 read, whose allele is the distance between them; one makes a **flanking** read, counted
 with no length. A read that shows several loci goes to the one with the fewest mismatches,
 spanning before flanking, and a tie is **ambiguous** and counted nowhere else. Mates are
@@ -460,6 +461,7 @@ reads to the caller directly.
 | `filter_max_reads`     | null                 | Hits written per sample before writing stops    |
 | `alleles_anchor`       | null                 | Anchor bases matched next to the repeat; null is `loci_anchor` |
 | `alleles_mismatches`   | 2                    | Hamming distance allowed per anchor             |
+| `alleles_max_read_length` | 100               | Each read, each mate, is cut to this many bases; a positive integer |
 | `spike_spec`           | `reference/kit`      | The genomes the reads are simulated from        |
 | `spike_reads`          | `1000 10000 100000 1000000 3000000` | Read pairs simulated per genome, space-separated |
 | `spike_pool`           | 5000000              | Read pairs in each genome's pool; must be at least the largest depth |

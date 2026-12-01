@@ -42,6 +42,7 @@ Outputs:
 | `filter_body_sites` | `subgingival-plaque` (7 samples) |
 | `filter_k`, `filter_hdist`, `filter_flank` | 25, 1, 50 |
 | `alleles_anchor`, `alleles_mismatches` | unset (the `loci_anchor` of 20), 2 |
+| `alleles_max_read_length` | 100: every read, each mate, is cut to its first 100 bases |
 | `spike_spec` | `reference/kit` (30 genomes) |
 | `spike_reads` | 1,000, 10,000, 100,000, 1,000,000 and 3,000,000 read pairs: the check's depths and the contamination depths |
 | `spike_pool` | 5,000,000 read pairs per genome, the pool each host's draw is taken from |
@@ -49,6 +50,27 @@ Outputs:
 | `spike_duplicates`, `spike_alpha` | 2 duplicate-kit batches, Dirichlet concentration 1.0 |
 | `spike_cross` | true: every batch is mixed into every host at every depth (7 hosts × 8 batches × 3 depths = 168 samples); false deals the hosts to the batches round-robin |
 | `spike_hosts`, `spike_host_pattern` | unset and `^SRS`: every HMP sample in `alleles.tsv` |
+
+### How the caller works
+
+Candidate loci come from the reads, not from the gate. The caller indexes every anchor of
+`tr-panel.tsv` once per task, as `mismatches + 2` blocks of each anchor taken two at a time.
+With at most `alleles_mismatches` substitutions in an anchor, at least two of its blocks
+match exactly, so a read window is compared with an anchor in full only where a block pair
+matches. Both strands of the read are searched. The loci named in a read's header, which
+`bbduk` credits to the first locus that owns a k-mer, are not used. A read that shows
+anchors of several loci follows the rules above: the fewest mismatches, spanning before
+flanking, a tie ambiguous.
+
+A read pair is assigned per mate. When the mates fall at different loci the fragment counts
+once at each locus. When they fall at one locus it counts once there.
+
+Every read, each mate, is cut to its first `alleles_max_read_length` bases (a positive
+integer) before anything else. HMP reads are about 100 to 101 bp, the Salter MiSeq runs are
+2x150 and the SRA clonal sets may be longer. A longer read spans longer tracts and has a
+different error profile, so every arm, the HMP samples, the Salter runs, the simulated
+spike-in and the controls, is called on 100 bp. A tract that only a longer read could span
+is called flanking.
 
 The gate builds a hdist-1 index of the panel of about 224 million k-mers. `TR_FILTER` and
 `TR_GATE` give bbduk a heap of three quarters of the task memory, and every Java step exits

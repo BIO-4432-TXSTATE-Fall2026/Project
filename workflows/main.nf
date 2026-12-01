@@ -280,7 +280,7 @@ workflow ALLELES {
     samples = reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
 
     TR_ALLELES(announceStart(samples, 'TR alleles'), panel_table.first(), anchor,
-               params.alleles_mismatches, false)
+               params.alleles_mismatches, params.alleles_max_read_length, false)
     ALLELE_TABLE(TR_ALLELES.out.alleles.collect(), TR_ALLELES.out.stats.collect(),
                  params.alleles_table, params.alleles_stats_table)
 
@@ -332,7 +332,8 @@ workflow SPIKE {
     TR_GATE(simulated, panel_fasta.first(), params.filter_k, params.filter_hdist)
 
     gated = TR_GATE.out.reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
-    SPIKE_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches, true)
+    SPIKE_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches,
+                  params.alleles_max_read_length, true)
     SPIKE_TABLE(SPIKE_ALLELES.out.alleles.collect(), SPIKE_ALLELES.out.stats.collect(),
                 params.spike_alleles_table, params.spike_stats_table)
 
@@ -396,7 +397,8 @@ workflow CONTROLS {
     gated = CONTROL_GATE.out.reads.map { file ->
         tuple(file.name.replace('.loci.fastq.gz', ''), file)
     }
-    CONTROL_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches, false)
+    CONTROL_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches,
+                    params.alleles_max_read_length, false)
     CONTROL_TABLE(CONTROL_ALLELES.out.alleles.collect(), CONTROL_ALLELES.out.stats.collect(),
                   params.controls_alleles_table, params.controls_stats_table)
 

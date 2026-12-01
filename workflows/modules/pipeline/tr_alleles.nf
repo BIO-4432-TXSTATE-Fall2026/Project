@@ -1,6 +1,6 @@
-// Pipeline: one sample's gated reads turned into allele counts. For each read the panel
-// loci it matched are in its header (`filter` runs the gate with rename=t); `alleles` looks
-// for each locus's two anchors in the read and measures the repeat between them. See
+// Pipeline: one sample's gated reads turned into allele counts. Each read is cut to its first
+// `max_read_length` bases, `alleles` finds every panel locus whose anchors it shows, and
+// measures the repeat between them. The loci in the read's header are not used. See
 // `hmp_project alleles` for what a spanning, flanking and ambiguous read is.
 //
 // The sample crosses as a value beside its reads, named by the workflow from the file's name
@@ -20,6 +20,7 @@ process TR_ALLELES {
     path panel             // tr-panel.tsv
     val anchor             // anchor bases matched; '' for the panel's whole anchor
     val mismatches
+    val max_read_length    // every read, each mate, is cut to this many bases
     val fragments          // true to also list each spanning fragment
 
     output:
@@ -32,7 +33,7 @@ process TR_ALLELES {
     def fragments_option = fragments ? ' --fragments' : ''
     """
     ${params.cli} alleles ${reads} --panel ${panel} --sample ${sample} \\
-        --mismatches ${mismatches}${anchor_option}${fragments_option}
+        --mismatches ${mismatches} --max-read-length ${max_read_length}${anchor_option}${fragments_option}
     """
 
     stub:
