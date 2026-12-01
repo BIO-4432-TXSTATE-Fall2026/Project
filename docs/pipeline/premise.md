@@ -118,15 +118,50 @@ sample IDs by the rule above. The specs `hmp/stool-discovery`, `hmp/stool-confir
 `hmp/tongue-dorsum-discovery` and `hmp/tongue-dorsum-confirmation` list exactly those samples
 (stool 42 / 97 of 139, tongue dorsum 38 / 90 of 128; subgingival plaque, 7 samples, is all
 discovery). The `filter` part takes body sites as lockfile names, so a run over the discovery
-samples never opens a confirmation lockfile:
+samples never opens a confirmation lockfile. The Salter runs are filtered too, because the
+control cohort and the stutter profile come from them:
 
 ```sh
 sbatch -p shared -c 1 --mem=4G -t 2-00:00:00 -J nf-filter -o nf-filter-%j.log \
   --wrap "~/.pixi/bin/pixi run pipeline --stage pipeline --pipeline filter,alleles,entropy \
           --filter_body_sites subgingival-plaque,stool-discovery,tongue-dorsum-discovery \
+          --filter_sra_specs contaminants/salter-reads \
           -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
 ```
 
 `entropy/samples.tsv` records the site without the `-discovery` / `-confirmation` suffix, so
 the cohorts are `<species>@stool` and `<species>@tongue-dorsum`. The `premise` part then runs
 as above.
+
+### Running the method controls
+
+The `controls` part simulates the controls above and publishes their tables to
+`results/controls/`: `control-alleles.tsv` (`sample, locus_id, allele_bp, reads`, the allele
+table's format), `control-allele-stats.tsv` and `control-groups.tsv` (`sample, control_group`
+with `clonal`, `diverse:Streptococcus pneumoniae` or `diverse:Streptococcus agalactiae`).
+The diverse pseudo-samples are the 20 genomes of `reference/control-diverse`
+([page](../manifests/reference/control-diverse.md)), named by accession. The clonal ones are
+`clonal-01` to `clonal-10`, simulated from `GCF_000252995.1` (NCTC 12419 in
+`reference/bongori`) with simulator seeds 1 to 10. Every one is 1e5 read pairs, gated with
+`catalog/tr-panel.fa` and called with `catalog/tr-panel.tsv` and `alleles_mismatches`, as a
+real sample is. The params are `controls_diverse_spec`, `controls_clonal_spec`,
+`controls_clonal_accession`, `controls_reads`, `controls_clonal_replicates` and
+`controls_seed` in `nextflow.config`.
+
+In one invocation the premise part takes the controls part's tables, with no flags:
+
+```sh
+pixi run pipeline --stage pipeline --pipeline controls,premise
+```
+
+Run separately, the controls are published first and the premise part is given the files:
+
+```sh
+pixi run pipeline --stage pipeline --pipeline controls
+pixi run pipeline --stage pipeline --pipeline premise \
+    --premise_control_alleles results/controls/control-alleles.tsv \
+    --premise_control_groups results/controls/control-groups.tsv
+```
+
+The controls part reads the published panel unless `catalog` runs in the same invocation.
+Naming `premise_control_*` while `controls` runs in the same invocation is an error.

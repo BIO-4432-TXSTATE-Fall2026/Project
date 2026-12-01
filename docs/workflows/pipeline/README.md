@@ -11,8 +11,8 @@ into the real samples as labelled contaminants, each host with its own draw. The
 profile, and the H1 and H2 tests (`docs/pipeline/entropy.md`). The sixth, `classify`, trains a
 contaminant classifier on the entropy tables, scores it against Gihawi's labels, and runs
 `decontam` on the Salter dilution series as the baseline (`docs/pipeline/classify.md`). A
-further part, `premise`, runs the premise gate (G2) on the allele tables
-(`docs/pipeline/premise.md`).
+further part, `controls`, simulates the premise gate's method-control pseudo-samples, and
+`premise` runs the premise gate (G2) on the allele tables (`docs/pipeline/premise.md`).
 
 ```sh
 pixi run pipeline --stage pipeline -profile slurm,apptainer --slurm_queue shared
@@ -69,6 +69,7 @@ Two properties of the tarballs shape the pipe:
 | `ENTROPY`        | `entropy` | Per-cohort locus entropy and per-sample-locus entropy        | `results/entropy/{locus-entropy.tsv,sample-locus-entropy.tsv}` |
 | `STUTTER`        | `entropy` | The clone's offset-from-mode profile, the null for within-sample entropy | `results/entropy/stutter-profile.tsv` |
 | `HYPOTHESES`     | `entropy` | H1, H2 and the sensitivity grid                              | `results/entropy/{h1.tsv,h2.tsv,sensitivity.tsv}` |
+| `CONTROL_GROUPS` | `filter`  | Each pseudo-sample's control group (`clonal`, `diverse:<species>`) | `results/controls/control-groups.tsv`       |
 | `PREMISE`        | `entropy` | The premise gate: per-sample discordance, per-cohort tests and the G2 verdict | `results/premise/{premise-samples,premise-cohorts,premise-gate}.tsv` |
 | `CLASSIFY_FEATURES` | `classify` | The per-cohort, per-locus feature table                   | `results/classify/features.tsv`             |
 | `CLASSIFY_TRAIN` | `classify` | Cross-validated models, SHAP, ablation, genus calls and the Gihawi transfer test | `results/classify/{cv,scores,shap,shap-summary,genus-calls,ablation,transfer}.tsv` |
@@ -88,7 +89,9 @@ spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → AL
             genome-taxa.tsv from the catalog part)
 entropy : SAMPLE_TABLE → ENTROPY ─┐
           SAMPLE_TABLE → STUTTER ─┴→ HYPOTHESES (which also reads samples.tsv)
-premise : alleles, panel, genome-taxa, samples.tsv → PREMISE
+controls: SIMULATE_READS ×2 → TR_GATE (CONTROL_GATE) → TR_ALLELES (CONTROL_ALLELES)
+          → ALLELE_TABLE (CONTROL_TABLE); GENOME_TAXA (CONTROL_TAXA) → CONTROL_GROUPS
+premise : (controls tables), alleles, panel, genome-taxa, samples.tsv → PREMISE
 classify: ENTROPY, STUTTER, SPIKE_MIX labels, panel → CLASSIFY_FEATURES → CLASSIFY_TRAIN ─┐
           alleles, panel, samples → SALTER_ABUNDANCE → DECONTAM ──────────────────────────┴→ BASELINE_COMPARE
 ```
@@ -98,7 +101,7 @@ before it reads that part's published output under `results/`: `filter` the pane
 `alleles` the panel and `results/filter/reads/`, `spike` the panel and
 `results/alleles/alleles.tsv` and `results/catalog/genome-taxa.tsv`, `entropy` the panel,
 `results/alleles/alleles.tsv`, `results/spike/{alleles-spiked.tsv,spike-labels.tsv}` and
-`results/filter/filter-summary.tsv`, `premise` the panel, `results/alleles/alleles.tsv`,
+`results/filter/filter-summary.tsv`, `controls` the panel, `premise` the panel, `results/alleles/alleles.tsv`,
 `results/catalog/genome-taxa.tsv` and `results/entropy/samples.tsv`, `classify` the entropy tables, the spike labels, the
 alleles, the panel and `samples.tsv`.
 
@@ -122,10 +125,27 @@ parameters are in `docs/pipeline/entropy.md`.
 `PREMISE` reads the allele table, the panel, `genome-taxa.tsv` and `samples.tsv`, and writes
 the per-sample discordance, the per-cohort tests against the clonal Salter runs and the one-row
 verdict (`hmp_project entropy premise`). It runs in the `entropy` image. The method controls'
-pseudo-sample alleles and their group table are optional files, `--premise_control_alleles`
-and `--premise_control_groups`, given together; without them the verdict is
-`pass_pending_controls` or `fail_pending_controls`. The rule is fixed in
-`docs/pipeline/premise.md`, which also lists the outputs.
+pseudo-sample alleles and their group table come from the `controls` part when it runs in
+the same invocation, and otherwise are optional files, `--premise_control_alleles` and
+`--premise_control_groups`, given together (naming them while `controls` runs is an error);
+without either the verdict is `pass_pending_controls` or `fail_pending_controls`. The rule
+is fixed in `docs/pipeline/premise.md`, which also lists the outputs.
+
+### The controls part
+
+Two `SIMULATE_READS` tasks make the pseudo-samples of the premise gate's method controls, at
+`--controls_reads` read pairs each. One simulates every genome of `--controls_diverse_spec`
+(`reference/control-diverse`, [its page](../../manifests/reference/control-diverse.md)), one
+pseudo-sample per genome named by its accession. The other simulates the one genome
+`--controls_clonal_accession` of `--controls_clonal_spec` (NCTC 12419 in `reference/bongori`)
+`--controls_clonal_replicates` times, replicate `i` seeded `--controls_seed + i - 1`, so the
+draws are independent, named `clonal-01`, `clonal-02`, .... Each goes through `TR_GATE` and
+`TR_ALLELES` (same `alleles_mismatches` as a real sample) and `ALLELE_TABLE`, and
+`CONTROL_GROUPS` writes the group of each pseudo-sample, the diverse ones named from the
+species `GENOME_TAXA` gives their genome. The tables are published to `results/controls/` as
+`control-alleles.tsv`, `control-allele-stats.tsv` and `control-groups.tsv`. A pseudo-sample
+name is an accession or `clonal-<ii>`, never a run accession, so it cannot collide with a real
+sample. See `docs/pipeline/premise.md` for the launch.
 
 ### The classify part
 
@@ -336,7 +356,7 @@ length, in the shell style of `FILTER_SUMMARY`. Run again by alias for the spike
 
 ### `SIMULATE_READS`
 
-One task over `--spike_spec` (the kit): sync, then for each genome and each depth in
+One task over `--spike_spec` (the kit; the `controls` part runs it over its own specs): sync, then for each genome and each depth in
 `--spike_reads` and once at `--spike_pool`, `randomreads.sh` draws that many paired 100 bp
 reads with sequencing errors into `<genome>@<reads>.fastq.gz`, and the genomes are deleted.
 The depths are what `SPIKE_CHECK` scores; the pool is the one large draw per genome that
@@ -345,7 +365,10 @@ The depths are what `SPIKE_CHECK` scores; the pool is the one large draw per gen
 one per genome: sync fetches a spec whole and the kit is 195 MB, so a task per genome
 would fetch all of it thirty times. The files then cross as a flat channel, one gate and
 one caller task each. A depth is a contamination level: the default is a thousand reads to
-a hundred thousand, tumor-like contaminant depth, from a pool of two million.
+a hundred thousand, tumor-like contaminant depth, from a pool of two million. Two further
+inputs serve the `controls` part: a genome name restricts the task to that genome, and a
+replicate count simulates it that many times, replicate `i` seeded `seed + i - 1` and named
+`<genome>-<ii>`; the spike calls pass `''` and `1`, which leave names and seed as they were.
 
 ### `TR_GATE`
 
