@@ -7,34 +7,32 @@ the reads show comes from kit contamination or error.
 
 ```sh
 pixi run new reference/bongori --dataset=ncbi \
-  --accession=GCF_000252995.1 ...  # one --accession per genome, 6 in all
+  --accession=GCF_000252995.1 ...  # one --accession per genome, 12 in all
   --description="Salmonella bongori genomes: NCTC 12419, the strain of the Salter et al. \
-(2014) dilution series, and five other complete RefSeq assemblies"
+(2014) dilution series, and the other complete RefSeq strains"
 pixi run sync manifests/reference/bongori.json
 ```
 
-6 genomes, about 8 MB as gzipped FASTA. Every one is a complete RefSeq assembly fetched
+12 genomes, about 16 MB as gzipped FASTA. Every one is a complete RefSeq assembly fetched
 by accession from NCBI's public FTP mirror over HTTPS (no account or API key), with the
 sequences unmasked. A catalog run that finds no lock syncs the spec inside its task, as
 it does for [`reference/kit`](kit.md).
 
 ## The genomes
 
-| Accession | Strain | Role |
-| --------- | ------ | ---- |
-| `GCF_000252995.1` | NCTC 12419 | The strain Salter et al. cultured; the clonal control |
-| `GCF_000439255.1` | N268-08 | Other *S. bongori* diversity |
-| `GCF_002211925.1` | SA19983605 | Other *S. bongori* diversity |
-| `GCF_000709535.1` | RKS3044 | Other *S. bongori* diversity |
-| `GCF_014338425.1` | CFSAN001045 | Other *S. bongori* diversity |
-| `GCF_013138145.1` | 08-0158 | Other *S. bongori* diversity |
+NCTC 12419 (`GCF_000252995.1`) is the strain Salter et al. cultured, and so the clonal
+control. The other 11 are every other complete RefSeq *S. bongori* assembly with a distinct
+strain name that passes the rules of [`reference/strains`](strains.md) (complete genome,
+not atypical, not a metagenome-assembled genome, one per strain name). *S. bongori* has 12
+such assemblies in all, fewer than the 20 the selection allows, so all are kept and none
+is sampled. They are other *S. bongori* diversity, and the polymorphism filter reads them
+as the species' strains.
 
 The Methods of Salter et al. name "*Salmonella bongori* strain NCTC-12419"
 ([`salter-article.md`](../contaminants/salter-article.md)); RefSeq `GCF_000252995.1` is
-that strain's complete assembly. The other five are complete assemblies of distinct
-strains (two further CFSAN000510 entries are the same strain and are left out). They give
-a locus's flanks and repeat a chance to vary between *S. bongori* strains, so a locus
-that is stable across all six is a safer clonal control than one NCTC 12419 alone shows.
+that strain's complete assembly. The other genomes give a locus's flanks and repeat a
+chance to vary between *S. bongori* strains, so a locus that is stable across all of them
+is a safer clonal control than one NCTC 12419 alone shows.
 
 ## Traps
 

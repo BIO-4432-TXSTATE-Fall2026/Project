@@ -398,7 +398,7 @@ reads to the caller directly.
 
 | Parameter              | Default              | Meaning                                         |
 | ---------------------- | -------------------- | ----------------------------------------------- |
-| `panel_specs`          | `reference/hmp-target,reference/kit,reference/misclassified,reference/bongori` | Comma-separated specs under `manifests/`, one catalog each |
+| `panel_specs`          | `reference/hmp-target,reference/strains,reference/kit,reference/misclassified,reference/bongori` | Comma-separated specs under `manifests/`, one catalog each |
 | `loci_anchor`          | 20                   | Anchor length; calls closer than this merge     |
 | `loci_max_rep_length`  | 60                   | Groups with a longer member are dropped         |
 | `loci_anchor_mismatches` | 2                  | Substitutions allowed in each anchor within one locus |

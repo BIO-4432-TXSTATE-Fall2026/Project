@@ -8,8 +8,8 @@ is in [README.md](README.md).
 
 ## What it does
 
-1. `TR_CATALOG` runs once per panel spec (`reference/hmp-target`, `reference/kit`,
-   `reference/misclassified` and `reference/bongori`). It
+1. `TR_CATALOG` runs once per panel spec (`reference/hmp-target`, `reference/strains`,
+   `reference/kit`, `reference/misclassified` and `reference/bongori`). It
    syncs the spec's genomes into the task directory, runs the repeat finder on each, and
    deletes the genomes. It publishes one catalog per spec.
 2. `TR_LOCI` merges every spec's calls into loci and cuts each locus's flanking anchors
@@ -70,7 +70,7 @@ Outputs, in `results/catalog/`:
 
 | Parameter | Value |
 |---|---|
-| `panel_specs` | `reference/hmp-target,reference/kit,reference/misclassified,reference/bongori` |
+| `panel_specs` | `reference/hmp-target,reference/strains,reference/kit,reference/misclassified,reference/bongori` |
 | `catalog_max_extension` | unset: the pinned inTRuder's default, which is 0 (no extension) |
 | `loci_anchor` | 20 |
 | `loci_max_rep_length` | 60 |
