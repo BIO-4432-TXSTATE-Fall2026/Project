@@ -1,0 +1,39 @@
+{
+  "spec": "hmp/subjects.json",
+  "dataset": "github",
+  "source": "https://raw.githubusercontent.com/waldronlab/curatedMetagenomicDataCuration/9af7b08c4e2cabdae4a30b58961c1f8e3e57dea7/",
+  "files": [
+    {
+      "key": "waldronlab/curatedMetagenomicDataCuration/9af7b08c4e2cabdae4a30b58961c1f8e3e57dea7/inst/curated/HMP_2012/HMP_2012_sample.tsv",
+      "size": 247319,
+      "etag": "edc9b5f43ae12d80c35d5313fc239c70b2ae3e9b770afed61e9feeecb0cd6699",
+      "last_modified": "1970-01-01T00:00:00Z",
+      "sha256": "37472d1dc46b991ebb8771dac027dd1883770afc87677615f222d053ca098716",
+      "downloaded_at": "2026-12-01T23:16:19.935748Z"
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-12-01T23:16:19.935748Z",
+      "spec_sha256": "ad35f18cfd82f4b0212e420cc475c841ab36e1cbcdc552760fcf6dfd359565d7",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "http",
+          "base_url": "https://raw.githubusercontent.com/"
+        }
+      },
+      "files": 1,
+      "bytes": 247319,
+      "added": [
+        "waldronlab/curatedMetagenomicDataCuration/9af7b08c4e2cabdae4a30b58961c1f8e3e57dea7/inst/curated/HMP_2012/HMP_2012_sample.tsv"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": [
+        "waldronlab/curatedMetagenomicDataCuration/9af7b08c4e2cabdae4a30b58961c1f8e3e57dea7/inst/curated/HMP_2012/HMP_2012_sample.tsv"
+      ]
+    }
+  ]
+}

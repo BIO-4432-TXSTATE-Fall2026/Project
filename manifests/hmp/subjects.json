@@ -1,0 +1,8 @@
+{
+  "description": "curatedMetagenomicData curation of HMP 2012, sample (SRS) to subject table, pinned to one commit of waldronlab/curatedMetagenomicDataCuration",
+  "dataset": "github",
+  "prefix": "waldronlab/curatedMetagenomicDataCuration/9af7b08c4e2cabdae4a30b58961c1f8e3e57dea7",
+  "include": [
+    "inst/curated/HMP_2012/HMP_2012_sample.tsv"
+  ]
+}

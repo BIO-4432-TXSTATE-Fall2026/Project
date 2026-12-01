@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -88,9 +88,18 @@ class HTTPProvider(Provider):
         parser.feed(page)
         return parser.hrefs
 
-    def _stat(self, key: str) -> RemoteObject:
+    def stat(self, key: str) -> RemoteObject:
+        """The size, ETag and modification time of the one file at ``key``. A server that
+        sends no ``Last-Modified``, such as raw.githubusercontent.com, is recorded as
+        modified at the Unix epoch.
+        """
         with self._open(key, method="HEAD") as response:
-            modified = parsedate_to_datetime(response.headers["Last-Modified"]).astimezone(UTC)
+            stamp = response.headers.get("Last-Modified")
+            modified = (
+                parsedate_to_datetime(stamp).astimezone(UTC)
+                if stamp
+                else datetime.fromtimestamp(0, UTC)
+            )
             etag = (response.headers.get("ETag") or "").strip('"')
             return RemoteObject(key, int(response.headers["Content-Length"]), etag, modified)
 
@@ -110,9 +119,9 @@ class HTTPProvider(Provider):
         yield from self._stat_all(keys)
 
     def _stat_all(self, keys: list[str]) -> Iterator[RemoteObject]:
-        """``_stat`` of each key, in order, with the requests overlapped."""
+        """``stat`` of each key, in order, with the requests overlapped."""
         with ThreadPoolExecutor(max_workers=STAT_WORKERS) as pool:
-            yield from pool.map(self._stat, keys)
+            yield from pool.map(self.stat, keys)
 
     def download(self, obj: RemoteObject, dest: Path) -> None:
         self._write(self._open(obj.key), dest)
