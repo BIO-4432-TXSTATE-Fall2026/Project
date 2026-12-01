@@ -15,7 +15,8 @@ deviation, recorded in the run record with its date and what had been seen.
   (see [catalog.md](catalog.md)): core in at least half of the species' complete genomes and
   carrying at least two tract lengths among them. Built with `loci_anchor_mismatches = 2`
   and called with `alleles_mismatches = 2`, so the caller tolerates the same anchor
-  divergence the grouping does.
+  divergence the grouping does. A locus whose member genomes span more than one species is
+  excluded, because its fragments cannot be attributed to one species.
 - **Genuine cohorts.** One cohort per species and body site: the HMP samples of the
   discovery split (subgingival plaque, and the seeded 30% discovery draw of stool and
   tongue dorsum). The confirmation remainder is not read.
