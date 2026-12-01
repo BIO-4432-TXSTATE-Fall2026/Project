@@ -10,6 +10,19 @@ could be assigned to unambiguously:
   and never excludes. Most target genera and every kit genus are not in the mock
   community, so a locus with no mock hit is the usual case, not a failed one.
 
+- **Polymorphism filter** (``--min-genomes``, ``--min-presence``, ``--min-alleles``): the
+  study compares allele diversity between species, which says nothing where every strain
+  carries the same length. A locus is kept for a species when the species is *eligible*
+  (at least ``--min-genomes`` genomes in the taxa table), the locus is *core* in it
+  (members in at least ``--min-presence`` of its genomes) and *polymorphic* (members carry
+  at least ``--min-alleles`` distinct ``rep_length`` values). It is the same rule for
+  every species and role. A species that is not eligible is passed through unfiltered.
+  Each member row's ``poly_status`` is ``polymorphic``, ``monomorphic`` (core, too few
+  alleles), ``rare`` (not core) or ``ineligible``; a member row of any other status than
+  ``polymorphic`` or ``ineligible`` is dropped, and a group with no row left is dropped.
+  ``--species-summary`` has one row per species: ``species``, ``genomes``, ``eligible``,
+  ``loci_seen``, ``core_loci``, ``polymorphic_core_loci`` and ``kept`` (loci kept in it).
+
 Each group is also labelled from the genome-to-taxon table (``--taxa``, from ``taxa``): the
 members' genera, roles, and whether the group spans more than one genus. A genome the table
 lacks is an error.
@@ -20,7 +33,8 @@ Outputs:
   zero here), ``mock_fragments``, and the group's ``genera`` (sorted, ``;``-joined), ``role``
   (its members' roles, sorted and ``;``-joined, so a group of kit and target genomes reads
   ``kit;target``) and ``shared`` (``true`` if it has more than one genus). Every member row
-  of a group carries the same three values.
+  of a group carries the same three values. A final ``poly_status`` column is the member's
+  own, as above.
 - ``--out``: the gate's reference, the kept loci's records from ``tr-loci.fa``.
 
 Every sequence in ``--out`` is uppercase ``ACGT`` only, and so is each anchor column of
@@ -43,6 +57,16 @@ ID_SEPARATOR = "|"
 SEQUENCE_COLUMNS = ("left_anchor", "right_anchor")
 SCREEN_COLUMNS = ("human_fragments", "mock_fragments")
 TAXON_COLUMNS = ("genera", "role", "shared")
+POLY_COLUMN = "poly_status"
+SUMMARY_COLUMNS = (
+    "species",
+    "genomes",
+    "eligible",
+    "loci_seen",
+    "core_loci",
+    "polymorphic_core_loci",
+    "kept",
+)
 GROUP_SEPARATOR = ";"
 
 
@@ -55,12 +79,36 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--human", type=Path, required=True, metavar="TSV")
     parser.add_argument("--mock", type=Path, required=True, metavar="TSV")
     parser.add_argument("--taxa", type=Path, required=True, metavar="TSV", help="from `taxa`")
+    parser.add_argument(
+        "--min-genomes",
+        type=int,
+        default=10,
+        help="a species needs this many genomes to be filtered for polymorphism",
+    )
+    parser.add_argument(
+        "--min-presence",
+        type=float,
+        default=0.5,
+        help="a locus is core in a species when in this fraction of its genomes",
+    )
+    parser.add_argument(
+        "--min-alleles",
+        type=int,
+        default=2,
+        help="a core locus is polymorphic with this many distinct rep_length values",
+    )
+    parser.add_argument("--species-summary", type=Path, default=Path("tr-panel-species.tsv"))
     parser.add_argument("--table", type=Path, default=Path("tr-panel.tsv"))
     parser.add_argument("--out", type=Path, default=Path("tr-panel.fa"))
     parser.set_defaults(handler=run)
 
 
 def run(args: argparse.Namespace) -> None:
+    if args.min_genomes < 0 or args.min_alleles < 0 or not 0 <= args.min_presence <= 1:
+        raise SystemExit(
+            "--min-genomes and --min-alleles must not be negative, "
+            "and --min-presence must be between 0 and 1"
+        )
     try:
         summary = build_panel(
             args.loci,
@@ -70,11 +118,16 @@ def run(args: argparse.Namespace) -> None:
             args.taxa,
             table=args.table,
             out=args.out,
+            min_genomes=args.min_genomes,
+            min_presence=args.min_presence,
+            min_alleles=args.min_alleles,
+            species_summary=args.species_summary,
         )
     except ValueError as error:
         raise SystemExit(str(error)) from None
     print(
-        f"{summary['groups']} groups: {summary['excluded']} excluded by the human screen, "
+        f"{summary['groups']} groups: {summary['poly_dropped']} member rows dropped by the "
+        f"polymorphism filter, {summary['excluded']} excluded by the human screen, "
         f"{summary['kept']} kept ({summary['annotated']} hit by the mock screen) "
         f"-> {args.table}, {args.out}"
     )
@@ -106,11 +159,77 @@ def group_taxa(rows: list[dict[str, str]], taxa: dict[str, dict[str, str]]) -> d
     return labels
 
 
+def polymorphism(
+    rows: list[dict[str, str]],
+    taxa: dict[str, dict[str, str]],
+    *,
+    min_genomes: int,
+    min_presence: float,
+    min_alleles: int,
+) -> tuple[list[str], list[dict[str, str | int]]]:
+    """Each row's ``poly_status`` and one summary row per species.
+
+    The rule is the same for every species: it never looks at a genome's role.
+    """
+    genomes: dict[str, set[str]] = {}
+    for genome, taxon in taxa.items():
+        genomes.setdefault(taxon["species"], set()).add(genome)
+    lengths: dict[tuple[str, str], dict[str, set[str]]] = {}
+    for row in rows:
+        if row["genome"] not in taxa:
+            raise ValueError(
+                f"genome {row['genome']} of {row['locus_id']} is not in the taxa table"
+            )
+        species = taxa[row["genome"]]["species"]
+        by_genome = lengths.setdefault((row["locus_id"], species), {})
+        by_genome.setdefault(row["genome"], set()).add(row["rep_length"])
+
+    def status(locus: str, species: str) -> str:
+        if len(genomes[species]) < min_genomes:
+            return "ineligible"
+        by_genome = lengths[locus, species]
+        if len(by_genome) < min_presence * len(genomes[species]):
+            return "rare"
+        alleles = set().union(*by_genome.values())
+        return "polymorphic" if len(alleles) >= min_alleles else "monomorphic"
+
+    statuses = {key: status(*key) for key in lengths}
+    summary = []
+    for species in sorted(genomes):
+        found = [s for (_, sp), s in statuses.items() if sp == species]
+        eligible = len(genomes[species]) >= min_genomes
+        polymorphic = found.count("polymorphic")
+        core = polymorphic + found.count("monomorphic")
+        summary.append(
+            {
+                "species": species,
+                "genomes": len(genomes[species]),
+                "eligible": "true" if eligible else "false",
+                "loci_seen": len(found),
+                "core_loci": core,
+                "polymorphic_core_loci": polymorphic,
+                "kept": polymorphic if eligible else len(found),
+            }
+        )
+    return [statuses[row["locus_id"], taxa[row["genome"]]["species"]] for row in rows], summary
+
+
 def build_panel(
-    loci: Path, fasta: Path, human: Path, mock: Path, taxa: Path, *, table: Path, out: Path
+    loci: Path,
+    fasta: Path,
+    human: Path,
+    mock: Path,
+    taxa: Path,
+    *,
+    table: Path,
+    out: Path,
+    min_genomes: int = 10,
+    min_presence: float = 0.5,
+    min_alleles: int = 2,
+    species_summary: Path | None = None,
 ) -> dict[str, int]:
     """Write the panel's table and FASTA, and return counts of groups in, excluded, kept
-    and kept with a mock hit.
+    and kept with a mock hit, and of member rows the polymorphism filter dropped.
     """
     genome_taxa = read_taxa(taxa)
     with loci.open(newline="") as f:
@@ -118,6 +237,23 @@ def build_panel(
         columns = list(reader.fieldnames or [])
         rows = list(reader)
     known = {row["locus_id"] for row in rows}
+    poly, summary = polymorphism(
+        rows,
+        genome_taxa,
+        min_genomes=min_genomes,
+        min_presence=min_presence,
+        min_alleles=min_alleles,
+    )
+    for row, status in zip(rows, poly, strict=True):
+        row[POLY_COLUMN] = status
+    poly_dropped = sum(1 for status in poly if status in ("rare", "monomorphic"))
+    rows = [row for row in rows if row[POLY_COLUMN] in ("polymorphic", "ineligible")]
+    if species_summary is not None:
+        species_summary.parent.mkdir(parents=True, exist_ok=True)
+        with species_summary.open("w", newline="") as f:
+            writer = csv.DictWriter(f, SUMMARY_COLUMNS, delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(summary)
     screens = {"human": read_screen(human), "mock": read_screen(mock)}
     for name, counts in screens.items():
         unknown = sorted(counts.keys() - known)
@@ -125,8 +261,9 @@ def build_panel(
             raise ValueError(f"the {name} screen names loci not in {loci}, e.g. {unknown[0]}")
 
     human_hits, mock_hits = screens["human"], screens["mock"]
-    excluded = {locus for locus in known if human_hits.get(locus, 0) > 0}
-    kept = known - excluded
+    surviving = {row["locus_id"] for row in rows}
+    excluded = {locus for locus in surviving if human_hits.get(locus, 0) > 0}
+    kept = surviving - excluded
     labels = group_taxa(rows, genome_taxa)
     for row in rows:
         if row["locus_id"] in kept:
@@ -141,7 +278,7 @@ def build_panel(
     partial = table.with_name(f".{table.name}.part")
     with partial.open("w", newline="") as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")
-        writer.writerow([*columns, *SCREEN_COLUMNS, *TAXON_COLUMNS])
+        writer.writerow([*columns, *SCREEN_COLUMNS, *TAXON_COLUMNS, POLY_COLUMN])
         for row in rows:
             locus = row["locus_id"]
             if locus in kept:
@@ -151,6 +288,7 @@ def build_panel(
                         human_hits.get(locus, 0),
                         mock_hits.get(locus, 0),
                         *labels[locus],
+                        row[POLY_COLUMN],
                     ]
                 )
     partial.replace(table)
@@ -160,6 +298,7 @@ def build_panel(
         "groups": len(known),
         "excluded": len(excluded),
         "kept": len(kept),
+        "poly_dropped": poly_dropped,
         "annotated": sum(1 for locus in kept if mock_hits.get(locus, 0) > 0),
     }
 

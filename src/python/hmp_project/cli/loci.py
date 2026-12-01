@@ -292,7 +292,7 @@ def hamming_within(a: str, b: str, limit: int) -> bool:
     if len(a) != len(b):
         return False
     mismatches = 0
-    for x, y in zip(a, b):
+    for x, y in zip(a, b, strict=True):
         if x != y:
             mismatches += 1
             if mismatches > limit:
