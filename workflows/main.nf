@@ -5,7 +5,7 @@ include { TR_LOCI } from './modules/pipeline/tr_loci'
 include { TR_MASK } from './modules/pipeline/tr_mask'
 include { TR_SCREEN as SCREEN_HUMAN } from './modules/pipeline/tr_screen'
 include { TR_SCREEN as SCREEN_MOCK } from './modules/pipeline/tr_screen'
-include { GENOME_TAXA } from './modules/pipeline/genome_taxa'
+include { GENOME_SPECIES } from './modules/pipeline/genome_species'
 include { GENOME_TAXA as HELDOUT_TAXA } from './modules/pipeline/genome_taxa'
 include { TR_PANEL } from './modules/pipeline/tr_panel'
 include { TR_FILTER } from './modules/pipeline/tr_filter'
@@ -18,7 +18,6 @@ include { SIMULATE_READS } from './modules/pipeline/simulate_reads'
 include { SIMULATE_READS as SIMULATE_HELDOUT } from './modules/pipeline/simulate_reads'
 include { SIMULATE_READS as SIMULATE_DIVERSE } from './modules/pipeline/simulate_reads'
 include { SIMULATE_READS as SIMULATE_CLONAL } from './modules/pipeline/simulate_reads'
-include { GENOME_TAXA as CONTROL_TAXA } from './modules/pipeline/genome_taxa'
 include { TR_GATE as CONTROL_GATE } from './modules/pipeline/tr_gate'
 include { TR_ALLELES as CONTROL_ALLELES } from './modules/pipeline/tr_alleles'
 include { ALLELE_TABLE as CONTROL_TABLE } from './modules/pipeline/allele_table'
@@ -172,21 +171,31 @@ workflow CATALOG {
                 params.filter_k, params.filter_hdist)
 
     hmp_list_spec = manifestSpec(params.taxa_hmp_list_spec)
-    GENOME_TAXA(panel_specs, panel_locks, hmp_list_spec, specLock(hmp_list_spec))
+    // The diverse control is clustered with the panel, so a control species and the panel's
+    // species of one ANI cluster carry one name.
+    diverse = manifestSpec(params.controls_diverse_spec)
+    species_specs = panel_specs + [diverse]
+    species_locks = species_specs.collect { spec ->
+        file("${spec.parent}/${spec.simpleName}.lock.json")
+    }.findAll { lock -> lock.exists() }
+    GENOME_SPECIES(species_specs, species_locks, hmp_list_spec, specLock(hmp_list_spec))
 
     TR_PANEL(TR_LOCI.out.table, TR_LOCI.out.fasta,
-             SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_TAXA.out.table,
+             SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_SPECIES.out.table,
              params.panel_min_genomes, params.panel_min_presence, params.panel_min_alleles)
 
     emit:
     catalogs = TR_CATALOG.out.catalog
     beds = TR_CATALOG.out.bed
-    loci = TR_LOCI.out.table.mix(TR_LOCI.out.fasta, TR_LOCI.out.stats, GENOME_TAXA.out.table)
+    loci = TR_LOCI.out.table.mix(TR_LOCI.out.fasta, TR_LOCI.out.stats,
+                                  GENOME_SPECIES.out.table, GENOME_SPECIES.out.control_table,
+                                  GENOME_SPECIES.out.clusters, GENOME_SPECIES.out.overlap)
     screens = SCREEN_HUMAN.out.screen.mix(SCREEN_MOCK.out.screen)
     panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.gate, TR_PANEL.out.species), 'TR panel')
     panel_table = TR_PANEL.out.table
     gate_fasta = TR_PANEL.out.gate
-    taxa = GENOME_TAXA.out.table
+    taxa = GENOME_SPECIES.out.table
+    control_taxa = GENOME_SPECIES.out.control_table
 }
 
 // The samples of every `*-confirmation` lock, the held-out half of the HMP split. They are
@@ -361,11 +370,12 @@ workflow SPIKE {
 // is `controls_clonal_replicates` independent draws of the genome `controls_clonal_accession`
 // of `controls_clonal_spec`, named `clonal-01`, `clonal-02`, ...; draw `i` is seeded
 // `controls_seed + i - 1`. Every pseudo-sample is `controls_reads` read pairs. The groups are
-// named from the diverse genomes' taxa. See docs/pipeline/premise.md.
+// named from the diverse genomes' species clusters. See docs/pipeline/premise.md.
 workflow CONTROLS {
     take:
     gate_fasta
     panel_table
+    control_taxa
 
     main:
     diverse = manifestSpec(params.controls_diverse_spec)
@@ -402,10 +412,8 @@ workflow CONTROLS {
     CONTROL_TABLE(CONTROL_ALLELES.out.alleles.collect(), CONTROL_ALLELES.out.stats.collect(),
                   params.controls_alleles_table, params.controls_stats_table)
 
-    hmp_list_spec = manifestSpec(params.taxa_hmp_list_spec)
-    CONTROL_TAXA(diverse, specLock(diverse), hmp_list_spec, specLock(hmp_list_spec))
     def clonal_names = (1..replicates).collect { i -> String.format('clonal-%02d', i) }.join(' ')
-    CONTROL_GROUPS(CONTROL_TAXA.out.table, clonal_names, params.controls_groups_table)
+    CONTROL_GROUPS(control_taxa, clonal_names, params.controls_groups_table)
 
     emit:
     alleles = CONTROL_TABLE.out.alleles
@@ -634,6 +642,7 @@ workflow {
         gate_fasta = channel.empty()
         panel_table = channel.empty()
         taxa = channel.empty()
+        control_taxa = channel.empty()
         if ('catalog' in parts) {
             built = CATALOG()
             panel_catalogs = built.catalogs
@@ -644,6 +653,7 @@ workflow {
             gate_fasta = built.gate_fasta
             panel_table = built.panel_table
             taxa = built.taxa
+            control_taxa = built.control_taxa
         }
         else {
             if ('filter' in parts || 'spike' in parts || 'controls' in parts) {
@@ -655,6 +665,9 @@ workflow {
             }
             if ('spike' in parts || 'premise' in parts) {
                 taxa = published('catalog/genome-taxa.tsv')
+            }
+            if ('controls' in parts) {
+                control_taxa = published('catalog/control-taxa.tsv')
             }
         }
         gated = channel.empty()
@@ -731,7 +744,7 @@ workflow {
         }
         controls = null
         if ('controls' in parts) {
-            controls = CONTROLS(gate_fasta, panel_table)
+            controls = CONTROLS(gate_fasta, panel_table, control_taxa)
             control_tables = controls.tables
         }
         if ('premise' in parts) {

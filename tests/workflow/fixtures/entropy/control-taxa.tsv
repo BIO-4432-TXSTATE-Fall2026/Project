@@ -1,3 +1,3 @@
-genome	spec	organism	species	genus	role
-GCF_000000002.1	control-diverse	Streptococcus pneumoniae strain A chromosome, complete genome	Streptococcus pneumoniae	Streptococcus	control
-GCF_000000001.1	control-diverse	Streptococcus agalactiae strain B chromosome, complete genome	Streptococcus agalactiae	Streptococcus	control
+genome	spec	organism	species	genus	role	species_cluster
+GCF_000000002.1	control-diverse	Streptococcus pneumoniae strain A chromosome, complete genome	Streptococcus pneumoniae	Streptococcus	control	Streptococcus pneumoniae
+GCF_000000001.1	control-diverse	Streptococcus agalactiae strain B chromosome, complete genome	Streptococcus agalactiae synonym	Streptococcus	control	Streptococcus agalactiae

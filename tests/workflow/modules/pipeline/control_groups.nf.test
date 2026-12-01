@@ -5,7 +5,8 @@ nextflow_process {
     process "CONTROL_GROUPS"
 
     // Not stubbed: it is shell over a small table. The taxa table names two diverse genomes
-    // by species, and the clonal replicates come from the names the workflow passes.
+    // by species cluster, one of them under a synonym in its name-based species, and the
+    // clonal replicates come from the names the workflow passes.
     test("names the clonal replicates and each diverse genome's species") {
         when {
             process {

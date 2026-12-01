@@ -1,0 +1,41 @@
+nextflow_process {
+
+    name "GENOME_SPECIES"
+    script "workflows/modules/pipeline/genome_species.nf"
+    process "GENOME_SPECIES"
+
+    // Stubbed: the real script syncs genomes from S3 and runs skani. This checks the wiring --
+    // that the panel specs, the diverse control's spec, the listing and their locks are
+    // staged and that the four tables come back named. How genomes are clustered is
+    // tests/python/cli/test_species.py's business.
+    test("emits the genome taxa, control taxa, clusters and overlap tables") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("${projectDir}/manifests/reference/hmp-target.json"),
+                    file("${projectDir}/manifests/reference/kit.json"),
+                    file("${projectDir}/manifests/reference/control-diverse.json")]
+                input[1] = [
+                    file("${projectDir}/manifests/reference/hmp-target.lock.json"),
+                    file("${projectDir}/manifests/reference/control-diverse.lock.json")]
+                input[2] = file("${projectDir}/manifests/reference/hmp-list.json")
+                input[3] = file("${projectDir}/manifests/reference/hmp-list.lock.json")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.table[0].endsWith('genome-taxa.tsv')
+            assert process.out.control_table[0].endsWith('control-taxa.tsv')
+            assert process.out.clusters[0].endsWith('species-clusters.tsv')
+            assert process.out.overlap[0].endsWith('species-overlap.tsv')
+            assert path(process.out.table[0]).text.startsWith(
+                'genome\tspec\torganism\tspecies\tgenus\trole\tspecies_cluster')
+            assert path(process.out.control_table[0]).text.contains('\tcontrol\t')
+        }
+    }
+}

@@ -1,2 +1,2 @@
-genome	spec	organism	species	genus	role
-stub	stub	Stub organism	Stub organism	Stub	target
+genome	spec	organism	species	genus	role	species_cluster
+stub	stub	Stub organism	Stub organism	Stub	target	Stub organism
