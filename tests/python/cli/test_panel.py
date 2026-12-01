@@ -33,10 +33,13 @@ def inputs(tmp_path):
 
 
 TAXA = (
-    "genome\tspec\torganism\tspecies\tgenus\trole\n"
-    "a\thmp-target\tStreptococcus mitis\tStreptococcus mitis\tStreptococcus\ttarget\n"
-    "b\thmp-target\tPrevotella melaninogenica\tPrevotella melaninogenica\tPrevotella\ttarget\n"
-    "c\tkit\tBradyrhizobium japonicum\tBradyrhizobium japonicum\tBradyrhizobium\tkit\n"
+    "genome\tspec\torganism\tspecies\tgenus\trole\tspecies_cluster\n"
+    "a\thmp-target\tStreptococcus mitis\tStreptococcus mitis\tStreptococcus\ttarget"
+    "\tStreptococcus mitis\n"
+    "b\thmp-target\tPrevotella melaninogenica\tPrevotella melaninogenica\tPrevotella\ttarget"
+    "\tPrevotella melaninogenica\n"
+    "c\tkit\tBradyrhizobium japonicum\tBradyrhizobium japonicum\tBradyrhizobium\tkit"
+    "\tBradyrhizobium japonicum\n"
 )
 
 
@@ -187,14 +190,16 @@ def poly_world(tmp_path, role_a: str = "target", role_b: str = "bongori"):
         )
 
     rows = ""
-    taxa = "genome\tspec\torganism\tspecies\tgenus\trole\n"
+    taxa = "genome\tspec\torganism\tspecies\tgenus\trole\tspecies_cluster\n"
     for prefix, species, genus, spec in (
         ("s", "Alpha alpha", "Alpha", role_a),
         ("t", "Beta beta", "Beta", role_b),
     ):
         for i in range(1, 5):
             genome = f"{prefix}{i}"
-            taxa += f"{genome}\t{spec}\t{species}\t{species}\t{genus}\t{spec}\n"
+            # The name-based species of s3 is a synonym; the cluster groups it with the rest.
+            name = "Alpha synonym" if genome == "s3" else species
+            taxa += f"{genome}\t{spec}\t{name}\t{name}\t{genus}\t{spec}\t{species}\n"
             rows += row("L000001", genome, spec, 12 + 6 * (i % 2))
             rows += row("L000002", genome, spec, 12)
             if i == 1:
@@ -203,7 +208,7 @@ def poly_world(tmp_path, role_a: str = "target", role_b: str = "bongori"):
                 rows += row("L000004", genome, spec, 12 + 3 * (i % 2))
             else:
                 rows += row("L000004", genome, spec, 12)
-    taxa += "u1\tkit\tGamma gamma\tGamma gamma\tGamma\tkit\n"
+    taxa += "u1\tkit\tGamma gamma\tGamma gamma\tGamma\tkit\tGamma gamma\n"
     rows += row("L000005", "u1", "kit", 12)
     table = tmp_path / "tr-loci.tsv"
     table.write_text(LOCI_HEADER + rows)

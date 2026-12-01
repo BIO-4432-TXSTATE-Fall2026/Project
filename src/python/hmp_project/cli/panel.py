@@ -16,7 +16,8 @@ could be assigned to unambiguously:
   in the taxa table; a locus is *core* in it when its members are in at least
   ``--min-presence`` of its genomes and *polymorphic* when they carry at least
   ``--min-alleles`` distinct ``rep_length`` values. It is the same rule for every species
-  and role. Each member row's ``poly_status`` is ``polymorphic``, ``monomorphic`` (core, too
+  and role. A species is the taxa table's ``species_cluster`` (an ANI cluster, see
+  ``species``), not the name-based ``species``. Each member row's ``poly_status`` is ``polymorphic``, ``monomorphic`` (core, too
   few alleles), ``rare`` (not core) or ``ineligible`` (species not eligible). The status
   selects nothing here: every member row stays in ``--table`` and every locus stays in the
   gate, so the gate does not change with the polymorphism rule. Analyses select the
@@ -25,7 +26,7 @@ could be assigned to unambiguously:
   ``loci_seen``, ``core_loci``, ``polymorphic_core_loci`` and ``kept`` (loci that pass the
   human screen and are polymorphic, or of any status when the species is ineligible).
 
-Each group is also labelled from the genome-to-taxon table (``--taxa``, from ``taxa``): the
+Each group is also labelled from the genome-to-taxon table (``--taxa``, from ``species``): the
 members' genera, roles, and whether the group spans more than one genus. A genome the table
 lacks is an error.
 
@@ -55,7 +56,7 @@ import csv
 from pathlib import Path
 
 from hmp_project.cli.loci import NON_ACGT
-from hmp_project.cli.taxa import read_taxa
+from hmp_project.cli.taxa import SPECIES_CLUSTER, read_taxa
 
 ID_SEPARATOR = "|"
 SEQUENCE_COLUMNS = ("left_anchor", "right_anchor")
@@ -180,14 +181,14 @@ def polymorphism(
     """
     genomes: dict[str, set[str]] = {}
     for genome, taxon in taxa.items():
-        genomes.setdefault(taxon["species"], set()).add(genome)
+        genomes.setdefault(taxon[SPECIES_CLUSTER], set()).add(genome)
     lengths: dict[tuple[str, str], dict[str, set[str]]] = {}
     for row in rows:
         if row["genome"] not in taxa:
             raise ValueError(
                 f"genome {row['genome']} of {row['locus_id']} is not in the taxa table"
             )
-        species = taxa[row["genome"]]["species"]
+        species = taxa[row["genome"]][SPECIES_CLUSTER]
         by_genome = lengths.setdefault((row["locus_id"], species), {})
         by_genome.setdefault(row["genome"], set()).add(row["rep_length"])
 
@@ -221,7 +222,9 @@ def polymorphism(
                 "kept": passing.count("polymorphic") if eligible else len(passing),
             }
         )
-    return [statuses[row["locus_id"], taxa[row["genome"]]["species"]] for row in rows], summary
+    return [
+        statuses[row["locus_id"], taxa[row["genome"]][SPECIES_CLUSTER]] for row in rows
+    ], summary
 
 
 def build_panel(

@@ -10,11 +10,11 @@ Inputs:
   method controls' pseudo-samples, with a ``sample, control_group`` table naming each one's
   group (``diverse:<species>`` or ``clonal``).
 - ``tr-panel.tsv`` (member rows with ``locus_id``, ``genome`` and ``poly_status``),
-  ``genome-taxa.tsv`` (``genome, species``) and ``samples.tsv`` (``sample, source, site``).
+  ``genome-taxa.tsv`` (``genome, species_cluster``) and ``samples.tsv`` (``sample, source, site``).
 
-A locus belongs to a species when a member row of one of the species' genomes is
-``polymorphic``. A locus whose member genomes span more than one species is excluded: its
-fragments cannot be attributed to one species.
+A locus belongs to a species (a ``species_cluster``) when a member row of one of the
+species' genomes is ``polymorphic``. A locus whose member genomes span more than one
+species is excluded: its fragments cannot be attributed to one species.
 
 Cohorts: a genuine cohort is one species and one body site over the ``hmp`` samples; the
 control cohort is the control species over every ``salter`` sample; each method-control group

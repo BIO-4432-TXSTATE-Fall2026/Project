@@ -20,12 +20,14 @@ def read(path):
 
 @pytest.fixture
 def inputs(tmp_path):
-    taxa = [("g1", "Alpha one"), ("g2", "Alpha one"), ("gb", "Salmonella bongori"),
-            ("gx", "Other two")]  # fmt: skip
+    # g2 is named for a synonym of g1's species: the cluster, not the name, groups them.
+    taxa = [("g1", "Alpha one", "Alpha one"), ("g2", "Alpha synonym", "Alpha one"),
+            ("gb", "Salmonella bongori", "Salmonella bongori"),
+            ("gx", "Other two", "Other two")]  # fmt: skip
     write(
         tmp_path / "taxa.tsv",
-        ["genome", "spec", "organism", "species", "genus", "role"],
-        [(g, "s", s, s, s.split()[0], "target") for g, s in taxa],
+        ["genome", "spec", "organism", "species", "genus", "role", "species_cluster"],
+        [(g, "s", name, name, name.split()[0], "target", cluster) for g, name, cluster in taxa],
     )
     panel = [(f"A{i}", "g1", "polymorphic") for i in range(8)]
     panel += [(f"A{i}", "g2", "monomorphic") for i in range(8)]

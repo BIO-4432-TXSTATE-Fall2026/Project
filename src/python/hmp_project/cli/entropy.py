@@ -28,6 +28,7 @@ import argparse
 import csv
 from pathlib import Path
 
+from hmp_project.cli.taxa import SPECIES_CLUSTER
 from hmp_project.entropy import params
 
 
@@ -267,7 +268,7 @@ def run_premise(args: argparse.Namespace) -> None:
         pass_share=args.pass_share,
     )
     try:
-        species = {r["genome"]: r["species"] for r in _tsv_rows(args.taxa)}
+        species = {r["genome"]: r[SPECIES_CLUSTER] for r in _tsv_rows(args.taxa)}
         species_loci, excluded = premise.assign_loci(_tsv_rows(args.panel), species)
         method_samples = method_groups = None
         if args.control_alleles:
