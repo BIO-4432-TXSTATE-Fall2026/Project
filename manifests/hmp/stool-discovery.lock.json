@@ -1,0 +1,409 @@
+{
+  "spec": "hmp/stool-discovery.json",
+  "dataset": "hmp",
+  "source": "s3://human-microbiome-project/HHS/HMASM/WGS/stool/",
+  "files": [
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS011239.tar.bz2",
+      "size": 9533267191,
+      "etag": "e111536754c6511e2acd289bad85caf7-607",
+      "last_modified": "2013-09-19T07:31:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS011271.tar.bz2",
+      "size": 9130425607,
+      "etag": "734a2179736f63ee51fcaba8419e3087-581",
+      "last_modified": "2013-09-19T07:52:43Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS012273.tar.bz2",
+      "size": 7784856202,
+      "etag": "f0937877e95ab647edf092e9c1818845-495",
+      "last_modified": "2013-09-19T09:59:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS013521.tar.bz2",
+      "size": 7858782296,
+      "etag": "5c0ac57c9b3570ea999e99665e9e80fa-500",
+      "last_modified": "2013-09-19T11:40:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS013687.tar.bz2",
+      "size": 8263639495,
+      "etag": "f3d5361f2fcd491c99a602daf4d7aa97-526",
+      "last_modified": "2013-09-19T12:04:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS013951.tar.bz2",
+      "size": 5938989481,
+      "etag": "bd401e21c22a9a0e34061cf5342c2063-378",
+      "last_modified": "2013-09-19T12:26:11Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS015065.tar.bz2",
+      "size": 6165877439,
+      "etag": "7fdae5ff1849ea8f45b7abcf336eb86c-393",
+      "last_modified": "2013-09-19T14:36:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS015133.tar.bz2",
+      "size": 7093323162,
+      "etag": "0e7f08d4ac1eadaa58d0a7b92cedfee5-451",
+      "last_modified": "2013-09-19T14:59:48Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS015190.tar.bz2",
+      "size": 9094546546,
+      "etag": "6f786dc8892c892ea6babb9c553ac57d-579",
+      "last_modified": "2013-09-19T15:08:21Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS015264.tar.bz2",
+      "size": 4144734815,
+      "etag": "32c5d61fb12da0841210892c6ecd00e3-264",
+      "last_modified": "2013-09-19T15:26:31Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS015663.tar.bz2",
+      "size": 7343149791,
+      "etag": "c3f59b1ce410a50c81904b2c9f138e67-467",
+      "last_modified": "2013-09-19T16:07:42Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS015794.tar.bz2",
+      "size": 8013438624,
+      "etag": "bd362c6247f1c6a2d8cd1d823b49d8a8-510",
+      "last_modified": "2013-09-19T16:38:28Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS016018.tar.bz2",
+      "size": 5391230940,
+      "etag": "5e243781904d0053fce5c403d58aaf9a-343",
+      "last_modified": "2013-09-19T17:24:29Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS016095.tar.bz2",
+      "size": 7736266200,
+      "etag": "e4f66b8d4c1e6eadd11ed9606653a1d1-492",
+      "last_modified": "2013-09-19T17:45:13Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS016753.tar.bz2",
+      "size": 7927683465,
+      "etag": "910e6082cca125f4c77af26f02d4a16a-505",
+      "last_modified": "2013-09-19T19:34:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS017191.tar.bz2",
+      "size": 7417389884,
+      "etag": "d875576e521149a16758aff54e6f98be-472",
+      "last_modified": "2013-09-20T22:43:55Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS017433.tar.bz2",
+      "size": 7680151901,
+      "etag": "04e69f0dd75c5fd078faadf8608033b5-489",
+      "last_modified": "2013-09-20T23:36:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS017821.tar.bz2",
+      "size": 7183549186,
+      "etag": "861b17ef9de9b33c8976785df81d22b8-457",
+      "last_modified": "2013-09-21T00:36:50Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS018351.tar.bz2",
+      "size": 7619945198,
+      "etag": "21ab94870ee3baeb4329142701650e9a-485",
+      "last_modified": "2013-09-21T01:19:53Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS019030.tar.bz2",
+      "size": 5885270500,
+      "etag": "4b9cd4556fb378431c40fe0623d338da-375",
+      "last_modified": "2013-09-21T03:21:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS019267.tar.bz2",
+      "size": 8595158476,
+      "etag": "05919fbe9db6a69bff63e263522a42a8-547",
+      "last_modified": "2013-09-21T05:52:52Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS019601.tar.bz2",
+      "size": 7732004821,
+      "etag": "ee36d4bf3958abda932516eb0b52d85e-492",
+      "last_modified": "2013-09-21T06:36:10Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS020233.tar.bz2",
+      "size": 9248915984,
+      "etag": "8da843e07ddc7b36101041e14e841fb4-589",
+      "last_modified": "2013-09-21T07:56:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS020869.tar.bz2",
+      "size": 7293015464,
+      "etag": "fbb2615c9b1111d3d9f4753f45cb7183-464",
+      "last_modified": "2013-09-21T08:31:50Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS023914.tar.bz2",
+      "size": 8775132332,
+      "etag": "5ff8e4c246bdcd3a4663a89588e7be9c-558",
+      "last_modified": "2013-09-21T11:34:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS024132.tar.bz2",
+      "size": 7515233254,
+      "etag": "b4c54204a5360a9d807ae9b64d173220-478",
+      "last_modified": "2013-09-21T12:39:35Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS024331.tar.bz2",
+      "size": 7911163871,
+      "etag": "4eab58ef34416bd199319447d7724700-503",
+      "last_modified": "2013-09-21T13:16:35Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS024435.tar.bz2",
+      "size": 8345669788,
+      "etag": "e1f5f3e335bb2945bc7cacfcc3a8e57e-531",
+      "last_modified": "2013-09-21T13:46:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS024625.tar.bz2",
+      "size": 7335462419,
+      "etag": "e7441cf62c5d0aef7a838d3bc2d1815f-467",
+      "last_modified": "2013-09-21T14:22:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS043001.tar.bz2",
+      "size": 8386424977,
+      "etag": "88a6ba2db0542be72207080cab97f82e-534",
+      "last_modified": "2013-09-21T15:15:46Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS043411.tar.bz2",
+      "size": 4377090854,
+      "etag": "74aee2b5c26bc5f8db3b4a2efa2426d9-279",
+      "last_modified": "2013-09-21T15:32:02Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS043701.tar.bz2",
+      "size": 8386458700,
+      "etag": "56865cd95c141086004076affa26c056-534",
+      "last_modified": "2013-09-21T15:49:50Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS045645.tar.bz2",
+      "size": 7608700061,
+      "etag": "68fcee8d6bf1ee2966c7f02af154f445-484",
+      "last_modified": "2013-09-21T16:44:52Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS047014.tar.bz2",
+      "size": 6514890014,
+      "etag": "f84d137e27e068ea0fe9c2ad8f3d5b82-415",
+      "last_modified": "2013-09-21T17:34:58Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS049712.tar.bz2",
+      "size": 8564751638,
+      "etag": "f33546cb0d26c2068b2524eff7378d5e-545",
+      "last_modified": "2013-09-21T18:25:17Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS050299.tar.bz2",
+      "size": 4823110306,
+      "etag": "de9c7af4708f10996a4191294824a852-307",
+      "last_modified": "2013-09-21T19:40:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS051031.tar.bz2",
+      "size": 7846658401,
+      "etag": "0a0dab52a960824cc3842e4983f3f509-499",
+      "last_modified": "2013-09-21T20:51:17Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS053398.tar.bz2",
+      "size": 6998958787,
+      "etag": "3c491c6e49a5214170ec7d6d79bd546f-445",
+      "last_modified": "2013-09-21T22:43:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS056519.tar.bz2",
+      "size": 8521882572,
+      "etag": "68b73b0c81415bdb12fa642df74dcb06-542",
+      "last_modified": "2013-09-22T00:15:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS057717.tar.bz2",
+      "size": 7019221660,
+      "etag": "1343c4478b856ceba0f6581820aa4ba8-447",
+      "last_modified": "2013-09-22T00:43:34Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS063040.tar.bz2",
+      "size": 8131960445,
+      "etag": "e5fdc6f4648a28a45ae0ea7f14e8d17b-518",
+      "last_modified": "2013-09-22T02:01:55Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/stool/SRS064276.tar.bz2",
+      "size": 5841779220,
+      "etag": "804ef1f20a68c93bee94d184874d2649-372",
+      "last_modified": "2013-09-22T03:23:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-12-01T21:08:06.560922Z",
+      "spec_sha256": "fb52b4f8080e59efa6d29e233bee0bd714c86e36e55e48ad3f7db46452cd5dca",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "s3",
+          "bucket": "human-microbiome-project",
+          "region": "us-west-2",
+          "anonymous": true,
+          "boto3": "1.43.92"
+        }
+      },
+      "files": 42,
+      "bytes": 312980161967,
+      "added": [
+        "HHS/HMASM/WGS/stool/SRS011239.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS011271.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS012273.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS013521.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS013687.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS013951.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS015065.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS015133.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS015190.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS015264.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS015663.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS015794.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS016018.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS016095.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS016753.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS017191.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS017433.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS017821.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS018351.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS019030.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS019267.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS019601.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS020233.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS020869.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS023914.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS024132.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS024331.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS024435.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS024625.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS043001.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS043411.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS043701.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS045645.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS047014.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS049712.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS050299.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS051031.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS053398.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS056519.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS057717.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS063040.tar.bz2",
+        "HHS/HMASM/WGS/stool/SRS064276.tar.bz2"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": []
+    }
+  ]
+}
