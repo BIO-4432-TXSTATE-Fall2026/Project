@@ -69,6 +69,24 @@ def test_spike_check_scores_modal_calls_against_the_panel(tmp_path):
     assert (empty["loci_called"], empty["exact_fraction"]) == ("0", "NA")
 
 
+def test_spike_check_scores_a_heldout_genome_as_expecting_no_loci(tmp_path):
+    out = tmp_path / "spike-check.tsv"
+    alleles = ALLELES + "h1@1000\tL000001\t30\t4\nh1@1000\tL000004\t41\t2\n"
+    stats = STATS + "h1@1000\t1\n"
+    main(
+        [
+            "spike-check",
+            f"--panel={write(tmp_path, 'panel.tsv', PANEL)}",
+            f"--alleles={write(tmp_path, 'alleles.tsv', alleles)}",
+            f"--stats={write(tmp_path, 'stats.tsv', stats)}",
+            f"--out={out}",
+        ]
+    )
+    heldout = {(r["genome"], r["reads"]): r for r in rows(out)}[("h1", "1000")]
+    assert (heldout["loci_expected"], heldout["loci_called"]) == ("0", "0")
+    assert (heldout["exact_fraction"], heldout["loci_unexpected"]) == ("NA", "2")
+
+
 def test_a_tie_between_alleles_goes_to_the_shorter():
     from collections import Counter
 

@@ -18,6 +18,10 @@ The output has one row per sample:
 - ``loci_unexpected``: loci called that the genome is not a member of, such as a locus of
   another genome whose anchors this one also carries.
 
+A genome that is in no panel row is a held-out genome (``spike_heldout_spec``): it expects no
+loci, so every locus it calls is ``loci_unexpected``, which measures how far the panel reaches
+a genome it was not built from.
+
 Fractions are over called loci, so a shallow sample is not penalised for the loci it did
 not reach; ``NA`` when none were called. A genome with several panel rows for one locus
 matches any of them.
@@ -111,9 +115,7 @@ def check(panel: Path, alleles: Path, stats: Path) -> list[list[str | int]]:
     rows: list[list[str | int]] = []
     for sample in read_samples(stats):
         genome, reads = split_sample(sample)
-        if genome not in expected:
-            raise ValueError(f"{sample}: {genome} is not a genome in {panel}")
-        truth = expected[genome]
+        truth = expected.get(genome, {})
         calls = modal_calls(table.get(sample, Counter()))
         called = {locus: allele for locus, allele in calls.items() if locus in truth}
         exact = sum(
