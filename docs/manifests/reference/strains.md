@@ -10,7 +10,7 @@ two distinct tract lengths ([catalog](../../pipeline/catalog.md)).
 ```sh
 pixi run assemblies "Streptococcus pyogenes" ... --out=assemblies.tsv  # 20 species
 pixi run new reference/strains --dataset=ncbi \
-  --accession=GCF_000010705.1 ...  # one --accession per genome, 335 in all
+  --accession=GCF_000010705.1 ...  # one --accession per genome, 334 in all
   --description="Complete RefSeq genomes of the 20 HMP target species, for the catalog's \
 polymorphism filter: assemblies NCBI flags as atypical and metagenome-assembled genomes \
 excluded, one per strain name, and a seeded sample (seed 1) of 20 per species where more \
@@ -18,7 +18,7 @@ remain"
 pixi run sync manifests/reference/strains.json
 ```
 
-335 genomes, about 221 MB as gzipped FASTA and 0.79 billion bases. Every one is a complete
+334 genomes, about 221 MB as gzipped FASTA and 0.79 billion bases. Every one is a complete
 RefSeq assembly fetched by accession from NCBI's public FTP mirror over HTTPS (no account
 or API key), with the sequences unmasked, as for [`kit`](kit.md).
 
@@ -64,7 +64,10 @@ either name of a renamed species and includes the strains below it.
 The counts after rules 1 to 3 are the same, because no complete RefSeq assembly of these
 species is flagged atypical or metagenome-derived. *S. bovis* is a synonym in NCBI's
 taxonomy for *S. equinus*, so both names return the same 15 genomes. The spec holds them
-once: the table's selections total 350 and the spec holds 335 genomes of 19 species. A
+once: the table's selections total 350, 335 distinct. *S. anginosus* J4211
+(GCF_001412635.1) is also in [`misclassified`](misclassified.md), and a genome belongs to
+one spec, so the spec holds 334 genomes of 19 species. The polymorphism filter counts
+genomes per species whatever their spec, so J4211 still counts for *S. anginosus*. A
 species under 10 genomes is ineligible for the polymorphism filter; none is here, though
 renamed species can split below 10 in the panel (see Traps).
 

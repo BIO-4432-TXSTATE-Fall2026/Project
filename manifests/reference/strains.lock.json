@@ -9,7 +9,7 @@
       "etag": "b735ac2761c3e4ba1d8d00f66e2950de",
       "last_modified": "2020-02-04T23:15:37Z",
       "sha256": "f1ab9d7a7227ee1f68355f22da34d43eb80f21cbf561665a4f566ea1149667f2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000014205.1/GCF_000014205.1.fna.gz",
@@ -17,7 +17,7 @@
       "etag": "2fccf5cd35f6bd3d85078c118940a271",
       "last_modified": "2020-03-06T22:28:07Z",
       "sha256": "31b29a7f6e70bff67c3a415a81ca7e0ef53234a4d41fce7ac175fe994210ded1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000018965.1/GCF_000018965.1.fna.gz",
@@ -25,7 +25,7 @@
       "etag": "82064477a2797a393f51cb8cafe84a60",
       "last_modified": "2020-10-24T17:57:02Z",
       "sha256": "40bafbe22307b977ee63369b09c112b0156a4bf878a9ade95eb1f49b0d369d71",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000024945.1/GCF_000024945.1.fna.gz",
@@ -33,7 +33,7 @@
       "etag": "32269250d715672b5b07dae3336cdb9b",
       "last_modified": "2020-05-03T21:47:24Z",
       "sha256": "1b6886044e49a86b873cb27792a13feb8e87dfd17463255b91a8ed351b6b5ec5",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000027165.1/GCF_000027165.1.fna.gz",
@@ -41,7 +41,7 @@
       "etag": "54ad094b944ea867b1de3c820ab9a6bf",
       "last_modified": "2020-12-18T23:30:16Z",
       "sha256": "9340936fb18979110fd4c31fc299229343bd026faccd0d87a42ab1c299f6709d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000027185.1/GCF_000027185.1.fna.gz",
@@ -49,7 +49,7 @@
       "etag": "7928dab794695e3acce35498c613a42f",
       "last_modified": "2020-12-18T23:30:21Z",
       "sha256": "af369baf98c4ed5b0a6fb25da6b036a2505307a3a2b856e73f5a5fc473656e55",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000144405.1/GCF_000144405.1.fna.gz",
@@ -57,7 +57,7 @@
       "etag": "be883cb2b789ca0736fb2472e1e65e81",
       "last_modified": "2014-08-06T21:07:51Z",
       "sha256": "fd48c772d6403f933ff7e2032719a2b62d76d248fe997ff35d793ab76d62f7ae",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000148585.2/GCF_000148585.2.fna.gz",
@@ -65,7 +65,7 @@
       "etag": "2ce744f3a3e7ed2cdc5b5a91870a6a6a",
       "last_modified": "2019-04-14T13:08:33Z",
       "sha256": "8dfd7fb3b685258384a1282bf67e4ad6fe70172821864975667f071134866776",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000162235.2/GCF_000162235.2.fna.gz",
@@ -73,7 +73,7 @@
       "etag": "a0673f364cb7429ffe1448d1ff2618ec",
       "last_modified": "2023-05-05T06:15:13Z",
       "sha256": "84b481040cae259f749e1960e7a6c62a857b11b26cb471b18daf83b5c1117eed",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000203195.1/GCF_000203195.1.fna.gz",
@@ -81,7 +81,7 @@
       "etag": "0c54e68b6ff885483459ed68e0ad8a57",
       "last_modified": "2020-12-18T23:36:47Z",
       "sha256": "63749f61c9432b4d02e51c20036cc81ec9ce05064d89c2a756621f63271f4780",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000211015.1/GCF_000211015.1.fna.gz",
@@ -89,7 +89,7 @@
       "etag": "d03ec6ae000d5ab4d8f612a72542ae48",
       "last_modified": "2020-12-18T23:46:56Z",
       "sha256": "edf0eb1624d9703b4dbe5af0f2e406bda8b16c2386747339b0e038b0925086f1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000253155.1/GCF_000253155.1.fna.gz",
@@ -97,7 +97,7 @@
       "etag": "fb5678ab1068141b54ad11cc57830fbd",
       "last_modified": "2020-12-22T02:07:52Z",
       "sha256": "98c2ee62ef808517886261caa0566a03ef2bc63b56d3eff93e0db90c0191fe47",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000253315.1/GCF_000253315.1.fna.gz",
@@ -105,7 +105,7 @@
       "etag": "74c3bc72a931a43f7e40173c6a9b5544",
       "last_modified": "2020-12-18T23:38:09Z",
       "sha256": "c722528d2b727bbabe92b2136fb84df02a04b9d853b78d79c1255d8cb9e3893e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000253335.1/GCF_000253335.1.fna.gz",
@@ -113,7 +113,7 @@
       "etag": "478678cda58815b9a4273f46822fac61",
       "last_modified": "2020-12-18T23:42:30Z",
       "sha256": "1dcf09723e7ce63078d05c2dab03ac8d05e85033c9c031dd9cc87cd8d7038edb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000270145.1/GCF_000270145.1.fna.gz",
@@ -121,7 +121,7 @@
       "etag": "d6ae448f643c52b19958b514c52a7157",
       "last_modified": "2020-12-18T23:38:42Z",
       "sha256": "877a2dd736291411fc700c9bf25a98914b5ce054aebb9cf6308055dbb5d02155",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000270225.1/GCF_000270225.1.fna.gz",
@@ -129,7 +129,7 @@
       "etag": "9b2e554404e376234dda21e1470007be",
       "last_modified": "2020-12-18T23:38:51Z",
       "sha256": "66ff22f0aeccc031e3cb2d14272dfade16d1efc8fe7e7fcc4684fcdefe3fa5d3",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000307185.1/GCF_000307185.1.fna.gz",
@@ -137,7 +137,7 @@
       "etag": "f524a5d744d9354dff21013f1b178b7b",
       "last_modified": "2020-12-18T23:44:46Z",
       "sha256": "631c5b10e5104e1c8cec6d9fe4f58cc89b3bcb9ced995168658c82774bde12bb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000349925.2/GCF_000349925.2.fna.gz",
@@ -145,7 +145,7 @@
       "etag": "a3102bba41a017d6215fef9a2e729536",
       "last_modified": "2020-02-03T08:22:13Z",
       "sha256": "57936bb5228356c68071adb793e6b3f7b903a33645df016715cd8a460095fda4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000463395.1/GCF_000463395.1.fna.gz",
@@ -153,7 +153,7 @@
       "etag": "a05c78dc4536af42fd9a0800e29d0e17",
       "last_modified": "2020-02-03T08:28:48Z",
       "sha256": "4f796edd2e710aa105129ac5704f83f2728a709860c4d640a86003efbba8e946",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000463425.1/GCF_000463425.1.fna.gz",
@@ -161,7 +161,7 @@
       "etag": "786ad8f9f1020034d9ad1a56d4b42da3",
       "last_modified": "2020-02-04T08:04:11Z",
       "sha256": "4f9e9a361c0881ba5cd05125e93660907df5748123fb1a048fba180a13e37023",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000463445.1/GCF_000463445.1.fna.gz",
@@ -169,7 +169,7 @@
       "etag": "fab2f4e1ed0654012f52726636daeec8",
       "last_modified": "2020-02-04T08:04:13Z",
       "sha256": "48eeaf77d1f768c43e15dd81d8c97ddac1a4ab64bd0a68947a3c087f26c3941b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000463465.1/GCF_000463465.1.fna.gz",
@@ -177,7 +177,7 @@
       "etag": "c594f8079e5c448a54d842c9681c701c",
       "last_modified": "2020-02-04T08:04:09Z",
       "sha256": "f7003752038e9d8195f7e4b8132e68c6e1a014d64fad9b3d53bbe5b5674186e7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000463505.1/GCF_000463505.1.fna.gz",
@@ -185,7 +185,7 @@
       "etag": "560456f9571155019ce85b5ff3c36206",
       "last_modified": "2020-02-03T08:28:42Z",
       "sha256": "bfaed766c7b2a9de27413f986d5d26033a5e477a8b919024e46a8b6e8d83a8c6",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000465235.1/GCF_000465235.1.fna.gz",
@@ -193,7 +193,7 @@
       "etag": "877e5b0c546eb76a5bb9fb008ebfa5c4",
       "last_modified": "2020-02-03T08:29:18Z",
       "sha256": "f20ac5648112225ebe746bea260229d8010922c7a2f17248292de6b439199be9",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000478925.1/GCF_000478925.1.fna.gz",
@@ -201,7 +201,7 @@
       "etag": "488a6aa5fabfeead84a95eca5b4969ed",
       "last_modified": "2020-12-18T23:51:50Z",
       "sha256": "f5fca3f1808a186435051c74aea9b2df0f5b56b47d80666507b615e6fd0a3488",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000583775.1/GCF_000583775.1.fna.gz",
@@ -209,7 +209,7 @@
       "etag": "79ab7dcc1bc62536434ce66918e26805",
       "last_modified": "2020-04-06T23:41:03Z",
       "sha256": "202e006287b264a2a998949d9c702dc5bbb576daaec7408a2acf7c49ad5264e0",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000722765.2/GCF_000722765.2.fna.gz",
@@ -217,7 +217,7 @@
       "etag": "9ef9058f2f4f7dfe853057f55938033f",
       "last_modified": "2019-04-14T14:07:24Z",
       "sha256": "13a37685cf90d6115cb133d6b1226bba1ad5c4a949066e092effff57533e5278",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000782855.1/GCF_000782855.1.fna.gz",
@@ -225,7 +225,7 @@
       "etag": "6e5f05156d41dcbb123ead2fccf40ca9",
       "last_modified": "2020-01-23T09:26:52Z",
       "sha256": "8ec0b9b9fc261977efd9bf364d99722e60c0f391a099535095ce68539a319fa0",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_000831165.1/GCF_000831165.1.fna.gz",
@@ -233,7 +233,7 @@
       "etag": "9630a47e4a6feb9a8b9aef262911d1c8",
       "last_modified": "2020-02-04T10:50:02Z",
       "sha256": "4d0636f7d167bac81f6d0dca4796ca8b8dd287921ae6d55256b573811686c0a3",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001263815.1/GCF_001263815.1.fna.gz",
@@ -241,7 +241,7 @@
       "etag": "490599cb75272e1d7f500b25fa8cf3c1",
       "last_modified": "2020-02-01T20:39:25Z",
       "sha256": "8935a1c920cfe6c68c45f2074f16755c7c288597325bcd8e19d768afd907fe73",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001267805.1/GCF_001267805.1.fna.gz",
@@ -249,7 +249,7 @@
       "etag": "58d9293e8a0403d14a82badeda06eaac",
       "last_modified": "2020-12-18T16:16:00Z",
       "sha256": "b9fb5e839625403a40f2a0446013ecdd70aa3cb272a8af4860ec5235f35f35bc",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001281025.1/GCF_001281025.1.fna.gz",
@@ -257,7 +257,7 @@
       "etag": "dfc551fd8518bfc97d29d4b93fc1a07c",
       "last_modified": "2020-06-03T14:57:45Z",
       "sha256": "f3822c87d5995b8427d017863277c5ad4f1f9b6c320cf40cad5a75bcc7e9d288",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001296165.1/GCF_001296165.1.fna.gz",
@@ -265,15 +265,7 @@
       "etag": "0cdbde14b3034d7ec6d73e27d01d3872",
       "last_modified": "2020-08-28T13:49:20Z",
       "sha256": "0579258fc35df735f1df08a71e65d2accdd5d69b868ec65d1f7230222421ab6b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
-    },
-    {
-      "key": "GCF_001412635.1/GCF_001412635.1.fna.gz",
-      "size": 569891,
-      "etag": "51fa52cce9fe43c1922ec13ba9f6410d",
-      "last_modified": "2020-02-03T16:31:52Z",
-      "sha256": "d05eebc3227339161dfc506b5af9425e2b100a59e7ab4122bf96db092bcd9c24",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001444325.1/GCF_001444325.1.fna.gz",
@@ -281,7 +273,7 @@
       "etag": "65234428d4d8c35c43f76cf64642a251",
       "last_modified": "2020-08-29T01:24:30Z",
       "sha256": "94a9487276337d23c619e40b399f0e5a79a28ee4d09671cec6aa4a918636b720",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001448985.1/GCF_001448985.1.fna.gz",
@@ -289,7 +281,7 @@
       "etag": "c3f0528f7fa934724753fb1cf6a32f4f",
       "last_modified": "2020-02-02T01:25:51Z",
       "sha256": "5afc8bc8971f4a71f490582625fdbe4f3e62c72277e55a21a1a9b141a6126dd0",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001477575.1/GCF_001477575.1.fna.gz",
@@ -297,7 +289,7 @@
       "etag": "14948eda5664f69e4acedd99107947fa",
       "last_modified": "2020-12-18T20:04:10Z",
       "sha256": "10caab08a489ed908dba01345f15da359dd3791fdcf623281c41a28088f993aa",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001639125.1/GCF_001639125.1.fna.gz",
@@ -305,7 +297,7 @@
       "etag": "09a555758e86fc70d75ca56daf683a1b",
       "last_modified": "2020-12-18T13:54:43Z",
       "sha256": "b59d4e9770dd152956459c231f502cbcb0db0174d10f26b76b40a3ab76154dba",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001697145.1/GCF_001697145.1.fna.gz",
@@ -313,7 +305,7 @@
       "etag": "e12aec1d296723e425abba103d213112",
       "last_modified": "2020-09-03T13:57:05Z",
       "sha256": "73014356f72f08bb7e9427c7da243e05b4dc43cb1d7a37c73efa0a1d452d0c06",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001865495.1/GCF_001865495.1.fna.gz",
@@ -321,7 +313,7 @@
       "etag": "f2a89f5b66c572ce2953769e58fa68e5",
       "last_modified": "2018-01-17T14:56:30Z",
       "sha256": "3afafe800d1deacec21a29b44d2ba7f3686215e760b783f54e4101bae4bfea13",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_001865555.1/GCF_001865555.1.fna.gz",
@@ -329,7 +321,7 @@
       "etag": "3dac7d720c66d906f6afe7ac16424fa0",
       "last_modified": "2018-01-17T14:48:13Z",
       "sha256": "83b9f77440bd6e5505c1ddf8a09256f273444e64993a4ab00513d69c61dca00b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002000985.1/GCF_002000985.1.fna.gz",
@@ -337,7 +329,7 @@
       "etag": "d67fcff2d954342b142d6bcb013468a7",
       "last_modified": "2020-04-03T20:12:25Z",
       "sha256": "804672e64f2a9eb366ee0f0f9dbd21f8f78bcbd318c77596a7df852fc7f09f74",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002005185.1/GCF_002005185.1.fna.gz",
@@ -345,7 +337,7 @@
       "etag": "533ab00e8238271bb595aec1660bac5d",
       "last_modified": "2020-09-06T22:31:29Z",
       "sha256": "4b106fd2bc32539665bf4be59880e76f63ab69cd6fdebc7933e21569719f5b38",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002024185.1/GCF_002024185.1.fna.gz",
@@ -353,7 +345,7 @@
       "etag": "702e589b84e6330e2192b8921a946533",
       "last_modified": "2020-04-03T20:14:29Z",
       "sha256": "9f374ab725449f9fa5ef5ec7b2d56aa88a1faec8d77c88432b654b3b3c358b4e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002025005.1/GCF_002025005.1.fna.gz",
@@ -361,7 +353,7 @@
       "etag": "6286a4249a9cf7cc5d9f9b33f86c7929",
       "last_modified": "2018-01-16T21:59:17Z",
       "sha256": "a8f5c512bd3aed5d67454335e958b980c9a89d4519c50b2071b162d074be412e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002073835.2/GCF_002073835.2.fna.gz",
@@ -369,7 +361,7 @@
       "etag": "aaeeb88a8b17941f863c8555f080447b",
       "last_modified": "2018-03-09T06:26:46Z",
       "sha256": "0ac67439cc3925f74068b72c3f0b58c89760397f42d617467b0372bb4bacbbdf",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002094955.1/GCF_002094955.1.fna.gz",
@@ -377,7 +369,7 @@
       "etag": "3a1f89b32fbfc54ea52c8a6a57d77eea",
       "last_modified": "2020-12-22T00:13:01Z",
       "sha256": "6957ce9c6e86ab2d8ef70fbfba8c099d30318d3cfa1edb44ef8994d6e80c8de3",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002094975.1/GCF_002094975.1.fna.gz",
@@ -385,7 +377,7 @@
       "etag": "481a8abbe45b0ad484d87e4158d3272c",
       "last_modified": "2020-12-22T00:12:45Z",
       "sha256": "c160e63bac8d90c0e94592829d837da6a68424ce3b21ab439a60bf3f5780c7a1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002197285.1/GCF_002197285.1.fna.gz",
@@ -393,7 +385,7 @@
       "etag": "bc6357225c98d54158d6cf0dcb8d1542",
       "last_modified": "2018-01-16T21:32:04Z",
       "sha256": "97418a44b91a0f1ed5ed909524fe82ac76e6644d43b936d6e1dcc85c06d0aa8b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002197385.1/GCF_002197385.1.fna.gz",
@@ -401,7 +393,7 @@
       "etag": "f39a9a94f588aec0ce5d94ce6091b525",
       "last_modified": "2018-01-16T22:27:37Z",
       "sha256": "45461e39c3fa679f15c4d23e6701166dcec463b7528dbadbb4c6c39c67a79899",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002208725.2/GCF_002208725.2.fna.gz",
@@ -409,7 +401,7 @@
       "etag": "8ecb219505163b8dfee3173e5c46e064",
       "last_modified": "2018-04-25T17:29:53Z",
       "sha256": "98a45bd1fc70d037ca1b745fd38e96115b0e6cf6aa4bca977df80b8c0dfd7dab",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002355815.1/GCF_002355815.1.fna.gz",
@@ -417,7 +409,7 @@
       "etag": "bf5ca0ad5dcde6f1ae120a4bfcd94f14",
       "last_modified": "2020-12-19T04:15:43Z",
       "sha256": "d7076bffa6bd11df7b679f1cda97bea4948a7cde3cb8d9aeae426f2293d004a5",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002356415.1/GCF_002356415.1.fna.gz",
@@ -425,7 +417,7 @@
       "etag": "84ccc3f919f3b61a782de4caeb375a82",
       "last_modified": "2020-12-19T04:15:17Z",
       "sha256": "ce0bb1cb0fa6c0bd43ffe645a18d90ad977672b6204b0e87fbc14ad22e21cfde",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002386345.1/GCF_002386345.1.fna.gz",
@@ -433,7 +425,7 @@
       "etag": "346d33a4b962ca47aa07b1f3bc2f7dfd",
       "last_modified": "2017-10-01T12:07:08Z",
       "sha256": "5aba5134355ccba6757f4e2ff7808e099fd021ad8f9dd1a955affc3ae3f2929d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002753955.1/GCF_002753955.1.fna.gz",
@@ -441,7 +433,7 @@
       "etag": "293ac2d8334709bb4ab6435f8d4953bc",
       "last_modified": "2017-11-09T09:42:45Z",
       "sha256": "89e0f4237b7fafc9f43cea2764a5e7ab3f125e4c79f27f49b342f913a4265af8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002753975.1/GCF_002753975.1.fna.gz",
@@ -449,7 +441,7 @@
       "etag": "ecdca9a84f3613fa42b7df65b069e4ad",
       "last_modified": "2017-11-09T09:33:29Z",
       "sha256": "c97a6ddc8df4ee38000fbe04c13c7435bc0fd2ff97f2771c1fac8248e1d9604a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002754015.1/GCF_002754015.1.fna.gz",
@@ -457,7 +449,7 @@
       "etag": "0963df9293b08e3d722748714b0825a4",
       "last_modified": "2017-11-09T09:27:36Z",
       "sha256": "4dc09a6ef37a219cf1c3518c92d52e9e866b8eb019634bca82c946d30e38bf3e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002754115.1/GCF_002754115.1.fna.gz",
@@ -465,7 +457,7 @@
       "etag": "8121beeaaaad8476050225e0eb2823b7",
       "last_modified": "2017-11-09T09:28:49Z",
       "sha256": "8181216513dc54fe30a3ebb93fb17d7724fa780727a235fbf62d0f54dd1fdff6",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_002892555.1/GCF_002892555.1.fna.gz",
@@ -473,7 +465,7 @@
       "etag": "c01a1429f17cc393c351de5586912a52",
       "last_modified": "2018-01-28T06:01:27Z",
       "sha256": "751694e2dc79d35840b241af01bcfa2bfc85fab8c403792382ee00876098968d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_003003495.1/GCF_003003495.1.fna.gz",
@@ -481,7 +473,7 @@
       "etag": "042106a3423d41d07bb72922b1b51bb0",
       "last_modified": "2018-03-17T16:06:13Z",
       "sha256": "24c80d731883be1d13769c9088b674a7caec3891ba3b6b6697ea13e6df2b5e69",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_003609775.1/GCF_003609775.1.fna.gz",
@@ -489,7 +481,7 @@
       "etag": "6dc444aa14b163542d779bd14c8f6363",
       "last_modified": "2020-12-19T04:59:11Z",
       "sha256": "80712b5b689ecbdabfe74ada65e74615474abe04ae0dd8940c40d7e1c14cfc10",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_003814385.1/GCF_003814385.1.fna.gz",
@@ -497,7 +489,7 @@
       "etag": "8ccbd42eb9756b277069d76d01ee423f",
       "last_modified": "2018-11-26T23:14:29Z",
       "sha256": "30b52ba7b3c1d58e522cc22dc027a897253a11eec4334a3cce8a62db00727408",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_004124135.1/GCF_004124135.1.fna.gz",
@@ -505,7 +497,7 @@
       "etag": "2bccd585a09e39076f6d808facf8280a",
       "last_modified": "2019-02-07T11:25:34Z",
       "sha256": "4893114bd18f67cb4f713efc59984de02f5eee61a5ddba5f7059bb5eeefd6a29",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_005162565.1/GCF_005162565.1.fna.gz",
@@ -513,7 +505,7 @@
       "etag": "0201fa3ab10f123a3e4b4b70e571ed09",
       "last_modified": "2019-12-11T18:57:29Z",
       "sha256": "e29547cd39552e2a895fd78721c5b8d04727f31af95a4b1e2ac9adb4bbb98775",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_006874565.1/GCF_006874565.1.fna.gz",
@@ -521,7 +513,7 @@
       "etag": "aa13e2b50c2b8d588494424415407dd8",
       "last_modified": "2019-07-19T10:14:58Z",
       "sha256": "e1bc0b712fc55ab877de15800d9383e29a923c2c394cee1337eb3b94b89a30dc",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_008726525.2/GCF_008726525.2.fna.gz",
@@ -529,7 +521,7 @@
       "etag": "43116b3c8a04e2e569e068298e82a4c5",
       "last_modified": "2023-06-07T12:13:22Z",
       "sha256": "9be7426f24811d1e6249533271259977d7711b045442da643abbc8b915ad02a8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_009730515.1/GCF_009730515.1.fna.gz",
@@ -537,7 +529,7 @@
       "etag": "53f0ea16d0891f263f0525c048fc626b",
       "last_modified": "2019-12-10T03:18:41Z",
       "sha256": "d68899927153724c3957af7480176f12b25cb2d7adf8433d72c0003e27d60cfc",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_009738495.1/GCF_009738495.1.fna.gz",
@@ -545,7 +537,7 @@
       "etag": "576a1ce6e7a8470e380ad80b8edcf34c",
       "last_modified": "2019-12-13T13:43:13Z",
       "sha256": "dfff2e4c856eb9977323f7cb98d8456669f0a889d09d4368222b462ce7870fdc",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_009758075.1/GCF_009758075.1.fna.gz",
@@ -553,7 +545,7 @@
       "etag": "0c7fa80e15d0707838344d3f927d0d6a",
       "last_modified": "2019-12-20T02:08:58Z",
       "sha256": "3e794733fcb1e412afda67f49f8a610f2a52fd46fde891be5d8d0a58ecd3d113",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_009758095.1/GCF_009758095.1.fna.gz",
@@ -561,7 +553,7 @@
       "etag": "061b2cda85e110184501379ec4c69b87",
       "last_modified": "2019-12-20T02:08:52Z",
       "sha256": "50e7ce060a44afb14cfb0a3da2fc5a7990cdcf67b33db1114e9eb46759301a3b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_010232325.1/GCF_010232325.1.fna.gz",
@@ -569,7 +561,7 @@
       "etag": "72085d41734008c0931a779c0c3517e6",
       "last_modified": "2020-02-08T20:08:04Z",
       "sha256": "616da3df37e4aa5abb1edb4dd5d89d695d67726455c018e494b015f05b4c4395",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_012844405.1/GCF_012844405.1.fna.gz",
@@ -577,7 +569,7 @@
       "etag": "e32098c61eaf95398fa0cd4c599ee1f6",
       "last_modified": "2020-05-10T18:07:16Z",
       "sha256": "5539c9c4ad93a019af34b61da0fede53f12bb73fa8a8e8fa2a86999e399eb7ce",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_013267495.1/GCF_013267495.1.fna.gz",
@@ -585,7 +577,7 @@
       "etag": "e303d1880f7d945901f5a8a0e85260b6",
       "last_modified": "2020-06-06T04:07:35Z",
       "sha256": "c3d93549ef51b3aff1d7a55b66280807f3f88f148f7be7390f186f46a329f237",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_013267595.1/GCF_013267595.1.fna.gz",
@@ -593,7 +585,7 @@
       "etag": "54524573517b74c8ffe91134b2ce4a06",
       "last_modified": "2020-06-06T05:07:45Z",
       "sha256": "1b9244cf9f28dda37de1e5d6724ee1448ab87b77d606449a2cc3b0f4f980c552",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_013267695.1/GCF_013267695.1.fna.gz",
@@ -601,7 +593,7 @@
       "etag": "6e737369492d3ec9bbb6d451cb310253",
       "last_modified": "2020-06-06T04:07:46Z",
       "sha256": "2779159584cb12b42734bc645b7f289ea84d553a8e09983baf156a6ebbc8cc53",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_013305725.1/GCF_013305725.1.fna.gz",
@@ -609,7 +601,7 @@
       "etag": "8700dd2314db4a23a8c5862a2390a2f3",
       "last_modified": "2020-06-12T03:25:12Z",
       "sha256": "bbab1df619dab2c475f7558646e321654c706426b53f5398ec16d66bf84f5377",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_013343115.1/GCF_013343115.1.fna.gz",
@@ -617,7 +609,7 @@
       "etag": "3a6e960ecccc96aedd3507bbe88311c0",
       "last_modified": "2020-06-16T03:07:35Z",
       "sha256": "cd782a43c35489fabec5602f7cc055c99c6920a02b5a24bcc7c90eb773d4007d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_014041875.1/GCF_014041875.1.fna.gz",
@@ -625,7 +617,7 @@
       "etag": "a127423fcee1851c4d0f1f07f3281b7f",
       "last_modified": "2020-08-11T19:08:48Z",
       "sha256": "f7a676856675ecd0a2f81b6e0ea630d4a942cff74657984ffdba82100b76dc0d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_014192695.1/GCF_014192695.1.fna.gz",
@@ -633,7 +625,7 @@
       "etag": "1e8d71e6e984fadce83fc01a93843619",
       "last_modified": "2020-12-21T15:46:35Z",
       "sha256": "2f55df06c4f6164765a2f46a00fecb5b57362c1eadc78e659a4bd69e006c3058",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_014218095.1/GCF_014218095.1.fna.gz",
@@ -641,7 +633,7 @@
       "etag": "8b9cde565457c417e9dcf8c9214ce963",
       "last_modified": "2020-08-18T19:07:55Z",
       "sha256": "cdfc60c724e0950eff357c76905e0221694007fdeb26fccd85e0b548519ff0bb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_014906185.1/GCF_014906185.1.fna.gz",
@@ -649,7 +641,7 @@
       "etag": "373fb0b6c2e07eb0b29454ba7d5bcf47",
       "last_modified": "2020-10-23T20:25:44Z",
       "sha256": "3dfd260148f54296fa75ce8846f8d1b432cddd330b24e4ec800fc56d55edb166",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_015839035.1/GCF_015839035.1.fna.gz",
@@ -657,7 +649,7 @@
       "etag": "58a0a173c13178c8610d9cfe15407d2d",
       "last_modified": "2020-12-10T22:17:54Z",
       "sha256": "214944c8ffef713468792802f3295181ca2f0bce74a56c6f24dfe1606531f1c8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_015839775.1/GCF_015839775.1.fna.gz",
@@ -665,7 +657,7 @@
       "etag": "11f7c2bc420f6e3c4e69c6198977082b",
       "last_modified": "2020-12-10T22:18:11Z",
       "sha256": "b7984e5bd67e24be61f53217c0f81675b1d745362740fe5ef508a8cae5f2315b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016028255.1/GCF_016028255.1.fna.gz",
@@ -673,7 +665,7 @@
       "etag": "86921a5b1f55f2020584b1a8b03a7c70",
       "last_modified": "2020-12-16T02:36:09Z",
       "sha256": "d0a7576f925887bd44d4dfdd2888047d86556c3952057e46d9b6070edf39e9f1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016127175.1/GCF_016127175.1.fna.gz",
@@ -681,7 +673,7 @@
       "etag": "e57226429611a9b0395fdb3a8b18b668",
       "last_modified": "2020-12-22T00:12:03Z",
       "sha256": "6e635c4129c9f03569dfb02a7d7f0a8a01de4f5cacd798a909dd8b6251d502ed",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016127275.1/GCF_016127275.1.fna.gz",
@@ -689,7 +681,7 @@
       "etag": "0caacd6ed3775c88b1230237446f4ba8",
       "last_modified": "2020-12-22T00:12:03Z",
       "sha256": "3006552744968128caf1ff5b9277f09a4eda7524819eb21e91839f74ce703e8f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016127675.1/GCF_016127675.1.fna.gz",
@@ -697,7 +689,7 @@
       "etag": "22a5f455e44c702a17e426f3fd7c77e4",
       "last_modified": "2020-12-22T01:37:37Z",
       "sha256": "a24568bf5125900b7b868e58af5e235f29e38a4abb1fc89032ca4fc9ede9e25e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016127735.1/GCF_016127735.1.fna.gz",
@@ -705,7 +697,7 @@
       "etag": "bbda335c0478a4fe00e4adde6adf9540",
       "last_modified": "2020-12-22T01:34:30Z",
       "sha256": "6c6c06972613dd59395587a9fcc318b2c913ef549b553f3fd930af12830c1569",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016127875.1/GCF_016127875.1.fna.gz",
@@ -713,7 +705,7 @@
       "etag": "04e616ea6ff3a03369cf805dd99766d9",
       "last_modified": "2020-12-22T01:34:05Z",
       "sha256": "78b7b571b36a28b0a7b7a18f3de627774ecab2f3b6d4b06cb85fdaaec500139c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016658865.1/GCF_016658865.1.fna.gz",
@@ -721,7 +713,7 @@
       "etag": "e581a9dd976320bd36adf764d14ad85f",
       "last_modified": "2021-01-19T12:15:24Z",
       "sha256": "b243be886fd3eb2d26b4a1caa6a270f8b401ebb12d5ffb9cacea2f7c3291187c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016725005.1/GCF_016725005.1.fna.gz",
@@ -729,7 +721,7 @@
       "etag": "5ddd13b870be70c2f73a6d55a2dd679a",
       "last_modified": "2021-01-22T22:08:34Z",
       "sha256": "41ec7212fa58e1fa5f3ec93d00eccefe4ca3997f6a83f4e54bc5035bbc154050",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016725185.1/GCF_016725185.1.fna.gz",
@@ -737,7 +729,7 @@
       "etag": "780c40aea97defc913732289b0477591",
       "last_modified": "2021-01-23T01:07:17Z",
       "sha256": "ca585690b2f058190eeb247d2a205ad9773d495735e34ca99b0cfdc49ceab334",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016889885.1/GCF_016889885.1.fna.gz",
@@ -745,7 +737,7 @@
       "etag": "9b67a44aefbadb0b61cec21c251dcc03",
       "last_modified": "2021-02-16T22:08:22Z",
       "sha256": "372732da88b9f0c00c1fafbe8d827ce526e15646423311f670f2e0751d11538b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_016903355.1/GCF_016903355.1.fna.gz",
@@ -753,7 +745,7 @@
       "etag": "ea6384187c315f819f78af60b3fe27c8",
       "last_modified": "2021-02-24T09:29:20Z",
       "sha256": "c870655cf26562e499b4983ea640e172dbad5fbdfed61b7313d2b422183234ff",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018127885.1/GCF_018127885.1.fna.gz",
@@ -761,7 +753,7 @@
       "etag": "5b470e2d2fb8f642c44bb90ed85610d9",
       "last_modified": "2021-05-12T15:07:19Z",
       "sha256": "7b28fe2fc54fadad6a3014e48873bab228b7dba78e74ac2a2e2194bfa628dc6b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018127905.1/GCF_018127905.1.fna.gz",
@@ -769,7 +761,7 @@
       "etag": "cf8f5abc8fd6abf77c926ae9bf850a55",
       "last_modified": "2021-05-12T15:07:22Z",
       "sha256": "a6de17eaed35f2c9a503cb798986caa46c4d0aa2990683675dccd7aab2d1989d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018127925.1/GCF_018127925.1.fna.gz",
@@ -777,7 +769,7 @@
       "etag": "3f64992be2fcbed35f0345dd9ac6f5d8",
       "last_modified": "2021-05-12T15:07:24Z",
       "sha256": "13d04ae378a0b066b0859693c3773d237c3dbb399e73c57530ffcb174cbe562a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018127945.1/GCF_018127945.1.fna.gz",
@@ -785,7 +777,7 @@
       "etag": "06c5015a8bff31f6369136ca0c5edc0b",
       "last_modified": "2021-05-12T15:07:07Z",
       "sha256": "86c44b6b65a8526710cbea043cf0153c9bf2d93e7dbd88aa6775ad62c9b7786a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018127965.1/GCF_018127965.1.fna.gz",
@@ -793,7 +785,7 @@
       "etag": "3f847c0651a982d44afb040800711628",
       "last_modified": "2021-05-12T14:07:23Z",
       "sha256": "af5b7e245e489d4223fc0b22300c6ac7baff4030661ee940223c78e98f9c498b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018128005.1/GCF_018128005.1.fna.gz",
@@ -801,7 +793,7 @@
       "etag": "642e7e092494844d72d0950b57d90b38",
       "last_modified": "2021-05-12T15:07:38Z",
       "sha256": "8c54d39a85ccda22a068e7dcc2406b56d75a970300169ee31173b7d4129c9e17",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018128045.1/GCF_018128045.1.fna.gz",
@@ -809,7 +801,7 @@
       "etag": "da39f5d3b8177bea8727fedab3aa3837",
       "last_modified": "2021-05-12T15:06:53Z",
       "sha256": "7d29d4b544addf257895415a64785f46ddd7206a8400b34c3a8fd1ec354ba9a9",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018128065.1/GCF_018128065.1.fna.gz",
@@ -817,7 +809,7 @@
       "etag": "9ba6d0b6acbae4ee07dccb74070be13c",
       "last_modified": "2021-05-12T15:07:24Z",
       "sha256": "3ea68d6afbc687dacd65e8983890c5a9a2a5ab119de5b13c2464edc5769be236",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018141765.1/GCF_018141765.1.fna.gz",
@@ -825,7 +817,7 @@
       "etag": "8c63fd06ca927c9e03fcd6e9427a4b87",
       "last_modified": "2021-05-12T07:07:32Z",
       "sha256": "1d5ba44fa560d394b09cd73b79019bb04ec0b366e790789b353b401aa1654b38",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018448725.2/GCF_018448725.2.fna.gz",
@@ -833,7 +825,7 @@
       "etag": "29924e3aadd00aa08b74a4d9679184d4",
       "last_modified": "2025-04-04T00:24:14Z",
       "sha256": "32aafa42d719765e05a14dc7dddc5e1de3e188def072bc6b345395d58ccf081d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018448775.1/GCF_018448775.1.fna.gz",
@@ -841,7 +833,7 @@
       "etag": "f77ee00af15faba5d5821ca3367a4d22",
       "last_modified": "2025-04-04T03:21:15Z",
       "sha256": "b7600465a60011a6ba98c1524d42ed4e471e444f3ff721e22bf374f20c760651",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018599045.2/GCF_018599045.2.fna.gz",
@@ -849,7 +841,7 @@
       "etag": "c7995bfddb5c7766e752c086659ebd62",
       "last_modified": "2025-05-19T22:25:22Z",
       "sha256": "7daa402ddc8f78624a53273501fd73a8cf82bc74604fb770a6a57b254b1094ed",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018603625.2/GCF_018603625.2.fna.gz",
@@ -857,7 +849,7 @@
       "etag": "538d7450d979f043decb827170b9b721",
       "last_modified": "2025-05-19T22:27:49Z",
       "sha256": "db6f66d70d8922a013780427102cc0f948f029b750b79fb3de8a3fa7e0753ae7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018603945.2/GCF_018603945.2.fna.gz",
@@ -865,7 +857,7 @@
       "etag": "6ffff4525a917a8e4b2d67574cd801ce",
       "last_modified": "2025-04-04T00:26:28Z",
       "sha256": "38adb58d200c35919156e30cd96af085746ce229e2daaafb34ff6b8d87294054",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018619395.2/GCF_018619395.2.fna.gz",
@@ -873,7 +865,7 @@
       "etag": "65c6b8fd770e95ca931e8e93b1fc6543",
       "last_modified": "2025-04-04T00:23:54Z",
       "sha256": "a39b2520bdb554ba3c3136bada4658b55e837a6a066c3fff9e2150ee9dd2fabe",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018919275.2/GCF_018919275.2.fna.gz",
@@ -881,7 +873,7 @@
       "etag": "28570403c685e5b0335395692298ee67",
       "last_modified": "2025-04-11T15:22:08Z",
       "sha256": "f4c17a19b571fa8c701639f80427a345f1f45d9e1cb3c088c880f6f98e6bbdc7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018985475.2/GCF_018985475.2.fna.gz",
@@ -889,7 +881,7 @@
       "etag": "cc5b36a5049cbb052e5bc119d23ce823",
       "last_modified": "2025-04-04T00:23:53Z",
       "sha256": "16164a5a0dc8dd5d2c26f1009eefa35bcbc7f329961a8d5315946611373552c5",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_018985535.2/GCF_018985535.2.fna.gz",
@@ -897,7 +889,7 @@
       "etag": "7883c1e06f1f0a29bd50f76c465accea",
       "last_modified": "2025-04-04T00:27:10Z",
       "sha256": "746a2458f46507dc309d8a9b9a0605c1bae6c0ed0f215b67a822c471a14e2d4b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019021805.1/GCF_019021805.1.fna.gz",
@@ -905,7 +897,7 @@
       "etag": "8946ae39248358da5e3acc1806deebd4",
       "last_modified": "2021-06-25T11:09:32Z",
       "sha256": "141a455b9a0072b47846d511d8f8cbc4958a005655c5a7f6e2d8078b75977b1a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019047825.1/GCF_019047825.1.fna.gz",
@@ -913,7 +905,7 @@
       "etag": "a596d0d0444ae62f298d0fbeb595fd92",
       "last_modified": "2021-06-29T12:12:04Z",
       "sha256": "f0c2b7bf2d5040b45d8ad37176cda7f417088308120cc2b35f99ec90151316be",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019249655.2/GCF_019249655.2.fna.gz",
@@ -921,7 +913,7 @@
       "etag": "ba5bb72a4c5a8ed4559e66af9d37dff3",
       "last_modified": "2023-11-10T04:50:34Z",
       "sha256": "81b6f4bc1bf9d59c6a61d376c78b3191d015ba7217a5fda8047ebf6cee9b98ff",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019249755.2/GCF_019249755.2.fna.gz",
@@ -929,7 +921,7 @@
       "etag": "931d164edfe914fc8119bb3e9145fc5d",
       "last_modified": "2025-06-29T20:21:48Z",
       "sha256": "de302f2814db40b64921f07b2b66e0067dbed6e094c1dcbb700d9fd82cb0e939",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019249765.2/GCF_019249765.2.fna.gz",
@@ -937,7 +929,7 @@
       "etag": "59fabb85e291c2a329ae1b68ee9a7df9",
       "last_modified": "2025-06-29T20:21:48Z",
       "sha256": "2e566ffd1e45d55cc22ef81af8fd1c77e07dfac68bd38e502948abcb3eecf40a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019249805.2/GCF_019249805.2.fna.gz",
@@ -945,7 +937,7 @@
       "etag": "6a01cf1644c642035ebb79b20dbbc81c",
       "last_modified": "2025-06-29T20:21:43Z",
       "sha256": "44f76737462c62410198033ba453036030e208d3ac374db7061db4eadc1e47ce",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019334565.1/GCF_019334565.1.fna.gz",
@@ -953,7 +945,7 @@
       "etag": "46ca580faa37d8ee7155001071cde49b",
       "last_modified": "2021-07-28T04:23:43Z",
       "sha256": "0af491012e799d3f40c39eda200f2886ae5692f4a878da655d5f25e0440424f2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019336935.2/GCF_019336935.2.fna.gz",
@@ -961,7 +953,7 @@
       "etag": "0cf35848986d6a8ed41aa80062af723a",
       "last_modified": "2025-04-04T01:21:42Z",
       "sha256": "fd6613744c9ecec4ed890dab87c2b237c07616fdda5225f92a187e0952c03bcf",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019336965.2/GCF_019336965.2.fna.gz",
@@ -969,7 +961,7 @@
       "etag": "245d4b83992ebf937869fcba2921f592",
       "last_modified": "2025-05-19T22:27:14Z",
       "sha256": "44b73224db50d8898a4eaa6b862f5ffc6a528328902a2489f76cdd37bcbd1d35",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_019856435.1/GCF_019856435.1.fna.gz",
@@ -977,7 +969,7 @@
       "etag": "9d8b0d71fa7316982493d40c85a314fd",
       "last_modified": "2021-09-04T10:14:53Z",
       "sha256": "d98553ab9aa93103e5eb024ca24bebd1788e71a6aee75cbdeec021c0331732cb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020042585.1/GCF_020042585.1.fna.gz",
@@ -985,7 +977,7 @@
       "etag": "0f4bc07a08a144e6498adaf1b851795a",
       "last_modified": "2021-09-28T22:15:31Z",
       "sha256": "8ddec4d84bac117cf3cb5b2a0a0b31b5a31a8ef3a0911084f34d7241e13301f4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020042605.1/GCF_020042605.1.fna.gz",
@@ -993,7 +985,7 @@
       "etag": "c0e92b9dcff069292f10a0cc65c00b85",
       "last_modified": "2021-09-28T23:15:41Z",
       "sha256": "16637d0ce216364562e8ac60c7ff08836934fd7990f66a656d85fde360286148",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020097335.1/GCF_020097335.1.fna.gz",
@@ -1001,7 +993,7 @@
       "etag": "8966a6498469ae44525c76b909bbe556",
       "last_modified": "2021-09-29T14:11:54Z",
       "sha256": "f8c06f129a825ddc2f54611d9e6a35eb3ccf1cb86f81cff9c4f4fcb8f7ce7df5",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020735445.1/GCF_020735445.1.fna.gz",
@@ -1009,7 +1001,7 @@
       "etag": "72c9f037679b740a7d1271548e6f68ff",
       "last_modified": "2023-07-30T21:29:06Z",
       "sha256": "449ffe832ecadf29912080d80eafdcb19b6e9d7b475ba8631fdc3580be6cdeb7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020735765.1/GCF_020735765.1.fna.gz",
@@ -1017,7 +1009,7 @@
       "etag": "659c87ae0812a6b125d4a8a1c482c235",
       "last_modified": "2021-11-05T11:10:13Z",
       "sha256": "b3e1c9e2f3e677877664c36b7f406435c43bc94381cc96328df6070fc78d00f1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020735785.1/GCF_020735785.1.fna.gz",
@@ -1025,7 +1017,7 @@
       "etag": "8f40dc749e2bb6e7be2c0864743f89dc",
       "last_modified": "2021-11-05T12:08:38Z",
       "sha256": "f608e6abd127b5ba95fb92220087af11ee356e65c6c9e1e2f87a9ae38be0f848",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_020735905.1/GCF_020735905.1.fna.gz",
@@ -1033,7 +1025,7 @@
       "etag": "7b5efa831537883cbdc47d3db0c0f8a1",
       "last_modified": "2021-11-05T11:11:15Z",
       "sha256": "e183af212460e4a5a79bbf4eaf78954c4b005b56aead4641430d667e560687a8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_021497945.1/GCF_021497945.1.fna.gz",
@@ -1041,7 +1033,7 @@
       "etag": "575c044c871e44694cf81e9936a6279a",
       "last_modified": "2022-01-20T13:32:34Z",
       "sha256": "c3c26ead35545fb0f91a44a6e8aabe38ea488f2e234fe7fbaf8cef637f7915b7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_022068285.1/GCF_022068285.1.fna.gz",
@@ -1049,7 +1041,7 @@
       "etag": "468430e606dd49c9ac0f12cdf0d2100f",
       "last_modified": "2022-02-11T15:09:18Z",
       "sha256": "57195400315315670ce8ef1082ffa73ecdd0c0d4079eb4cebc8e46c9f09d4da2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_022749195.1/GCF_022749195.1.fna.gz",
@@ -1057,7 +1049,7 @@
       "etag": "df0d11051fbb849f95969e8ff5dba308",
       "last_modified": "2022-03-30T17:09:01Z",
       "sha256": "9caee025698a253fff608b69f2062fded0058ea48ec1de59f6d4799e4aaed793",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_022810625.1/GCF_022810625.1.fna.gz",
@@ -1065,7 +1057,7 @@
       "etag": "4c5fe7cc4d19d09df6292b18cf5c77c8",
       "last_modified": "2022-04-06T13:09:01Z",
       "sha256": "38775ba6e2ceb8b05e5ab924176550844307f49db6b1726223ac8bb1271eec54",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_022936265.1/GCF_022936265.1.fna.gz",
@@ -1073,7 +1065,7 @@
       "etag": "a2246151b226bc54fc4b4ec9467f356f",
       "last_modified": "2022-04-15T09:24:56Z",
       "sha256": "0c445def755cfb347787947b5ddc781b07fad411a4b3b4917a1612190be55ab1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_023167545.1/GCF_023167545.1.fna.gz",
@@ -1081,7 +1073,7 @@
       "etag": "e79dcdef9f05071a9647cb6998fa2356",
       "last_modified": "2022-05-04T01:11:29Z",
       "sha256": "0ef955949d31109ab593e96e514b7bc6c529b9f5d4e1bb309957e9516200ec3e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_023611505.1/GCF_023611505.1.fna.gz",
@@ -1089,7 +1081,7 @@
       "etag": "5c684e8d570cc1f16853388877aa5e55",
       "last_modified": "2022-06-01T19:17:50Z",
       "sha256": "771441fde20013bfbc08d2bb94e458d5d2426cd18560f564eb820b5ecb512b1e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_023822465.1/GCF_023822465.1.fna.gz",
@@ -1097,7 +1089,7 @@
       "etag": "7e370eec003797eafe293b689dc0cd39",
       "last_modified": "2022-06-22T13:09:24Z",
       "sha256": "8e41c683fa4b9e2317fab79d8d90bf8dc00dd62108e71aff1f8482586e33cec7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_024399395.1/GCF_024399395.1.fna.gz",
@@ -1105,7 +1097,7 @@
       "etag": "574a579a9b7b715fcc2493dc94a89af7",
       "last_modified": "2022-07-31T05:09:07Z",
       "sha256": "73b6376f7b5f41d55bfd4b4349784dd574f2a991307787f9c7824fb3f9e8afdf",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_024399415.1/GCF_024399415.1.fna.gz",
@@ -1113,7 +1105,7 @@
       "etag": "be8b6b1bcc4106b6f12d3cb73c6ce118",
       "last_modified": "2022-07-31T05:10:22Z",
       "sha256": "e6bf25a2b0ec1a40d08cfc88aa7226bcec6032b044903cb18553dada1d1809d8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_024703115.1/GCF_024703115.1.fna.gz",
@@ -1121,7 +1113,7 @@
       "etag": "872de09871b4b4e3250c50459650eaaf",
       "last_modified": "2022-08-17T13:09:54Z",
       "sha256": "1456d4608b9b831dc8b9eae4f3f24ff0f39d628597bbc94f451298285fe7dfe7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_024732405.1/GCF_024732405.1.fna.gz",
@@ -1129,7 +1121,7 @@
       "etag": "af32c749c3ea2fc63c64523f132d6a07",
       "last_modified": "2022-08-25T11:52:20Z",
       "sha256": "90a51ae0a2004b918fbbb1cf7d81f57e214be4e4ce8c7413c57b5de4c5006293",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_024752555.1/GCF_024752555.1.fna.gz",
@@ -1137,7 +1129,7 @@
       "etag": "50a47a015bbc86e8dcb8f86eba72832c",
       "last_modified": "2022-08-30T11:14:49Z",
       "sha256": "198cbcae8d38c08b20248012545d00076d184ed19eecd90545efb9194352e7b1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_025151535.1/GCF_025151535.1.fna.gz",
@@ -1145,7 +1137,7 @@
       "etag": "39b874e81cc96297edd8dcc5c581c779",
       "last_modified": "2023-07-30T21:54:34Z",
       "sha256": "77e0b480eb47115be6d15092c04d52c7b6312bde7ac635afc441839a97fca6bf",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_025913735.1/GCF_025913735.1.fna.gz",
@@ -1153,7 +1145,7 @@
       "etag": "126c7c19a7986640840001f9ee7e4f16",
       "last_modified": "2022-11-01T15:09:45Z",
       "sha256": "855926155deb48b05b409ad0ace3e34a9b90c34f2cf4de0e4fbd57b8bbe46f30",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_026692645.1/GCF_026692645.1.fna.gz",
@@ -1161,7 +1153,7 @@
       "etag": "7e17c0e2920198c40f548b4ea0f6b1f7",
       "last_modified": "2022-12-09T16:12:49Z",
       "sha256": "7182b0c65277b9a11b8b93c573fd872c908632d4e29acddb682335a365780d89",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_027474865.2/GCF_027474865.2.fna.gz",
@@ -1169,7 +1161,7 @@
       "etag": "9a9953df852f8c2884f64ceb3dfcb921",
       "last_modified": "2023-02-16T12:39:02Z",
       "sha256": "a0bb2e3920cbec5f5aaa20124947adb236f3524a4917b85fff58868d4f7f7a4c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_027943785.1/GCF_027943785.1.fna.gz",
@@ -1177,7 +1169,7 @@
       "etag": "4c44389d29ad84ed872a46f47a849f5e",
       "last_modified": "2023-05-15T06:23:48Z",
       "sha256": "c42e77845b984a16f34e2ab9fd37f165acafbe92c451d24c0491a5e5d7f29438",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_028335105.1/GCF_028335105.1.fna.gz",
@@ -1185,7 +1177,7 @@
       "etag": "8157487dadc6de5d1596a18716917bba",
       "last_modified": "2023-02-02T22:21:43Z",
       "sha256": "cc4d809270c62e46fa41da5e0e0313469e999441891ca9c12e8eccaa7cb99a07",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_028621995.1/GCF_028621995.1.fna.gz",
@@ -1193,7 +1185,7 @@
       "etag": "aa69ae8ada61d689ea1511d659f626f4",
       "last_modified": "2023-02-18T15:16:38Z",
       "sha256": "0b1ce365198223054d0d67a65acf9884861e7cb48bfd6616ce56d7052ea8a6f7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029011235.1/GCF_029011235.1.fna.gz",
@@ -1201,7 +1193,7 @@
       "etag": "6a57093d6c174b3bd304d16cb1649bc8",
       "last_modified": "2023-03-08T05:07:37Z",
       "sha256": "1bffebca78be9eda9cf962a3fa9bb34c237bf1f818a6b5441f5f59a325049a5c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029011295.1/GCF_029011295.1.fna.gz",
@@ -1209,7 +1201,7 @@
       "etag": "d6b48663ecb50d769dd368e809a12052",
       "last_modified": "2023-03-08T05:08:03Z",
       "sha256": "07b2047061f105a1c1717718a8a44dbc71f4360e685c8663c31992b57db74b92",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029011355.1/GCF_029011355.1.fna.gz",
@@ -1217,7 +1209,7 @@
       "etag": "11ad9faab2df1993b5a04b2a889a40f0",
       "last_modified": "2023-03-08T05:08:21Z",
       "sha256": "47e257b224a55fed3bcca13e53fe2c08caa0b172582502c6978df6eedcfc113d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029011615.1/GCF_029011615.1.fna.gz",
@@ -1225,7 +1217,7 @@
       "etag": "9c9cb0b1cd5faac9d06cbb928e4d7ced",
       "last_modified": "2023-03-08T05:08:24Z",
       "sha256": "6db385970f71457651a7ec998d0b7e3dbe6a618afea062cfc52aabe8a3fe0afd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029011905.1/GCF_029011905.1.fna.gz",
@@ -1233,7 +1225,7 @@
       "etag": "b689191f8cc495cf671a10fb258aed54",
       "last_modified": "2023-03-08T05:08:22Z",
       "sha256": "55e613a3f9eb742128039c2fd9207f6d468837a589d4351773124dcfde2959d2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029234065.1/GCF_029234065.1.fna.gz",
@@ -1241,7 +1233,7 @@
       "etag": "daebe551497d03d21485ab5cb8889cf5",
       "last_modified": "2023-03-19T16:48:16Z",
       "sha256": "d1d7497ed83cd5eb5bb06f02e21267017c3fe601560ce5ae8a665243da582cde",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_029542545.1/GCF_029542545.1.fna.gz",
@@ -1249,7 +1241,7 @@
       "etag": "80cb3240b8b75085306647e4708d1c93",
       "last_modified": "2023-04-04T11:18:40Z",
       "sha256": "860f65cd080029666f089b12fbac6263f46e756ad9cd72f2e0104771ff62dcdf",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_030034715.1/GCF_030034715.1.fna.gz",
@@ -1257,7 +1249,7 @@
       "etag": "75af02dacd7ac3cd3a7b286599d8c390",
       "last_modified": "2023-05-20T09:13:53Z",
       "sha256": "091cfec0ba353cf0bae325c850d9612cc3cc1603f9f8133ef9a2893b2ca74c84",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_030078295.1/GCF_030078295.1.fna.gz",
@@ -1265,7 +1257,7 @@
       "etag": "ad9a62b6983eb392b0c711e2f5e3428a",
       "last_modified": "2023-05-27T19:04:40Z",
       "sha256": "ea336d1d41f3faeb8d5e2d0d6f65848184dfa350a1550b730ab182066e8b9793",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_030252365.1/GCF_030252365.1.fna.gz",
@@ -1273,7 +1265,7 @@
       "etag": "8b93f7029d0de948b398d637b2ddd2ba",
       "last_modified": "2023-06-15T07:16:31Z",
       "sha256": "30a500797906455d77b1cf3a4765600b664316e80691fe8b1a6b26ac0aafc925",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_030440475.1/GCF_030440475.1.fna.gz",
@@ -1281,7 +1273,7 @@
       "etag": "ab93b7064c07bc21eabb6028a545a8e6",
       "last_modified": "2023-07-19T18:28:31Z",
       "sha256": "bdf08ef6ba853d0724fc79651aab612f05551f9da05ea9d0350dbf56e1d01715",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_030440495.1/GCF_030440495.1.fna.gz",
@@ -1289,7 +1281,7 @@
       "etag": "1bc449bae399c68f53010a5f5866e843",
       "last_modified": "2023-07-19T18:28:50Z",
       "sha256": "6d4b83f6c597bd672bdb4345decccfc9950c86a0453e9ffe572dc18bc403d27e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_031190775.1/GCF_031190775.1.fna.gz",
@@ -1297,7 +1289,7 @@
       "etag": "f461e21c5f7e9a2b9617e2b7b752916a",
       "last_modified": "2023-09-08T17:43:29Z",
       "sha256": "1a604bc1f8a0efe9bdd9a8d3e1e5719cb08e20c4dc9ec96d82dcd0c0d3d64a4e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_031191225.1/GCF_031191225.1.fna.gz",
@@ -1305,7 +1297,7 @@
       "etag": "e409393e29607854b784903f17a51547",
       "last_modified": "2023-09-09T15:32:47Z",
       "sha256": "82f796629384120fb78069c1a68f81cd9e7c808f585ad00370317f6a36b65a96",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_033096145.1/GCF_033096145.1.fna.gz",
@@ -1313,7 +1305,7 @@
       "etag": "df4bb2ace8ead963512472918b80e105",
       "last_modified": "2023-11-01T18:28:51Z",
       "sha256": "94de1c33a51898294a976941e7b61b2d6784a273608fa54abe338a1b3db5fcb1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_033096265.1/GCF_033096265.1.fna.gz",
@@ -1321,7 +1313,7 @@
       "etag": "7c5b0a555d48a5e4bf1623bf48c6a4b6",
       "last_modified": "2023-11-01T18:29:43Z",
       "sha256": "143ae8a6325bb5aa1b7b9cc635970cd302debc4d1462fb9a1b0c7a79d9646b87",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_033096725.1/GCF_033096725.1.fna.gz",
@@ -1329,7 +1321,7 @@
       "etag": "8b35519b2637a10f244af4878fb0de32",
       "last_modified": "2023-11-01T18:30:24Z",
       "sha256": "dcf0b8cc3bfddd5d201a688287e8cb38c34a9d9a1312ed99e93616b589a6c330",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_033096745.1/GCF_033096745.1.fna.gz",
@@ -1337,7 +1329,7 @@
       "etag": "5241a93c87952181bae21587187973f3",
       "last_modified": "2023-11-01T18:29:01Z",
       "sha256": "bce9793eceabfd55e09bdf30d2edadda0926382bfc1a3ed140f2f01fcded1cd4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_033798865.1/GCF_033798865.1.fna.gz",
@@ -1345,7 +1337,7 @@
       "etag": "6149326a297420e56734ce1d17ffe9f1",
       "last_modified": "2023-11-20T22:28:21Z",
       "sha256": "58f0b3161c5958ed3825955141f4f5f284399bee05142df525dbc38bf0ad7532",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_034422215.1/GCF_034422215.1.fna.gz",
@@ -1353,7 +1345,7 @@
       "etag": "8dbce6752de570023ff0227ded1574b1",
       "last_modified": "2023-12-21T19:01:12Z",
       "sha256": "d33b97734cee01eda0764d75c623676b0e75e68e709e1a997adc072c295e2aed",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_034430055.1/GCF_034430055.1.fna.gz",
@@ -1361,7 +1353,7 @@
       "etag": "a7d6e6ac727a1f20b55c82601186a8b5",
       "last_modified": "2023-12-21T20:48:40Z",
       "sha256": "f48055bc72df2d053a4a5cc43040bb4ed1bcb1839f54bf67bd423f2fdd813615",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_036323215.1/GCF_036323215.1.fna.gz",
@@ -1369,7 +1361,7 @@
       "etag": "188ee8b0284b732258b537cd6533ee96",
       "last_modified": "2026-08-06T12:32:21Z",
       "sha256": "63a1d491540dae36eb1aa491623c0846007aee11e7bdbb8559af0ce2b0b0cc76",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_036456085.1/GCF_036456085.1.fna.gz",
@@ -1377,7 +1369,7 @@
       "etag": "8145401e489fb3f737fc2905658621cb",
       "last_modified": "2024-02-11T04:22:36Z",
       "sha256": "1ff1120ec829ce95dc2d3f4cc48346671d3d6bff2189a0be085dec28eacc33f1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_036815195.1/GCF_036815195.1.fna.gz",
@@ -1385,7 +1377,7 @@
       "etag": "428d04e5264abaf3e80519399274ce0e",
       "last_modified": "2024-04-06T17:23:18Z",
       "sha256": "32931686d1f48958f6a7ae4fabb72da6be32ca5c405fe6cba85d134ab1a231a1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037248035.1/GCF_037248035.1.fna.gz",
@@ -1393,7 +1385,7 @@
       "etag": "9886bef375c3578a32eb6b7e3ef63025",
       "last_modified": "2024-04-06T16:03:53Z",
       "sha256": "916108d97908ad4ac4e84e0d0bf0b6b587c1dc4f443563f7da4ca7208b3e6426",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037889005.1/GCF_037889005.1.fna.gz",
@@ -1401,7 +1393,7 @@
       "etag": "1022d675ecd89da60e5d5e06aea982cc",
       "last_modified": "2024-04-06T17:07:53Z",
       "sha256": "f3a28b0d0f8463a61f188732471700c6582f7beb58e045a8e5b94b32bd496b8c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037889065.1/GCF_037889065.1.fna.gz",
@@ -1409,7 +1401,7 @@
       "etag": "c1268afd5325fb1ff7a6a682cb4462bd",
       "last_modified": "2024-04-06T17:08:41Z",
       "sha256": "ee2733d8d7247534e76aadcd3ed295f44b9137e78717567a97f7d5f5466b39c7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037889175.1/GCF_037889175.1.fna.gz",
@@ -1417,7 +1409,7 @@
       "etag": "40890b5795684006bc9d72308d33b8ca",
       "last_modified": "2024-04-06T17:09:32Z",
       "sha256": "ff65af699ba05896c2061aaa1f2e711618503bed272213fda4ccdb0e1a9f7e4d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037889235.1/GCF_037889235.1.fna.gz",
@@ -1425,7 +1417,7 @@
       "etag": "df7f997d11bea6c86ef8f8291aff5c92",
       "last_modified": "2024-04-07T01:23:40Z",
       "sha256": "1c692d0ba3fd2b330a418f9b424082c2530a2220b6516b07ef2626df8cd93b32",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037889265.1/GCF_037889265.1.fna.gz",
@@ -1433,7 +1425,7 @@
       "etag": "91b139ba29d2f4ee9162aa9515ea3966",
       "last_modified": "2024-04-06T17:26:01Z",
       "sha256": "4427d227a3881adc6053d9f77727914ff77ed6b96ad0bfa93059a395299b2e48",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037904225.1/GCF_037904225.1.fna.gz",
@@ -1441,7 +1433,7 @@
       "etag": "8e58137875ee861e35dad108530b5e3f",
       "last_modified": "2026-10-30T01:41:44Z",
       "sha256": "9ae6085b60b1f4e7712551471765f07884ed9f06bfa004d4833c9e572a1939c9",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037904615.1/GCF_037904615.1.fna.gz",
@@ -1449,7 +1441,7 @@
       "etag": "92c0f6b3dd80aee1dfc932c22a2cdb5a",
       "last_modified": "2026-10-30T10:34:40Z",
       "sha256": "508b0691d510bf845acedd7a952dc4d5d6b57884c89ed5294a3d3ae8f3e9b01f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037911825.1/GCF_037911825.1.fna.gz",
@@ -1457,7 +1449,7 @@
       "etag": "4d37fbac71d3ddedeeac30294c7474b3",
       "last_modified": "2026-10-30T10:34:39Z",
       "sha256": "9c75ccd972ee764960599db909aa6d5729aed79d7f710909ace293228a601e67",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037911865.1/GCF_037911865.1.fna.gz",
@@ -1465,7 +1457,7 @@
       "etag": "80d9d27ee84adcd88950829a87c917be",
       "last_modified": "2026-10-30T10:36:32Z",
       "sha256": "e0f2e1508dd965ef1915ec79de50a3bbb93ec380d353e45c4c0d77b4531e9337",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037953935.1/GCF_037953935.1.fna.gz",
@@ -1473,7 +1465,7 @@
       "etag": "115ccf23022bed92e0421bfe6730a853",
       "last_modified": "2024-04-06T17:41:10Z",
       "sha256": "de04bead90cd7dfa1002ea1acd85cc5a07548ba696e250e3491c208bd2765405",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037954885.1/GCF_037954885.1.fna.gz",
@@ -1481,7 +1473,7 @@
       "etag": "04a3626ddc8f1680e1edf1a95543dbe4",
       "last_modified": "2024-04-06T18:28:37Z",
       "sha256": "bedf3e98f8e59694cd4ff5f153412bc373c34067b65d1939eb971995ab6edee9",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_037975335.1/GCF_037975335.1.fna.gz",
@@ -1489,7 +1481,7 @@
       "etag": "ec012dc168a61615e563fdd18c6ea526",
       "last_modified": "2024-04-08T14:10:03Z",
       "sha256": "1e4f949e27156435a4788751b7fcebe80695dbf1af1cc55b6cc0b903fe355114",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_040687925.1/GCF_040687925.1.fna.gz",
@@ -1497,7 +1489,7 @@
       "etag": "4ebde3323dd6d81baa357603d95c70aa",
       "last_modified": "2024-07-15T03:22:15Z",
       "sha256": "49ca2331a3e610b4f8425f489a8cd6f4f6e33959437f4eced2c0b46a0c9a430b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_041430535.1/GCF_041430535.1.fna.gz",
@@ -1505,7 +1497,7 @@
       "etag": "78ac5b2c90f5ca36bfe5782b51b089d6",
       "last_modified": "2024-08-24T10:24:15Z",
       "sha256": "d6adf2495ab20091ab04d002060e2afc0e8a61faa40f461c3b3fbdcc37b9434f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_041430935.1/GCF_041430935.1.fna.gz",
@@ -1513,7 +1505,7 @@
       "etag": "8668f0204619fdb6f3998e98c06b98e4",
       "last_modified": "2024-08-24T11:21:37Z",
       "sha256": "44238c09c054c57ebbf02666eda272e9dd118f74c5c42a4602e9220cd40f9463",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_041431015.1/GCF_041431015.1.fna.gz",
@@ -1521,7 +1513,7 @@
       "etag": "3513eccf9a4b510a4ae9e110828fb187",
       "last_modified": "2024-08-24T11:22:01Z",
       "sha256": "b32d2612f45cf28f22de10b8521095346046a68290ce3ae4bc1343a23f9ed1bb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_041431055.1/GCF_041431055.1.fna.gz",
@@ -1529,7 +1521,7 @@
       "etag": "91ed09b46af39273a3a6250541670075",
       "last_modified": "2024-08-24T22:42:36Z",
       "sha256": "680ccaf85656230144ea275d98bb96b6a5a8ef12ce83a85a38574fc22c451366",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_041720885.1/GCF_041720885.1.fna.gz",
@@ -1537,7 +1529,7 @@
       "etag": "f2cbb725d06f1c03c4888cd0b9d9fd96",
       "last_modified": "2024-09-04T19:23:26Z",
       "sha256": "dff800c841c63c1111c8ed32b1bbf819c2be9087e378239e52837952c1e0aedb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_042198005.1/GCF_042198005.1.fna.gz",
@@ -1545,7 +1537,7 @@
       "etag": "ecd73915a3759a6f747b98f90d05ba91",
       "last_modified": "2024-09-26T08:48:51Z",
       "sha256": "d4888b2a6bd3b44fb784213d6f3403b3e7a3ff9794ba386c2a3b964baa58d59a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_042850485.1/GCF_042850485.1.fna.gz",
@@ -1553,7 +1545,7 @@
       "etag": "680b3327147f962fe8892a0f11369cf3",
       "last_modified": "2024-10-14T12:43:57Z",
       "sha256": "8eff7aea153e925b2551ef20d3ebb52a76f50b224f5a37f8ecbe41c835caf2db",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_044336495.1/GCF_044336495.1.fna.gz",
@@ -1561,7 +1553,7 @@
       "etag": "af499ac234c684629573dfd409cdefa9",
       "last_modified": "2024-11-07T07:22:57Z",
       "sha256": "2d714a06e7d9bdb23128af0ac1ac4b00c60baeaec8c9fbd1fbdb16b3f2448803",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_044336555.1/GCF_044336555.1.fna.gz",
@@ -1569,7 +1561,7 @@
       "etag": "fce5b90a921ac934383baca2984d87a7",
       "last_modified": "2024-11-07T07:22:51Z",
       "sha256": "ee9d4de06d85361c40c01567b62a4b1eec5674f9845f03532f53601c0bf21c37",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_045159925.1/GCF_045159925.1.fna.gz",
@@ -1577,7 +1569,7 @@
       "etag": "f98514ef9aef84261add7be17cbf8584",
       "last_modified": "2026-10-30T10:36:38Z",
       "sha256": "7a4053654d6f3577362ace89cb86f438aee405886a69378ce3fb4434a0419001",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_045159965.1/GCF_045159965.1.fna.gz",
@@ -1585,7 +1577,7 @@
       "etag": "356ad2ca7b7028eb8bc15ad3dd3bb5df",
       "last_modified": "2026-10-30T10:39:06Z",
       "sha256": "b911341bae8c15e9312afad6301d479307d5805c1f88dac824b782c3822685ae",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_045345565.1/GCF_045345565.1.fna.gz",
@@ -1593,7 +1585,7 @@
       "etag": "b110947b3abe9ff1db0131d3441ccedc",
       "last_modified": "2024-11-28T09:48:10Z",
       "sha256": "7801a7017e6bf46579787962d7049714b608e126f5630515a4cbeef0fa933679",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_045690165.1/GCF_045690165.1.fna.gz",
@@ -1601,7 +1593,7 @@
       "etag": "d8ddc4feb43378ff0e43fff605511b39",
       "last_modified": "2024-12-07T15:44:12Z",
       "sha256": "6dd596b98d36285d818c4c81bac53423fa92c04978bce9e544e6091a4c8fe657",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046529655.1/GCF_046529655.1.fna.gz",
@@ -1609,7 +1601,7 @@
       "etag": "1239f65dba2168133a73ce852ebdab04",
       "last_modified": "2025-01-10T04:22:32Z",
       "sha256": "0f75dde9b255a2ac10eba8b18bf839a359499a392b8675435e28af21cf7d448d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046529675.1/GCF_046529675.1.fna.gz",
@@ -1617,7 +1609,7 @@
       "etag": "e4f07af7b576206c95bd339a3b241685",
       "last_modified": "2025-01-10T04:22:11Z",
       "sha256": "c9747d51afed95979ba97735072b21fe14fed498a1f3853293e10fb06c186dbd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046531515.1/GCF_046531515.1.fna.gz",
@@ -1625,7 +1617,7 @@
       "etag": "8d0744af2b955277088998f1f4a7b9f9",
       "last_modified": "2025-01-10T04:25:39Z",
       "sha256": "de72eb2d5ae1fece9898fec1e36b018378762fad17681dc5fabb02cadb8022eb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046531545.1/GCF_046531545.1.fna.gz",
@@ -1633,7 +1625,7 @@
       "etag": "c58a10cc3fc379b88f7b293ba9b44024",
       "last_modified": "2025-01-10T04:23:42Z",
       "sha256": "24b15ee4d9a52b5b84629da849f318d295bd35e5968123b6c74cb3c24c78966e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046531555.1/GCF_046531555.1.fna.gz",
@@ -1641,7 +1633,7 @@
       "etag": "0fe10d615d90737743a937f2ee6cc9fd",
       "last_modified": "2025-01-10T04:23:46Z",
       "sha256": "a2d58627c10869aed3884a94941ff85028b99464cec3a0dcb1444686542e12e2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046531615.1/GCF_046531615.1.fna.gz",
@@ -1649,7 +1641,7 @@
       "etag": "e653d4d3864e4fe098532360b0d2883a",
       "last_modified": "2025-01-10T04:23:44Z",
       "sha256": "4758dc5d43a4d439ea3e362f0ed7568ff7a3a9b293bb04cfe195e8e9d786f742",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046531625.1/GCF_046531625.1.fna.gz",
@@ -1657,7 +1649,7 @@
       "etag": "9bdaa742289aa5462a581d58ecfa0b15",
       "last_modified": "2025-01-10T04:23:42Z",
       "sha256": "4c3504306bbc5046beacd0eaf082c660459971f7a1fc83ecbc2027f7a9e7a1ed",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_046603845.1/GCF_046603845.1.fna.gz",
@@ -1665,7 +1657,7 @@
       "etag": "58f3a91326e07f5b1406a6f7ec17ff69",
       "last_modified": "2025-01-14T03:28:09Z",
       "sha256": "95968f47596a33b0aaa2120f059a9b661c1086a6330a5f5e6d89f1bcaf11360f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_048820335.1/GCF_048820335.1.fna.gz",
@@ -1673,7 +1665,7 @@
       "etag": "01664700b5e825a4d26ad62222413ec5",
       "last_modified": "2025-03-25T09:32:12Z",
       "sha256": "d0feab9821fe41716379ec6bec200fb4725b2237936fb4966b2e89628a775938",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_049393735.1/GCF_049393735.1.fna.gz",
@@ -1681,7 +1673,7 @@
       "etag": "baa6137c3a318bb468f46d2de85d3a7f",
       "last_modified": "2025-04-11T15:22:12Z",
       "sha256": "f8b9b8f2f88dff7688757d4ebfc5b81f9cc2583c7d4179956d53567d8b6e8b54",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_049393745.1/GCF_049393745.1.fna.gz",
@@ -1689,7 +1681,7 @@
       "etag": "cb36950f3e7ae8c7d6b5bacdc3648f73",
       "last_modified": "2025-04-11T15:22:13Z",
       "sha256": "fdd1167951c606b050e3d7f005bd44102b55fe790a97d54b060557531a87c9b6",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_049393755.1/GCF_049393755.1.fna.gz",
@@ -1697,7 +1689,7 @@
       "etag": "9d2be036d2d25aabe4446d699e712a4b",
       "last_modified": "2025-04-11T15:22:27Z",
       "sha256": "b6168b3e905a788f82e431788c4c7599320262f52b34fc70342b57ca729bf4fd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_049393765.1/GCF_049393765.1.fna.gz",
@@ -1705,7 +1697,7 @@
       "etag": "e5113ac96f199d39155cc21ca7b060f5",
       "last_modified": "2025-04-11T15:21:56Z",
       "sha256": "9a366d7b973d103fe4776f6cff1bedd188c2f8350db3e425014ebb7604b17a89",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_049393805.1/GCF_049393805.1.fna.gz",
@@ -1713,7 +1705,7 @@
       "etag": "105ce0aa5ac9aa2d8b6919e3f7f32444",
       "last_modified": "2025-04-11T15:22:13Z",
       "sha256": "03b47954a620ccc7fa197b733b8cf1eeab44f69939197444d9c66260af78c339",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_049560825.1/GCF_049560825.1.fna.gz",
@@ -1721,7 +1713,7 @@
       "etag": "7decb78d6ebc123881f4330898f67ac6",
       "last_modified": "2025-04-22T14:20:20Z",
       "sha256": "cfbaf95cda443e03ed53393ff6e38927be637638c93f22acf24f2cfc2ded63f8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050217595.1/GCF_050217595.1.fna.gz",
@@ -1729,7 +1721,7 @@
       "etag": "1b7c41fdc1ff1cb0b587030ea7ea81ad",
       "last_modified": "2025-05-14T16:21:34Z",
       "sha256": "fad8364617cfdf370bd3013d230b7767abeaa09aca428b8d866c1deca1c5f267",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050220455.1/GCF_050220455.1.fna.gz",
@@ -1737,7 +1729,7 @@
       "etag": "a4495a6545427f33ad3ebd243ef807cc",
       "last_modified": "2025-05-14T20:22:10Z",
       "sha256": "ddc4fd8849112a5670fa2c2e3fc216a9e8552739b539f82928ca9d575bd2a7e2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050221055.1/GCF_050221055.1.fna.gz",
@@ -1745,7 +1737,7 @@
       "etag": "dcfa3f2a4397cb999bdfc61421e0b3eb",
       "last_modified": "2025-05-14T20:22:03Z",
       "sha256": "2f9707039ec3e5f67950218bf1ca0a7e9714c57e58edfe4150a35082c396e333",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050221165.1/GCF_050221165.1.fna.gz",
@@ -1753,7 +1745,7 @@
       "etag": "8d0f257f1f45c96a72d7a2e3f37d1035",
       "last_modified": "2025-05-14T20:21:43Z",
       "sha256": "9da92ef6ead7b93dcfb8f761c7c7399dccb0362dd96f6ef607b7f60a6e2c3131",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050221615.1/GCF_050221615.1.fna.gz",
@@ -1761,7 +1753,7 @@
       "etag": "badcf4dbd179c2cd9804ac4c1c9b55a9",
       "last_modified": "2025-05-14T20:22:00Z",
       "sha256": "fd55b06c13dee0cbebd4b440e843df1af0f576bac9b5e986bf586df5f807022d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050222825.1/GCF_050222825.1.fna.gz",
@@ -1769,7 +1761,7 @@
       "etag": "d349fd961757b469097c824a5f3d9432",
       "last_modified": "2025-05-14T21:21:42Z",
       "sha256": "a68dc8fcadf5a9ef47467551550e71a0adfcd7e3a79aad1118de603cbd8d9ab5",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050223295.1/GCF_050223295.1.fna.gz",
@@ -1777,7 +1769,7 @@
       "etag": "15ad9553868c4663b86489e977dc34f7",
       "last_modified": "2025-05-14T21:21:32Z",
       "sha256": "7cab7a619933e4a372518dd3a75121b6e16a3eadd05b8a7c82d1ae00fca9d589",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050223855.1/GCF_050223855.1.fna.gz",
@@ -1785,7 +1777,7 @@
       "etag": "4efa170da8f29329ef3c3c456a57382a",
       "last_modified": "2025-05-14T21:21:46Z",
       "sha256": "15d9d94c05df206fbb087b06a26500c9e55ef9cc0dc7ac0024cac2b4032cccd8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050225395.1/GCF_050225395.1.fna.gz",
@@ -1793,7 +1785,7 @@
       "etag": "dc1d603c8d1f4f5059b67046bf246860",
       "last_modified": "2025-05-14T21:21:48Z",
       "sha256": "49af36b918da82dbd8080006d16d675f2d4f6027ca9e24a8000c7332724c0f08",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050225505.1/GCF_050225505.1.fna.gz",
@@ -1801,7 +1793,7 @@
       "etag": "f0c97f69fcc1b2896a37e3886734da64",
       "last_modified": "2025-05-14T21:21:24Z",
       "sha256": "9b38d862d591551ea0cd6eb6fc9d7beabd43e5a61ef8badb0516f838c4477f9c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050225895.1/GCF_050225895.1.fna.gz",
@@ -1809,7 +1801,7 @@
       "etag": "239eafe6f70b3c760a91eb2af4510c75",
       "last_modified": "2025-05-14T21:21:34Z",
       "sha256": "4acf2ee82e23d906ec448eea84bc4f9f0b3b9b35abd8c4148378ca1de2732cdd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050228045.1/GCF_050228045.1.fna.gz",
@@ -1817,7 +1809,7 @@
       "etag": "0ab68ece8376ae6de770f821a3660abb",
       "last_modified": "2025-05-14T21:21:51Z",
       "sha256": "2becb0524f2465b1993895dad1798fde7709d96ee325cf129899fb34dd6f1f9d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050228515.1/GCF_050228515.1.fna.gz",
@@ -1825,7 +1817,7 @@
       "etag": "6d19750c6580b7f4059ff0760026af6e",
       "last_modified": "2025-05-14T21:21:44Z",
       "sha256": "59845effdb71abd0dd088c8393d216aa83c0179c0beec1494b6841c36970125c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050229115.1/GCF_050229115.1.fna.gz",
@@ -1833,7 +1825,7 @@
       "etag": "eea76dc3df7dc4b313bf13e9dc9f9fce",
       "last_modified": "2025-05-14T21:21:45Z",
       "sha256": "0abf504cb0fc13674f8a2003b3723f446cd089927db39869d1def70425f12518",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050229185.1/GCF_050229185.1.fna.gz",
@@ -1841,7 +1833,7 @@
       "etag": "746c860b7fba1715e1c23727911b7a76",
       "last_modified": "2025-05-14T21:21:24Z",
       "sha256": "48a5d2897a9d883540948a62bb09b719334147062b3ed7c206a8e853e7283bf4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050231635.1/GCF_050231635.1.fna.gz",
@@ -1849,7 +1841,7 @@
       "etag": "340806a69c6dfb6ae6eaf2c871581009",
       "last_modified": "2025-05-14T21:21:35Z",
       "sha256": "2cc74363e68bb22dd9ca9f9d69ed9955b181e5e6bc412b433f9c7eaa5cfc814e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050234515.1/GCF_050234515.1.fna.gz",
@@ -1857,7 +1849,7 @@
       "etag": "edad21f604c7ea1d1c52b583abda1d07",
       "last_modified": "2025-05-14T21:21:25Z",
       "sha256": "6d77f2660005cac083d6a5642c3125d0fd97608b68dd9c85fdfec179b61b5442",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050562185.1/GCF_050562185.1.fna.gz",
@@ -1865,7 +1857,7 @@
       "etag": "0e343ec8f7f97f1840c16b3bdefd022d",
       "last_modified": "2025-05-25T20:22:41Z",
       "sha256": "1b1b27a2aeba47009b52182ebfc654917abe013e66ab87ff35517a45411c6de3",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_050613235.1/GCF_050613235.1.fna.gz",
@@ -1873,7 +1865,7 @@
       "etag": "acce954853f0db72ba1f3e8f1bdb5dfc",
       "last_modified": "2025-05-31T13:28:46Z",
       "sha256": "2ccd2e375179f0d5b34d6dfa4e9a675a717201fe2827d186bbe2ffea6393e26e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051107055.1/GCF_051107055.1.fna.gz",
@@ -1881,7 +1873,7 @@
       "etag": "361b88ab96a97c0389e582d57cf5d76c",
       "last_modified": "2025-06-28T00:23:30Z",
       "sha256": "4d7f3a9da6ee6c729212cd21e19697c1185927e64b6554430a90d098ff4f9c90",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051132655.1/GCF_051132655.1.fna.gz",
@@ -1889,7 +1881,7 @@
       "etag": "5aa588cf6fd00e7fda97f6dc084c7a10",
       "last_modified": "2025-06-30T20:21:38Z",
       "sha256": "6f6b6b1a0aac655e4974892342096c022236007889c863a56ba1dadffc7efc5d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051132665.1/GCF_051132665.1.fna.gz",
@@ -1897,7 +1889,7 @@
       "etag": "a070954811f0ee7449ba8040c2bc7d14",
       "last_modified": "2025-06-30T20:21:36Z",
       "sha256": "208cfd4b04d851c15a5729c54dd544dee45a64da49760090b5eb633097d89db7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051132725.1/GCF_051132725.1.fna.gz",
@@ -1905,7 +1897,7 @@
       "etag": "51a994141fdb27c9afe065f9fcc12e14",
       "last_modified": "2025-06-30T20:21:30Z",
       "sha256": "3bfe1764610a22ffcfee8cfc809a2611bf708599078bb5526fe9e2a283f542da",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051398895.1/GCF_051398895.1.fna.gz",
@@ -1913,7 +1905,7 @@
       "etag": "4dc0fceba49e29b88de62ef1cbdb0d6c",
       "last_modified": "2025-07-19T20:21:12Z",
       "sha256": "1a60a7ce8a356a6227d7066d77082f19c4f89239edaf675acffe423e7ce18d73",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051546135.1/GCF_051546135.1.fna.gz",
@@ -1921,7 +1913,7 @@
       "etag": "0b6e0e0ac9cb97349bf77889cf653be2",
       "last_modified": "2025-07-30T10:12:44Z",
       "sha256": "4bd972f5f2030f2e55c93bbb11214451f0643cabce03c8c72b57db3c797d2a99",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051861795.1/GCF_051861795.1.fna.gz",
@@ -1929,7 +1921,7 @@
       "etag": "ee6255a195b6ec051765431b886efcdf",
       "last_modified": "2025-08-09T00:36:43Z",
       "sha256": "3be6d8555fbdcc7b9d06e4e550755834c1fff655b707773f142908ba63769802",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051861805.1/GCF_051861805.1.fna.gz",
@@ -1937,7 +1929,7 @@
       "etag": "80c5947d8ce3ebc83388693437221e8e",
       "last_modified": "2025-08-09T00:37:15Z",
       "sha256": "7e14ef64b2a5f035bbde9ca712035c8019ce0bc53595ba4b2b656ba29ab01036",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_051861815.1/GCF_051861815.1.fna.gz",
@@ -1945,7 +1937,7 @@
       "etag": "ec05e60e713b99dbf450b998d7fb9f73",
       "last_modified": "2025-08-09T02:23:31Z",
       "sha256": "d4ef0912ec006c273253ae88d38fc25feb3e57b79762341b1b7e518f48655f87",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_052343385.1/GCF_052343385.1.fna.gz",
@@ -1953,7 +1945,7 @@
       "etag": "317617439077bdc8e9c33d47aa4fd9d0",
       "last_modified": "2025-09-01T06:22:02Z",
       "sha256": "62b4a69319ccd1f1da13d9e7291e356b67ddc3f37322f8c33d4ec7b62116c85c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_052434055.1/GCF_052434055.1.fna.gz",
@@ -1961,7 +1953,7 @@
       "etag": "5817d0f8d6aa25fda4b58867e357eee4",
       "last_modified": "2025-09-07T16:21:44Z",
       "sha256": "b08252c94a8df25073c2433185cd80df0f963ba40487eb58fd8680f719b99520",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_052434765.1/GCF_052434765.1.fna.gz",
@@ -1969,7 +1961,7 @@
       "etag": "e0286af092136030b35c49cbbcde5a84",
       "last_modified": "2025-09-07T16:21:39Z",
       "sha256": "3d45a29011a05be10edb8743fea958215df7a2e5cf39c11d7940760578dab473",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_052434985.1/GCF_052434985.1.fna.gz",
@@ -1977,7 +1969,7 @@
       "etag": "dc13da943feacd96c72ae46ffd8e40aa",
       "last_modified": "2025-09-07T16:21:50Z",
       "sha256": "469ad7d90675acfafdde74dc9481087cdce023c41103af40d70b6a58e4263512",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_054402015.1/GCF_054402015.1.fna.gz",
@@ -1985,7 +1977,7 @@
       "etag": "67afbeac8e5ed7cc8dc66b6e1bea4d12",
       "last_modified": "2026-01-09T21:22:14Z",
       "sha256": "379d12d571e4fc1372912910ad532c19624f84737f65160bc7272dc26cb2118a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_054890165.1/GCF_054890165.1.fna.gz",
@@ -1993,7 +1985,7 @@
       "etag": "6936479843b21af9b2bd9c8a886cfcdb",
       "last_modified": "2026-02-05T10:36:48Z",
       "sha256": "560b5dfee62ab825e07f596573f85aebfd44720857076f1cf786ec66b0d7d8a2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055361975.1/GCF_055361975.1.fna.gz",
@@ -2001,7 +1993,7 @@
       "etag": "66abd1d936f5dabe6d94ddded14965a6",
       "last_modified": "2026-02-25T14:37:51Z",
       "sha256": "ac5c7df0105e7612b1c0758509a2a541595b1d6cea8f9b712046e7306579a323",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055523395.1/GCF_055523395.1.fna.gz",
@@ -2009,7 +2001,7 @@
       "etag": "851b8bb3015e5f60089f9d96a292f84f",
       "last_modified": "2026-02-28T00:21:56Z",
       "sha256": "17fd4104f7d9f48d86afebf7b8fbe7642a423fe73bc19d000890ef15d4add843",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055523415.1/GCF_055523415.1.fna.gz",
@@ -2017,7 +2009,7 @@
       "etag": "6e2019a6bc7a43074701386d4973f707",
       "last_modified": "2026-02-28T00:21:57Z",
       "sha256": "c6f5cd647e057273f84856aad47013dd5cdb09f48e15062ab3ac9f8f0e87a448",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055523435.1/GCF_055523435.1.fna.gz",
@@ -2025,7 +2017,7 @@
       "etag": "d2fa4f014f0eea889320ed6f535313d1",
       "last_modified": "2026-02-28T00:22:00Z",
       "sha256": "f99098d3f81d251c4d15530f335e19b18f6615516e631d8ece51d3afd1308462",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055536825.1/GCF_055536825.1.fna.gz",
@@ -2033,7 +2025,7 @@
       "etag": "013478c36c00bf7fd1629236e3c1b0a8",
       "last_modified": "2026-03-04T04:23:53Z",
       "sha256": "ea7e0cdbaa36af9aaecd7a763b7a8c34b8719725766d2e2670f0d37362d53046",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055537495.1/GCF_055537495.1.fna.gz",
@@ -2041,7 +2033,7 @@
       "etag": "996a6e32eb96d79404361e56ce91be64",
       "last_modified": "2026-03-04T05:34:26Z",
       "sha256": "1e794fea7393c6541f5a98767ad97f96dbc317f897c4e94c1d8bae39d8726ef8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055538785.1/GCF_055538785.1.fna.gz",
@@ -2049,7 +2041,7 @@
       "etag": "79890d233174a055499409d9b8eda3c0",
       "last_modified": "2026-03-04T05:33:37Z",
       "sha256": "6ed0cc2f523391c1b45857d265cef08ecd00040ac859abeaff9217c77b607515",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055597865.1/GCF_055597865.1.fna.gz",
@@ -2057,7 +2049,7 @@
       "etag": "41cc69976178388590caeab94420152a",
       "last_modified": "2026-03-06T01:32:19Z",
       "sha256": "dfd4d3f4b174b18295b3284404de835e9ce7440cde94e12f21f6b1b84377862b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_055797435.1/GCF_055797435.1.fna.gz",
@@ -2065,7 +2057,7 @@
       "etag": "31c58f65c74b7fe104e55f048f4d59e7",
       "last_modified": "2026-03-14T05:43:24Z",
       "sha256": "bc67627b942c3cafae1f72b76dd43a3f9e06bd7b4b6402ed72c312edced487e9",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_056333145.1/GCF_056333145.1.fna.gz",
@@ -2073,7 +2065,7 @@
       "etag": "6d6da6285ca7ed7666ba1eb7d3c9c733",
       "last_modified": "2026-03-29T18:59:04Z",
       "sha256": "2eade6716f08a753ab70fea0a8cdb160b7a659e44d456aaa809203d348b82a83",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_056820305.1/GCF_056820305.1.fna.gz",
@@ -2081,7 +2073,7 @@
       "etag": "9750f86a897de927e92fb761c2ef3a7e",
       "last_modified": "2026-10-30T10:36:38Z",
       "sha256": "44372635e0c3cc5b695bf3cc361926379f449f137045fd5b2481f8214d0a28b2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_056895335.1/GCF_056895335.1.fna.gz",
@@ -2089,7 +2081,7 @@
       "etag": "f169d8658c5328cc40960478574a0db5",
       "last_modified": "2026-04-27T23:41:20Z",
       "sha256": "7fb081dfd736f415d921299f1738dd301e0e9b29391b84189a1dd3322d1a85a6",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_057218265.1/GCF_057218265.1.fna.gz",
@@ -2097,7 +2089,7 @@
       "etag": "26dfb626f618b946d4b71906bad7a463",
       "last_modified": "2026-05-09T13:54:59Z",
       "sha256": "b296f633cd0b22b3c6408133cfa29c6ea39f826b08b359ae8e13b40d0599e8d4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_057218275.1/GCF_057218275.1.fna.gz",
@@ -2105,7 +2097,7 @@
       "etag": "71e249227cde6a03b54b6f31c7495aa8",
       "last_modified": "2026-05-09T11:38:59Z",
       "sha256": "38146f0ea76d8b8de1c0070f03c8572722fe8eff62582620e13cee2f8f6060e3",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_057220555.1/GCF_057220555.1.fna.gz",
@@ -2113,7 +2105,7 @@
       "etag": "9260957010da60d6bfd126bdccdc6548",
       "last_modified": "2026-05-09T11:39:18Z",
       "sha256": "8b943bd6a5b5c60ec1ac61a2b3bd9283364583691bd23a2d779a55e35fbc1715",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_057440595.1/GCF_057440595.1.fna.gz",
@@ -2121,7 +2113,7 @@
       "etag": "1a1c1aad43136a64b9402c9d4639200b",
       "last_modified": "2026-05-15T08:37:38Z",
       "sha256": "55ad2a940e54a1cccc43b9cb38f976340b26bf3d5442d0efbd14e6b8d6891308",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_057981985.1/GCF_057981985.1.fna.gz",
@@ -2129,7 +2121,7 @@
       "etag": "a5bbed4ac3b31c49f9d38a13cbd8fef8",
       "last_modified": "2026-06-07T19:37:41Z",
       "sha256": "b59f417cd828ff65eebb01e1c1473c7b58b06074a2fa668ab1403660c6b051a2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_058308675.1/GCF_058308675.1.fna.gz",
@@ -2137,7 +2129,7 @@
       "etag": "5e0217dc5a49b0cf4fa59c04c20ee4a8",
       "last_modified": "2026-06-24T14:22:10Z",
       "sha256": "64e5f271ca7d84f554507c099c3086ac6b0ec0a514615d91acfa4fd7cb7a6ddb",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059111725.1/GCF_059111725.1.fna.gz",
@@ -2145,7 +2137,7 @@
       "etag": "57b76b26dfcf2c292d7703ea31902c4c",
       "last_modified": "2026-07-11T07:23:57Z",
       "sha256": "77d5b511102ffe9cc4213fe59d501a402b9d81dacef508643392f657a52d419d",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059111745.1/GCF_059111745.1.fna.gz",
@@ -2153,7 +2145,7 @@
       "etag": "b61aa2e21149fa7951abbf8a8cb702e1",
       "last_modified": "2026-07-11T07:23:35Z",
       "sha256": "076917d690ad5219c70eba61c3196d945b167064e1101959499f3af9e5d0b4fa",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059112045.1/GCF_059112045.1.fna.gz",
@@ -2161,7 +2153,7 @@
       "etag": "8916ad6c3992990d32855472519b5cef",
       "last_modified": "2026-07-11T08:23:34Z",
       "sha256": "2f12007ea548d17db443961427e0fc0181bb3007a44694013158982031ecba91",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059112205.1/GCF_059112205.1.fna.gz",
@@ -2169,7 +2161,7 @@
       "etag": "c79abd4950f7c394845846095fd9327e",
       "last_modified": "2026-07-11T08:22:58Z",
       "sha256": "5dc8ee7d3e4eb3296b12ca3132590cefe3019e4e3ecf25b7cfc3350db66e1ee2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059448845.1/GCF_059448845.1.fna.gz",
@@ -2177,7 +2169,7 @@
       "etag": "62ade2335a51b290c4dcfdf0d5882afc",
       "last_modified": "2026-07-18T06:23:40Z",
       "sha256": "86b5bdf85674c25f1abb10485b8e7a8d79eaddd79555cd61810b96422703a9b1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059639275.1/GCF_059639275.1.fna.gz",
@@ -2185,7 +2177,7 @@
       "etag": "e797f22993cc3f9114fc0c1fedc64824",
       "last_modified": "2026-07-30T00:24:05Z",
       "sha256": "da4cd77e54eba17c55099fe95ffeac1ba76970d1e9e40cfbc2a7b085c98fb480",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059725115.1/GCF_059725115.1.fna.gz",
@@ -2193,7 +2185,7 @@
       "etag": "aac1eb9d81724d88f4e7fb3e7d91e2bd",
       "last_modified": "2026-08-02T17:24:19Z",
       "sha256": "f9ad31d5c119687e361b3f7d369db63cf586de4f904ad115e1b307e3fb33fb32",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_059725185.1/GCF_059725185.1.fna.gz",
@@ -2201,7 +2193,7 @@
       "etag": "605cd9504b9ec8d21eb908d4b0ead880",
       "last_modified": "2026-08-02T17:24:05Z",
       "sha256": "bd82028b48c1ed1dee3dad2f5f037cb10875cbf7edf5caabea0d55a10c20b309",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_060276355.1/GCF_060276355.1.fna.gz",
@@ -2209,7 +2201,7 @@
       "etag": "cd4a2156a20e1a9a27a57a0a5800fc4f",
       "last_modified": "2026-08-22T18:24:11Z",
       "sha256": "62c1bd9f1c477f62522af7e5022491a94b397aae61f9de76276970e2447cfe09",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_062057447.1/GCF_062057447.1.fna.gz",
@@ -2217,7 +2209,7 @@
       "etag": "ddbb89d225b6466a7b8a1489f214b6b9",
       "last_modified": "2026-10-29T18:50:02Z",
       "sha256": "3522bcbd21f6a8673fb5d0ae11732314b3384405379721390b1958aa1f944486",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900186885.1/GCF_900186885.1.fna.gz",
@@ -2225,7 +2217,7 @@
       "etag": "bb0adde0a7c6ea12c470d99ecf0105b2",
       "last_modified": "2020-12-19T01:04:27Z",
       "sha256": "379e2e1e0c1b02b708f4500b5470af6d2c8929b86c556ab125b1e6fb7bbef4cc",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900474925.1/GCF_900474925.1.fna.gz",
@@ -2233,7 +2225,7 @@
       "etag": "351944bdcf22dec5e2b58e61239e0646",
       "last_modified": "2020-12-19T04:38:00Z",
       "sha256": "ae25ddf128c3de29da2ee9fca8bce36662adaf14826dbc815d05b75330be0807",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900475185.1/GCF_900475185.1.fna.gz",
@@ -2241,7 +2233,7 @@
       "etag": "6e17661ff64d03e7fd6e4f6ea0d498ad",
       "last_modified": "2020-12-19T04:45:28Z",
       "sha256": "ddf84129419a78392f0b91323aad3e07fbfe2ce2e9abb897cbb5628710685646",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900475225.1/GCF_900475225.1.fna.gz",
@@ -2249,7 +2241,7 @@
       "etag": "44993c21c660cc3c6b0b8d5e1910a91e",
       "last_modified": "2020-12-19T04:39:35Z",
       "sha256": "6e3b9fc251314477cd2d06e3c40bf860aab2ecfedc1f7656b7248ff55293049e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900475275.1/GCF_900475275.1.fna.gz",
@@ -2257,7 +2249,7 @@
       "etag": "0c5639436b7a834c972a3bc3e6ae34d1",
       "last_modified": "2020-12-19T04:37:59Z",
       "sha256": "91bd8cb381f59b2bade857181b02cd6c4610cfec8d74f6ba8acecf8493bc3cce",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900475615.1/GCF_900475615.1.fna.gz",
@@ -2265,7 +2257,7 @@
       "etag": "00a483ecc09bfcff58d679b6e1f5b9a5",
       "last_modified": "2020-12-19T04:43:39Z",
       "sha256": "e729623ae7dfa6651427e0808888a74a5ab3aaa3010264fa13c98e7ac3e5aae8",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900475715.1/GCF_900475715.1.fna.gz",
@@ -2273,7 +2265,7 @@
       "etag": "29a0416369699e9a8bfd1e3a7d4e6822",
       "last_modified": "2020-12-19T04:44:06Z",
       "sha256": "940e4f65c7a0a2887298d37173c3c0ec322aea043dfb7992476b7a78d33e93d0",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900636465.1/GCF_900636465.1.fna.gz",
@@ -2281,7 +2273,7 @@
       "etag": "406c50a76a913d889229dceb21a04048",
       "last_modified": "2020-12-21T12:43:15Z",
       "sha256": "3193c0027126d0cf4645f1855442286601060187ad995f5288682115a3d2c4f4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900636565.1/GCF_900636565.1.fna.gz",
@@ -2289,7 +2281,7 @@
       "etag": "f939ea1bc67e0dacb99143683dc56718",
       "last_modified": "2020-12-21T12:42:37Z",
       "sha256": "bca0cc32f30f1e30b7ec534b83cda8bd2a8ce20769f9c5cb2eb5aac88b7e3a0e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900636815.1/GCF_900636815.1.fna.gz",
@@ -2297,7 +2289,7 @@
       "etag": "ae72a1246206f7cefbde2f1b542178c6",
       "last_modified": "2020-12-21T12:43:25Z",
       "sha256": "0b92c9dc1d2689442437e382a08978ef638a28b4667f3c503b809b55a17db755",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_900637025.1/GCF_900637025.1.fna.gz",
@@ -2305,7 +2297,7 @@
       "etag": "a77a6d0446c591bb6069f19da0dc6309",
       "last_modified": "2020-12-21T12:44:41Z",
       "sha256": "c9d7841e3c5a31b3f21ae0dedf3e1035b2e090fb49fc7391fcf79a8f4d06f834",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_901542365.1/GCF_901542365.1.fna.gz",
@@ -2313,7 +2305,7 @@
       "etag": "69440b08a04d6e94851abb99e8cb0d6f",
       "last_modified": "2020-06-02T06:04:54Z",
       "sha256": "b9dea60771072296a387c982cd9822f26597922bd203d2560289175896392829",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_901542485.1/GCF_901542485.1.fna.gz",
@@ -2321,7 +2313,7 @@
       "etag": "2df46e0993889489faa5f761ec062961",
       "last_modified": "2020-05-16T06:10:39Z",
       "sha256": "53bb8c2609294161d6df7c545371f133cd27c15964536147b607eaa1d249d0f3",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_901543475.1/GCF_901543475.1.fna.gz",
@@ -2329,7 +2321,7 @@
       "etag": "1c4564d3ba08d6eb0d319500c31afb18",
       "last_modified": "2020-09-01T03:09:13Z",
       "sha256": "f368a6aa82daaf32ef6f8546dd7eaeb18fdd53afa59817f389dc28636bfddfd1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_902810435.1/GCF_902810435.1.fna.gz",
@@ -2337,7 +2329,7 @@
       "etag": "af6c62b5b32fb4c4af9a7ebf72ce2240",
       "last_modified": "2020-12-21T15:30:28Z",
       "sha256": "ed5e7d938279c16a39200802e55be9b93ce36011a40bea6e286d19b657b044fd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_912579715.1/GCF_912579715.1.fna.gz",
@@ -2345,7 +2337,7 @@
       "etag": "3fd4f4f8645c5cc986a259354efef641",
       "last_modified": "2023-03-14T11:06:32Z",
       "sha256": "0475807c73a56901740da6d9dded790661cd0969eba8e190cb2aff43db369e53",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_949787645.1/GCF_949787645.1.fna.gz",
@@ -2353,7 +2345,7 @@
       "etag": "71f6b558992f775239bff0f2fd424bb5",
       "last_modified": "2023-07-01T08:37:14Z",
       "sha256": "1f7e97b580c0abf8af6a589986d31bb1620a31253316f744c932cb9d70f37526",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963264765.1/GCF_963264765.1.fna.gz",
@@ -2361,7 +2353,7 @@
       "etag": "54dadc4e763c84b57cb0efffe85db08c",
       "last_modified": "2026-04-19T12:42:05Z",
       "sha256": "57af5375bbe2aa22c0caaa49e883903629ba89a73a7cba00e131082538847340",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963264915.1/GCF_963264915.1.fna.gz",
@@ -2369,7 +2361,7 @@
       "etag": "0c408d44dcb34e1c61d6a1683658a951",
       "last_modified": "2026-04-19T13:45:36Z",
       "sha256": "cac87bdb826c7d4651580e3cd92ce22233d4f93f8f3efb338636a09af7878a7c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963265055.1/GCF_963265055.1.fna.gz",
@@ -2377,7 +2369,7 @@
       "etag": "db27e3af80a8fa6202d0642a735b1218",
       "last_modified": "2026-04-19T11:48:57Z",
       "sha256": "3dfc75340f24cbfbbf7acc55414785df2e1da9f886c4f4e20de76fd131e596bd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963265085.1/GCF_963265085.1.fna.gz",
@@ -2385,7 +2377,7 @@
       "etag": "0ba1adc6865914111763d2ddfec3bdf2",
       "last_modified": "2026-04-19T13:45:42Z",
       "sha256": "726f7c40fa31c193aa9ba3a7fea866dbc071d01869b34093ef39b076fc358e0f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963272485.1/GCF_963272485.1.fna.gz",
@@ -2393,7 +2385,7 @@
       "etag": "13021087106e49746a761f7b38fe58ee",
       "last_modified": "2026-04-19T13:46:11Z",
       "sha256": "e263d70d826f49685cfd69c60c9483cf2e42dabbebb924b66d7841db05da462b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963280905.1/GCF_963280905.1.fna.gz",
@@ -2401,7 +2393,7 @@
       "etag": "343d1609fac93fcd503b79dadc6ba794",
       "last_modified": "2026-04-19T14:46:56Z",
       "sha256": "7d7a4ea898e11964ef61805988db971ef5a5aa945461b8843fe71352250c07bd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_963669195.1/GCF_963669195.1.fna.gz",
@@ -2409,7 +2401,7 @@
       "etag": "2ea855d74935f4c9c319b0309e56de8e",
       "last_modified": "2023-12-20T20:23:26Z",
       "sha256": "3c67fb3a15869bf12a2bf7cc682ff1581da1640478a11043f2781edfa4941f8b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111685.1/GCF_965111685.1.fna.gz",
@@ -2417,7 +2409,7 @@
       "etag": "e2f66ba529618c9e62e01ca20e7d9cc8",
       "last_modified": "2025-01-19T16:21:27Z",
       "sha256": "a211f221dc1559f4b72c33b5b3c508c2afdbfe1c107c0d6c421e723647ab2770",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111695.1/GCF_965111695.1.fna.gz",
@@ -2425,7 +2417,7 @@
       "etag": "ac184c3b4376860f9e49e01a86988c5f",
       "last_modified": "2025-01-19T16:22:13Z",
       "sha256": "1f17dd612c924ada41f42ca8d662f7eac7ae06b3b82d54a9cc7e912bf053ba8e",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111705.1/GCF_965111705.1.fna.gz",
@@ -2433,7 +2425,7 @@
       "etag": "b02dd80743212d29961cf2abdfaeadfb",
       "last_modified": "2025-01-19T16:21:45Z",
       "sha256": "76586b8a01af3229029216173278962666b73184994352e6a63487c035340486",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111715.1/GCF_965111715.1.fna.gz",
@@ -2441,7 +2433,7 @@
       "etag": "e5f6105c198f82f88a72cf2f580643cd",
       "last_modified": "2025-01-19T16:21:39Z",
       "sha256": "c6375fca8bb73d8d1910b495501735376ed901e1d9178399f7b71e339e0b5fc9",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111725.1/GCF_965111725.1.fna.gz",
@@ -2449,7 +2441,7 @@
       "etag": "b2c66e5e55fe7e46c27d44ae205c281a",
       "last_modified": "2025-01-19T16:22:53Z",
       "sha256": "b9bd9005af5f20c76e901e9c6a88484278ac9ae428996f69f17ccaa2c23081bf",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111735.1/GCF_965111735.1.fna.gz",
@@ -2457,7 +2449,7 @@
       "etag": "a3f20528fc1ec71d3ec4b91067d8a19c",
       "last_modified": "2025-01-19T16:21:53Z",
       "sha256": "caa8b1429580a2003bd7735bb6cb231d12c0a9df0e16e807d7cc144f0977b296",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965111745.1/GCF_965111745.1.fna.gz",
@@ -2465,7 +2457,7 @@
       "etag": "de5ad483457748d4e861589baff51351",
       "last_modified": "2025-01-19T16:21:41Z",
       "sha256": "8bd8ecf1935e213f814085659bb81444a4520b92a51d9b8eac1ca5c44a1273c2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965275735.1/GCF_965275735.1.fna.gz",
@@ -2473,7 +2465,7 @@
       "etag": "8204dbc5fd44a826c26bb7f2805610d1",
       "last_modified": "2025-06-07T19:22:40Z",
       "sha256": "a7d7942eadb1fa317fb409dbf53bd9a9a8caae164616088b41296bb47f406b7c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965275785.1/GCF_965275785.1.fna.gz",
@@ -2481,7 +2473,7 @@
       "etag": "6eae84f5ee0cb2ccf23287ac8c784ec3",
       "last_modified": "2025-06-07T19:22:27Z",
       "sha256": "6cbfaf2d9a7862feb007a6c7f4382fcae4e65afc0100407dc31dd311bec720dd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_965275805.1/GCF_965275805.1.fna.gz",
@@ -2489,7 +2481,7 @@
       "etag": "04085e555134666318d7916b62862c20",
       "last_modified": "2025-06-07T19:22:42Z",
       "sha256": "425b5e1b263044f5a3ddb4e38a0373055d49288495eed5b3d39d5224fa5790c1",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988228495.1/GCF_988228495.1.fna.gz",
@@ -2497,7 +2489,7 @@
       "etag": "46db87fa72180897d090479a65e94a1f",
       "last_modified": "2026-09-13T05:35:11Z",
       "sha256": "7e0c11dc6da585bd571ffbccfc284c845a72d0a0b05f19094c592c66f034d9bd",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988228975.1/GCF_988228975.1.fna.gz",
@@ -2505,7 +2497,7 @@
       "etag": "f4ade87d77eada4b61019811616fdcbb",
       "last_modified": "2026-09-13T05:35:28Z",
       "sha256": "431ee5295bfdc06441281f1e34d81b62b0987e31deb07a7ef073cef8925aefb4",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988230315.1/GCF_988230315.1.fna.gz",
@@ -2513,7 +2505,7 @@
       "etag": "72e595217444b320aae6b3ca392a8e5f",
       "last_modified": "2026-09-13T05:34:59Z",
       "sha256": "b5c9b565a7cefb2eaaaa50ecf12e393daad2b104b14f1e3b46ad9252ccba6072",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988230415.1/GCF_988230415.1.fna.gz",
@@ -2521,7 +2513,7 @@
       "etag": "84a469d86b8dd4fe8adce74adff9f772",
       "last_modified": "2026-09-13T05:35:38Z",
       "sha256": "0a1e7adadd26061b960f877d269d5cc15d1eea85cc98c661891cf12def46f7c6",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988230635.1/GCF_988230635.1.fna.gz",
@@ -2529,7 +2521,7 @@
       "etag": "65742166aa6430d03b9ba9e21927ede1",
       "last_modified": "2026-09-13T05:35:07Z",
       "sha256": "035243866367d438fa3f0e0d5ef8b09a7ba33d15fbc3307396b29002329c1245",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988230785.1/GCF_988230785.1.fna.gz",
@@ -2537,7 +2529,7 @@
       "etag": "db445eab2d8843c60fdf488b98f60489",
       "last_modified": "2026-09-12T02:30:15Z",
       "sha256": "33db3324705822cbc789d53d25bb955dfe3614a4541a7d73dd031865bad3314c",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988230855.1/GCF_988230855.1.fna.gz",
@@ -2545,7 +2537,7 @@
       "etag": "88117578b5864b2efbc8248b7c45bbd4",
       "last_modified": "2026-09-13T05:35:31Z",
       "sha256": "0949154912a1de50c88c11f6a470239b28a408f83aa6e97fab68030a1325cf6f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988230875.1/GCF_988230875.1.fna.gz",
@@ -2553,7 +2545,7 @@
       "etag": "d5c2d1c499bf6d0e7a404e9489e4eac2",
       "last_modified": "2026-09-13T05:34:50Z",
       "sha256": "01a11522e5906d820bb83b1c049ba8910ed70d884cf55f42e250c5e78e30b3c0",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988231195.1/GCF_988231195.1.fna.gz",
@@ -2561,7 +2553,7 @@
       "etag": "8bfafa401e06c09b5a31898b079c49cb",
       "last_modified": "2026-09-13T05:35:24Z",
       "sha256": "a3c565daa69db1a82daa9d4235858642902fd7a8340ad8c56bdc8f51f9cbc04a",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988231305.1/GCF_988231305.1.fna.gz",
@@ -2569,7 +2561,7 @@
       "etag": "043e3205969e07260ef2d4003856be8f",
       "last_modified": "2026-09-13T05:35:08Z",
       "sha256": "2f4662674dacb19f524296517943cb9d73eb947851add633482b6c85200e0034",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988231505.1/GCF_988231505.1.fna.gz",
@@ -2577,7 +2569,7 @@
       "etag": "fd618ff348138a2ae8fd23c6b6e55d46",
       "last_modified": "2026-09-13T05:34:49Z",
       "sha256": "6c199f1f186803b51a1eda68bd19fbe67be0996460e70c47c8fd00904b4cf347",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988234125.1/GCF_988234125.1.fna.gz",
@@ -2585,7 +2577,7 @@
       "etag": "30266e2e564c94ff5d80a1ae066b13bf",
       "last_modified": "2026-09-13T05:35:05Z",
       "sha256": "ee4595158308e5191b6d050a275bac84f7fe9c9c95a0e31a200e7805d4d8c6c2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988234205.1/GCF_988234205.1.fna.gz",
@@ -2593,7 +2585,7 @@
       "etag": "13a460b2b97448bb8303b87e74319ac1",
       "last_modified": "2026-09-13T05:34:56Z",
       "sha256": "56856b894225b28ab96362916de7ca2504cc75e7d1d0e6526c4f887892805506",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988234245.1/GCF_988234245.1.fna.gz",
@@ -2601,7 +2593,7 @@
       "etag": "ab1d4024f32ca44dfcbb62d400b00f2e",
       "last_modified": "2026-09-13T05:35:09Z",
       "sha256": "cd88e8e2db58915e24e24261a1f7ce2771c6fe7ecd1bd40e8f447512f823aea7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237015.1/GCF_988237015.1.fna.gz",
@@ -2609,7 +2601,7 @@
       "etag": "1df3d358fc5288728977d81f3c43498b",
       "last_modified": "2026-09-13T04:48:33Z",
       "sha256": "2fb44ef9af089ab7c8982b8032b8243328ad1b05d726e9d2ef6d245e318e6b4b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237155.1/GCF_988237155.1.fna.gz",
@@ -2617,7 +2609,7 @@
       "etag": "796c9172c6028c2bd93026c0fc867bc4",
       "last_modified": "2026-09-13T04:49:19Z",
       "sha256": "23d776f10aab6914b951b2bc8a76b1712fbcaf29530105772a20254823abd52f",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237685.1/GCF_988237685.1.fna.gz",
@@ -2625,7 +2617,7 @@
       "etag": "4436615bc1e24e751518f9471fc21dfd",
       "last_modified": "2026-09-12T01:30:23Z",
       "sha256": "bcf917c5500ef7d6d0b8a17bc737be1eb1e8d26252379b3421ee1b4b821e2b37",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237705.1/GCF_988237705.1.fna.gz",
@@ -2633,7 +2625,7 @@
       "etag": "f49311d89e833bf0e3e4cb6b38ff0b74",
       "last_modified": "2026-09-13T05:35:15Z",
       "sha256": "6fc355e6bffafa26a1d05f34812a3bcdbf34b30c86145e65392b7652449e6862",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237735.1/GCF_988237735.1.fna.gz",
@@ -2641,7 +2633,7 @@
       "etag": "8add8473a50503ec345f23ab1c8c2a00",
       "last_modified": "2026-09-13T04:48:52Z",
       "sha256": "5b35fb1dcf024c755edcfdd1c4d0fb3f3c30dfcec28466a2799ba87b5b898219",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237765.1/GCF_988237765.1.fna.gz",
@@ -2649,7 +2641,7 @@
       "etag": "3c1980f209cdd8316e8a50eebad02ed4",
       "last_modified": "2026-09-13T05:35:03Z",
       "sha256": "c5baa1c94fead58e2849a3ca12949c1af2424f94c0818c1ed6c334687e868ee0",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988237795.1/GCF_988237795.1.fna.gz",
@@ -2657,7 +2649,7 @@
       "etag": "b2fb9d8539c5513ddc1550cbb237e4ff",
       "last_modified": "2026-09-12T01:31:01Z",
       "sha256": "79341ee7bf054be82c4eb4eb812ef353a07ff4602b906823140731cc7ca2a737",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988238035.1/GCF_988238035.1.fna.gz",
@@ -2665,7 +2657,7 @@
       "etag": "e64dbcd475fc2adbdab2d206a5305db0",
       "last_modified": "2026-09-12T01:31:49Z",
       "sha256": "0cf9845888844bf5c64c129bd29a479ba691ebd782eaa21a058f3f69bed1997b",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988238435.1/GCF_988238435.1.fna.gz",
@@ -2673,7 +2665,7 @@
       "etag": "65968992f2b2d1526714392c4a24c0d0",
       "last_modified": "2026-09-13T05:36:06Z",
       "sha256": "7a0660bf56f3b55f6c49abd2411ce083cc402c4a41caa3c2f2eef4e0074298f2",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     },
     {
       "key": "GCF_988238825.1/GCF_988238825.1.fna.gz",
@@ -2681,13 +2673,13 @@
       "etag": "833ed2f88de8730fd581b04c6c3a741d",
       "last_modified": "2026-09-13T05:35:15Z",
       "sha256": "1dfc4b807d89293ba7a528179618f7859147b39923497668a3fc3d1478b751d7",
-      "downloaded_at": "2026-12-01T17:53:29.618466Z"
+      "downloaded_at": "2026-12-01T20:11:54.051505Z"
     }
   ],
   "history": [
     {
-      "synced_at": "2026-12-01T17:53:29.618466Z",
-      "spec_sha256": "220dd9a5549b81d663b487b0c81e04dd4af600b9f819e2b4721b749707586ef9",
+      "synced_at": "2026-12-01T20:11:54.051505Z",
+      "spec_sha256": "5ac10ab1484f1a9bf066f6602e191ec7803cef9193e050f659d2109d5c8fef23",
       "tooling": {
         "hmp_project": "0.1.0",
         "python": "3.15.2",
@@ -2696,8 +2688,8 @@
           "base_url": "https://ftp.ncbi.nlm.nih.gov/genomes/"
         }
       },
-      "files": 335,
-      "bytes": 221388478,
+      "files": 334,
+      "bytes": 220818587,
       "added": [
         "GCF_000010705.1/GCF_000010705.1.fna.gz",
         "GCF_000014205.1/GCF_000014205.1.fna.gz",
@@ -2732,7 +2724,6 @@
         "GCF_001267805.1/GCF_001267805.1.fna.gz",
         "GCF_001281025.1/GCF_001281025.1.fna.gz",
         "GCF_001296165.1/GCF_001296165.1.fna.gz",
-        "GCF_001412635.1/GCF_001412635.1.fna.gz",
         "GCF_001444325.1/GCF_001444325.1.fna.gz",
         "GCF_001448985.1/GCF_001448985.1.fna.gz",
         "GCF_001477575.1/GCF_001477575.1.fna.gz",
@@ -3037,343 +3028,7 @@
       ],
       "changed": [],
       "removed": [],
-      "downloaded": [
-        "GCF_000010705.1/GCF_000010705.1.fna.gz",
-        "GCF_000014205.1/GCF_000014205.1.fna.gz",
-        "GCF_000018965.1/GCF_000018965.1.fna.gz",
-        "GCF_000024945.1/GCF_000024945.1.fna.gz",
-        "GCF_000027165.1/GCF_000027165.1.fna.gz",
-        "GCF_000027185.1/GCF_000027185.1.fna.gz",
-        "GCF_000144405.1/GCF_000144405.1.fna.gz",
-        "GCF_000148585.2/GCF_000148585.2.fna.gz",
-        "GCF_000162235.2/GCF_000162235.2.fna.gz",
-        "GCF_000203195.1/GCF_000203195.1.fna.gz",
-        "GCF_000211015.1/GCF_000211015.1.fna.gz",
-        "GCF_000253155.1/GCF_000253155.1.fna.gz",
-        "GCF_000253315.1/GCF_000253315.1.fna.gz",
-        "GCF_000253335.1/GCF_000253335.1.fna.gz",
-        "GCF_000270145.1/GCF_000270145.1.fna.gz",
-        "GCF_000270225.1/GCF_000270225.1.fna.gz",
-        "GCF_000307185.1/GCF_000307185.1.fna.gz",
-        "GCF_000349925.2/GCF_000349925.2.fna.gz",
-        "GCF_000463395.1/GCF_000463395.1.fna.gz",
-        "GCF_000463425.1/GCF_000463425.1.fna.gz",
-        "GCF_000463445.1/GCF_000463445.1.fna.gz",
-        "GCF_000463465.1/GCF_000463465.1.fna.gz",
-        "GCF_000463505.1/GCF_000463505.1.fna.gz",
-        "GCF_000465235.1/GCF_000465235.1.fna.gz",
-        "GCF_000478925.1/GCF_000478925.1.fna.gz",
-        "GCF_000583775.1/GCF_000583775.1.fna.gz",
-        "GCF_000722765.2/GCF_000722765.2.fna.gz",
-        "GCF_000782855.1/GCF_000782855.1.fna.gz",
-        "GCF_000831165.1/GCF_000831165.1.fna.gz",
-        "GCF_001263815.1/GCF_001263815.1.fna.gz",
-        "GCF_001267805.1/GCF_001267805.1.fna.gz",
-        "GCF_001281025.1/GCF_001281025.1.fna.gz",
-        "GCF_001296165.1/GCF_001296165.1.fna.gz",
-        "GCF_001412635.1/GCF_001412635.1.fna.gz",
-        "GCF_001444325.1/GCF_001444325.1.fna.gz",
-        "GCF_001448985.1/GCF_001448985.1.fna.gz",
-        "GCF_001477575.1/GCF_001477575.1.fna.gz",
-        "GCF_001639125.1/GCF_001639125.1.fna.gz",
-        "GCF_001697145.1/GCF_001697145.1.fna.gz",
-        "GCF_001865495.1/GCF_001865495.1.fna.gz",
-        "GCF_001865555.1/GCF_001865555.1.fna.gz",
-        "GCF_002000985.1/GCF_002000985.1.fna.gz",
-        "GCF_002005185.1/GCF_002005185.1.fna.gz",
-        "GCF_002024185.1/GCF_002024185.1.fna.gz",
-        "GCF_002025005.1/GCF_002025005.1.fna.gz",
-        "GCF_002073835.2/GCF_002073835.2.fna.gz",
-        "GCF_002094955.1/GCF_002094955.1.fna.gz",
-        "GCF_002094975.1/GCF_002094975.1.fna.gz",
-        "GCF_002197285.1/GCF_002197285.1.fna.gz",
-        "GCF_002197385.1/GCF_002197385.1.fna.gz",
-        "GCF_002208725.2/GCF_002208725.2.fna.gz",
-        "GCF_002355815.1/GCF_002355815.1.fna.gz",
-        "GCF_002356415.1/GCF_002356415.1.fna.gz",
-        "GCF_002386345.1/GCF_002386345.1.fna.gz",
-        "GCF_002753955.1/GCF_002753955.1.fna.gz",
-        "GCF_002753975.1/GCF_002753975.1.fna.gz",
-        "GCF_002754015.1/GCF_002754015.1.fna.gz",
-        "GCF_002754115.1/GCF_002754115.1.fna.gz",
-        "GCF_002892555.1/GCF_002892555.1.fna.gz",
-        "GCF_003003495.1/GCF_003003495.1.fna.gz",
-        "GCF_003609775.1/GCF_003609775.1.fna.gz",
-        "GCF_003814385.1/GCF_003814385.1.fna.gz",
-        "GCF_004124135.1/GCF_004124135.1.fna.gz",
-        "GCF_005162565.1/GCF_005162565.1.fna.gz",
-        "GCF_006874565.1/GCF_006874565.1.fna.gz",
-        "GCF_008726525.2/GCF_008726525.2.fna.gz",
-        "GCF_009730515.1/GCF_009730515.1.fna.gz",
-        "GCF_009738495.1/GCF_009738495.1.fna.gz",
-        "GCF_009758075.1/GCF_009758075.1.fna.gz",
-        "GCF_009758095.1/GCF_009758095.1.fna.gz",
-        "GCF_010232325.1/GCF_010232325.1.fna.gz",
-        "GCF_012844405.1/GCF_012844405.1.fna.gz",
-        "GCF_013267495.1/GCF_013267495.1.fna.gz",
-        "GCF_013267595.1/GCF_013267595.1.fna.gz",
-        "GCF_013267695.1/GCF_013267695.1.fna.gz",
-        "GCF_013305725.1/GCF_013305725.1.fna.gz",
-        "GCF_013343115.1/GCF_013343115.1.fna.gz",
-        "GCF_014041875.1/GCF_014041875.1.fna.gz",
-        "GCF_014192695.1/GCF_014192695.1.fna.gz",
-        "GCF_014218095.1/GCF_014218095.1.fna.gz",
-        "GCF_014906185.1/GCF_014906185.1.fna.gz",
-        "GCF_015839035.1/GCF_015839035.1.fna.gz",
-        "GCF_015839775.1/GCF_015839775.1.fna.gz",
-        "GCF_016028255.1/GCF_016028255.1.fna.gz",
-        "GCF_016127175.1/GCF_016127175.1.fna.gz",
-        "GCF_016127275.1/GCF_016127275.1.fna.gz",
-        "GCF_016127675.1/GCF_016127675.1.fna.gz",
-        "GCF_016127735.1/GCF_016127735.1.fna.gz",
-        "GCF_016127875.1/GCF_016127875.1.fna.gz",
-        "GCF_016658865.1/GCF_016658865.1.fna.gz",
-        "GCF_016725005.1/GCF_016725005.1.fna.gz",
-        "GCF_016725185.1/GCF_016725185.1.fna.gz",
-        "GCF_016889885.1/GCF_016889885.1.fna.gz",
-        "GCF_016903355.1/GCF_016903355.1.fna.gz",
-        "GCF_018127885.1/GCF_018127885.1.fna.gz",
-        "GCF_018127905.1/GCF_018127905.1.fna.gz",
-        "GCF_018127925.1/GCF_018127925.1.fna.gz",
-        "GCF_018127945.1/GCF_018127945.1.fna.gz",
-        "GCF_018127965.1/GCF_018127965.1.fna.gz",
-        "GCF_018128005.1/GCF_018128005.1.fna.gz",
-        "GCF_018128045.1/GCF_018128045.1.fna.gz",
-        "GCF_018128065.1/GCF_018128065.1.fna.gz",
-        "GCF_018141765.1/GCF_018141765.1.fna.gz",
-        "GCF_018448725.2/GCF_018448725.2.fna.gz",
-        "GCF_018448775.1/GCF_018448775.1.fna.gz",
-        "GCF_018599045.2/GCF_018599045.2.fna.gz",
-        "GCF_018603625.2/GCF_018603625.2.fna.gz",
-        "GCF_018603945.2/GCF_018603945.2.fna.gz",
-        "GCF_018619395.2/GCF_018619395.2.fna.gz",
-        "GCF_018919275.2/GCF_018919275.2.fna.gz",
-        "GCF_018985475.2/GCF_018985475.2.fna.gz",
-        "GCF_018985535.2/GCF_018985535.2.fna.gz",
-        "GCF_019021805.1/GCF_019021805.1.fna.gz",
-        "GCF_019047825.1/GCF_019047825.1.fna.gz",
-        "GCF_019249655.2/GCF_019249655.2.fna.gz",
-        "GCF_019249755.2/GCF_019249755.2.fna.gz",
-        "GCF_019249765.2/GCF_019249765.2.fna.gz",
-        "GCF_019249805.2/GCF_019249805.2.fna.gz",
-        "GCF_019334565.1/GCF_019334565.1.fna.gz",
-        "GCF_019336935.2/GCF_019336935.2.fna.gz",
-        "GCF_019336965.2/GCF_019336965.2.fna.gz",
-        "GCF_019856435.1/GCF_019856435.1.fna.gz",
-        "GCF_020042585.1/GCF_020042585.1.fna.gz",
-        "GCF_020042605.1/GCF_020042605.1.fna.gz",
-        "GCF_020097335.1/GCF_020097335.1.fna.gz",
-        "GCF_020735445.1/GCF_020735445.1.fna.gz",
-        "GCF_020735765.1/GCF_020735765.1.fna.gz",
-        "GCF_020735785.1/GCF_020735785.1.fna.gz",
-        "GCF_020735905.1/GCF_020735905.1.fna.gz",
-        "GCF_021497945.1/GCF_021497945.1.fna.gz",
-        "GCF_022068285.1/GCF_022068285.1.fna.gz",
-        "GCF_022749195.1/GCF_022749195.1.fna.gz",
-        "GCF_022810625.1/GCF_022810625.1.fna.gz",
-        "GCF_022936265.1/GCF_022936265.1.fna.gz",
-        "GCF_023167545.1/GCF_023167545.1.fna.gz",
-        "GCF_023611505.1/GCF_023611505.1.fna.gz",
-        "GCF_023822465.1/GCF_023822465.1.fna.gz",
-        "GCF_024399395.1/GCF_024399395.1.fna.gz",
-        "GCF_024399415.1/GCF_024399415.1.fna.gz",
-        "GCF_024703115.1/GCF_024703115.1.fna.gz",
-        "GCF_024732405.1/GCF_024732405.1.fna.gz",
-        "GCF_024752555.1/GCF_024752555.1.fna.gz",
-        "GCF_025151535.1/GCF_025151535.1.fna.gz",
-        "GCF_025913735.1/GCF_025913735.1.fna.gz",
-        "GCF_026692645.1/GCF_026692645.1.fna.gz",
-        "GCF_027474865.2/GCF_027474865.2.fna.gz",
-        "GCF_027943785.1/GCF_027943785.1.fna.gz",
-        "GCF_028335105.1/GCF_028335105.1.fna.gz",
-        "GCF_028621995.1/GCF_028621995.1.fna.gz",
-        "GCF_029011235.1/GCF_029011235.1.fna.gz",
-        "GCF_029011295.1/GCF_029011295.1.fna.gz",
-        "GCF_029011355.1/GCF_029011355.1.fna.gz",
-        "GCF_029011615.1/GCF_029011615.1.fna.gz",
-        "GCF_029011905.1/GCF_029011905.1.fna.gz",
-        "GCF_029234065.1/GCF_029234065.1.fna.gz",
-        "GCF_029542545.1/GCF_029542545.1.fna.gz",
-        "GCF_030034715.1/GCF_030034715.1.fna.gz",
-        "GCF_030078295.1/GCF_030078295.1.fna.gz",
-        "GCF_030252365.1/GCF_030252365.1.fna.gz",
-        "GCF_030440475.1/GCF_030440475.1.fna.gz",
-        "GCF_030440495.1/GCF_030440495.1.fna.gz",
-        "GCF_031190775.1/GCF_031190775.1.fna.gz",
-        "GCF_031191225.1/GCF_031191225.1.fna.gz",
-        "GCF_033096145.1/GCF_033096145.1.fna.gz",
-        "GCF_033096265.1/GCF_033096265.1.fna.gz",
-        "GCF_033096725.1/GCF_033096725.1.fna.gz",
-        "GCF_033096745.1/GCF_033096745.1.fna.gz",
-        "GCF_033798865.1/GCF_033798865.1.fna.gz",
-        "GCF_034422215.1/GCF_034422215.1.fna.gz",
-        "GCF_034430055.1/GCF_034430055.1.fna.gz",
-        "GCF_036323215.1/GCF_036323215.1.fna.gz",
-        "GCF_036456085.1/GCF_036456085.1.fna.gz",
-        "GCF_036815195.1/GCF_036815195.1.fna.gz",
-        "GCF_037248035.1/GCF_037248035.1.fna.gz",
-        "GCF_037889005.1/GCF_037889005.1.fna.gz",
-        "GCF_037889065.1/GCF_037889065.1.fna.gz",
-        "GCF_037889175.1/GCF_037889175.1.fna.gz",
-        "GCF_037889235.1/GCF_037889235.1.fna.gz",
-        "GCF_037889265.1/GCF_037889265.1.fna.gz",
-        "GCF_037904225.1/GCF_037904225.1.fna.gz",
-        "GCF_037904615.1/GCF_037904615.1.fna.gz",
-        "GCF_037911825.1/GCF_037911825.1.fna.gz",
-        "GCF_037911865.1/GCF_037911865.1.fna.gz",
-        "GCF_037953935.1/GCF_037953935.1.fna.gz",
-        "GCF_037954885.1/GCF_037954885.1.fna.gz",
-        "GCF_037975335.1/GCF_037975335.1.fna.gz",
-        "GCF_040687925.1/GCF_040687925.1.fna.gz",
-        "GCF_041430535.1/GCF_041430535.1.fna.gz",
-        "GCF_041430935.1/GCF_041430935.1.fna.gz",
-        "GCF_041431015.1/GCF_041431015.1.fna.gz",
-        "GCF_041431055.1/GCF_041431055.1.fna.gz",
-        "GCF_041720885.1/GCF_041720885.1.fna.gz",
-        "GCF_042198005.1/GCF_042198005.1.fna.gz",
-        "GCF_042850485.1/GCF_042850485.1.fna.gz",
-        "GCF_044336495.1/GCF_044336495.1.fna.gz",
-        "GCF_044336555.1/GCF_044336555.1.fna.gz",
-        "GCF_045159925.1/GCF_045159925.1.fna.gz",
-        "GCF_045159965.1/GCF_045159965.1.fna.gz",
-        "GCF_045345565.1/GCF_045345565.1.fna.gz",
-        "GCF_045690165.1/GCF_045690165.1.fna.gz",
-        "GCF_046529655.1/GCF_046529655.1.fna.gz",
-        "GCF_046529675.1/GCF_046529675.1.fna.gz",
-        "GCF_046531515.1/GCF_046531515.1.fna.gz",
-        "GCF_046531545.1/GCF_046531545.1.fna.gz",
-        "GCF_046531555.1/GCF_046531555.1.fna.gz",
-        "GCF_046531615.1/GCF_046531615.1.fna.gz",
-        "GCF_046531625.1/GCF_046531625.1.fna.gz",
-        "GCF_046603845.1/GCF_046603845.1.fna.gz",
-        "GCF_048820335.1/GCF_048820335.1.fna.gz",
-        "GCF_049393735.1/GCF_049393735.1.fna.gz",
-        "GCF_049393745.1/GCF_049393745.1.fna.gz",
-        "GCF_049393755.1/GCF_049393755.1.fna.gz",
-        "GCF_049393765.1/GCF_049393765.1.fna.gz",
-        "GCF_049393805.1/GCF_049393805.1.fna.gz",
-        "GCF_049560825.1/GCF_049560825.1.fna.gz",
-        "GCF_050217595.1/GCF_050217595.1.fna.gz",
-        "GCF_050220455.1/GCF_050220455.1.fna.gz",
-        "GCF_050221055.1/GCF_050221055.1.fna.gz",
-        "GCF_050221165.1/GCF_050221165.1.fna.gz",
-        "GCF_050221615.1/GCF_050221615.1.fna.gz",
-        "GCF_050222825.1/GCF_050222825.1.fna.gz",
-        "GCF_050223295.1/GCF_050223295.1.fna.gz",
-        "GCF_050223855.1/GCF_050223855.1.fna.gz",
-        "GCF_050225395.1/GCF_050225395.1.fna.gz",
-        "GCF_050225505.1/GCF_050225505.1.fna.gz",
-        "GCF_050225895.1/GCF_050225895.1.fna.gz",
-        "GCF_050228045.1/GCF_050228045.1.fna.gz",
-        "GCF_050228515.1/GCF_050228515.1.fna.gz",
-        "GCF_050229115.1/GCF_050229115.1.fna.gz",
-        "GCF_050229185.1/GCF_050229185.1.fna.gz",
-        "GCF_050231635.1/GCF_050231635.1.fna.gz",
-        "GCF_050234515.1/GCF_050234515.1.fna.gz",
-        "GCF_050562185.1/GCF_050562185.1.fna.gz",
-        "GCF_050613235.1/GCF_050613235.1.fna.gz",
-        "GCF_051107055.1/GCF_051107055.1.fna.gz",
-        "GCF_051132655.1/GCF_051132655.1.fna.gz",
-        "GCF_051132665.1/GCF_051132665.1.fna.gz",
-        "GCF_051132725.1/GCF_051132725.1.fna.gz",
-        "GCF_051398895.1/GCF_051398895.1.fna.gz",
-        "GCF_051546135.1/GCF_051546135.1.fna.gz",
-        "GCF_051861795.1/GCF_051861795.1.fna.gz",
-        "GCF_051861805.1/GCF_051861805.1.fna.gz",
-        "GCF_051861815.1/GCF_051861815.1.fna.gz",
-        "GCF_052343385.1/GCF_052343385.1.fna.gz",
-        "GCF_052434055.1/GCF_052434055.1.fna.gz",
-        "GCF_052434765.1/GCF_052434765.1.fna.gz",
-        "GCF_052434985.1/GCF_052434985.1.fna.gz",
-        "GCF_054402015.1/GCF_054402015.1.fna.gz",
-        "GCF_054890165.1/GCF_054890165.1.fna.gz",
-        "GCF_055361975.1/GCF_055361975.1.fna.gz",
-        "GCF_055523395.1/GCF_055523395.1.fna.gz",
-        "GCF_055523415.1/GCF_055523415.1.fna.gz",
-        "GCF_055523435.1/GCF_055523435.1.fna.gz",
-        "GCF_055536825.1/GCF_055536825.1.fna.gz",
-        "GCF_055537495.1/GCF_055537495.1.fna.gz",
-        "GCF_055538785.1/GCF_055538785.1.fna.gz",
-        "GCF_055597865.1/GCF_055597865.1.fna.gz",
-        "GCF_055797435.1/GCF_055797435.1.fna.gz",
-        "GCF_056333145.1/GCF_056333145.1.fna.gz",
-        "GCF_056820305.1/GCF_056820305.1.fna.gz",
-        "GCF_056895335.1/GCF_056895335.1.fna.gz",
-        "GCF_057218265.1/GCF_057218265.1.fna.gz",
-        "GCF_057218275.1/GCF_057218275.1.fna.gz",
-        "GCF_057220555.1/GCF_057220555.1.fna.gz",
-        "GCF_057440595.1/GCF_057440595.1.fna.gz",
-        "GCF_057981985.1/GCF_057981985.1.fna.gz",
-        "GCF_058308675.1/GCF_058308675.1.fna.gz",
-        "GCF_059111725.1/GCF_059111725.1.fna.gz",
-        "GCF_059111745.1/GCF_059111745.1.fna.gz",
-        "GCF_059112045.1/GCF_059112045.1.fna.gz",
-        "GCF_059112205.1/GCF_059112205.1.fna.gz",
-        "GCF_059448845.1/GCF_059448845.1.fna.gz",
-        "GCF_059639275.1/GCF_059639275.1.fna.gz",
-        "GCF_059725115.1/GCF_059725115.1.fna.gz",
-        "GCF_059725185.1/GCF_059725185.1.fna.gz",
-        "GCF_060276355.1/GCF_060276355.1.fna.gz",
-        "GCF_062057447.1/GCF_062057447.1.fna.gz",
-        "GCF_900186885.1/GCF_900186885.1.fna.gz",
-        "GCF_900474925.1/GCF_900474925.1.fna.gz",
-        "GCF_900475185.1/GCF_900475185.1.fna.gz",
-        "GCF_900475225.1/GCF_900475225.1.fna.gz",
-        "GCF_900475275.1/GCF_900475275.1.fna.gz",
-        "GCF_900475615.1/GCF_900475615.1.fna.gz",
-        "GCF_900475715.1/GCF_900475715.1.fna.gz",
-        "GCF_900636465.1/GCF_900636465.1.fna.gz",
-        "GCF_900636565.1/GCF_900636565.1.fna.gz",
-        "GCF_900636815.1/GCF_900636815.1.fna.gz",
-        "GCF_900637025.1/GCF_900637025.1.fna.gz",
-        "GCF_901542365.1/GCF_901542365.1.fna.gz",
-        "GCF_901542485.1/GCF_901542485.1.fna.gz",
-        "GCF_901543475.1/GCF_901543475.1.fna.gz",
-        "GCF_902810435.1/GCF_902810435.1.fna.gz",
-        "GCF_912579715.1/GCF_912579715.1.fna.gz",
-        "GCF_949787645.1/GCF_949787645.1.fna.gz",
-        "GCF_963264765.1/GCF_963264765.1.fna.gz",
-        "GCF_963264915.1/GCF_963264915.1.fna.gz",
-        "GCF_963265055.1/GCF_963265055.1.fna.gz",
-        "GCF_963265085.1/GCF_963265085.1.fna.gz",
-        "GCF_963272485.1/GCF_963272485.1.fna.gz",
-        "GCF_963280905.1/GCF_963280905.1.fna.gz",
-        "GCF_963669195.1/GCF_963669195.1.fna.gz",
-        "GCF_965111685.1/GCF_965111685.1.fna.gz",
-        "GCF_965111695.1/GCF_965111695.1.fna.gz",
-        "GCF_965111705.1/GCF_965111705.1.fna.gz",
-        "GCF_965111715.1/GCF_965111715.1.fna.gz",
-        "GCF_965111725.1/GCF_965111725.1.fna.gz",
-        "GCF_965111735.1/GCF_965111735.1.fna.gz",
-        "GCF_965111745.1/GCF_965111745.1.fna.gz",
-        "GCF_965275735.1/GCF_965275735.1.fna.gz",
-        "GCF_965275785.1/GCF_965275785.1.fna.gz",
-        "GCF_965275805.1/GCF_965275805.1.fna.gz",
-        "GCF_988228495.1/GCF_988228495.1.fna.gz",
-        "GCF_988228975.1/GCF_988228975.1.fna.gz",
-        "GCF_988230315.1/GCF_988230315.1.fna.gz",
-        "GCF_988230415.1/GCF_988230415.1.fna.gz",
-        "GCF_988230635.1/GCF_988230635.1.fna.gz",
-        "GCF_988230785.1/GCF_988230785.1.fna.gz",
-        "GCF_988230855.1/GCF_988230855.1.fna.gz",
-        "GCF_988230875.1/GCF_988230875.1.fna.gz",
-        "GCF_988231195.1/GCF_988231195.1.fna.gz",
-        "GCF_988231305.1/GCF_988231305.1.fna.gz",
-        "GCF_988231505.1/GCF_988231505.1.fna.gz",
-        "GCF_988234125.1/GCF_988234125.1.fna.gz",
-        "GCF_988234205.1/GCF_988234205.1.fna.gz",
-        "GCF_988234245.1/GCF_988234245.1.fna.gz",
-        "GCF_988237015.1/GCF_988237015.1.fna.gz",
-        "GCF_988237155.1/GCF_988237155.1.fna.gz",
-        "GCF_988237685.1/GCF_988237685.1.fna.gz",
-        "GCF_988237705.1/GCF_988237705.1.fna.gz",
-        "GCF_988237735.1/GCF_988237735.1.fna.gz",
-        "GCF_988237765.1/GCF_988237765.1.fna.gz",
-        "GCF_988237795.1/GCF_988237795.1.fna.gz",
-        "GCF_988238035.1/GCF_988238035.1.fna.gz",
-        "GCF_988238435.1/GCF_988238435.1.fna.gz",
-        "GCF_988238825.1/GCF_988238825.1.fna.gz"
-      ]
+      "downloaded": []
     }
   ]
 }
