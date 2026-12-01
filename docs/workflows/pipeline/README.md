@@ -146,7 +146,7 @@ read through inTRuder's `read_fasta`, the reader the catalogs were built with, s
 contig names agree by construction.
 
 It is its own process because the merge needs every spec's calls together, and because
-`--filter_flank`, `--loci_anchor` and `--loci_max_rep_length` belong to the gate: it is
+`--filter_flank`, `--loci_anchor`, `--loci_anchor_mismatches` and `--loci_max_rep_length` belong to the gate: it is
 rebuilt more often than the catalogs, and that should not rerun the finder. What `loci`
 does to turn calls into loci:
 
@@ -161,6 +161,12 @@ does to turn calls into loci:
   ids). The canonical motif folds rotation and reverse complement. The anchor pair is
   oriented to the lexicographically smaller of `(left, right)` and
   `(rc(right), rc(left))`, so a locus on the other strand lands in the same group.
+  With `--loci_anchor_mismatches` H above zero, groups also join when each anchor differs by
+  at most H substitutions (on either strand), transitively, so a SNP in an anchor does not
+  split a locus. Candidates share an exact block of the left anchor cut into H+1 blocks, so
+  grouping is near-linear in the distinct anchor pairs. A merged group's anchors are its
+  most common pair (the smallest on a tie), and `tolerant_merges` in `tr-loci-stats.tsv`
+  counts the groups that merged more than one pair.
 - **Too long to span:** a group whose longest member is longer than
   `--loci_max_rep_length` is dropped. A 100 bp read minus two 20 bp anchors spans about 60
   bp (see "A limit worth knowing").
@@ -219,8 +225,19 @@ most of the panel; a locus with no mock hit is the usual case, not a failed one.
 `mock_fragments` and, per group, `genera` (sorted, `;`-joined), `role` (the members' roles,
 sorted and `;`-joined, so a group of kit and target genomes reads `kit;target`) and
 `shared` (`true` when the group spans more than one genus; taxon tests leave those out).
-Every member row of a group carries the same three values. `tr-panel.fa` is `tr-panel.fa` is their records from `tr-loci.fa`: the gate's
-reference.
+Every member row of a group carries the same three values. `tr-panel.fa` is their
+records from `tr-loci.fa`: the gate's reference.
+
+The panel is also filtered to loci that vary in length within a species, by the same rule
+for every species and role. A species is *eligible* with at least `--panel_min_genomes`
+genomes in the taxa table; a locus is *core* in it when present in at least
+`--panel_min_presence` of those genomes, and *polymorphic* when its members carry at least
+`--panel_min_alleles` distinct `rep_length` values. An eligible species keeps its core,
+polymorphic loci. A species that is not eligible is passed through unfiltered. The last
+column of `tr-panel.tsv`, `poly_status`, is `polymorphic`, `monomorphic`, `rare` (not core)
+or `ineligible` for each member row; rows with `monomorphic` or `rare` are dropped.
+`tr-panel-species.tsv` has one row per species: `species, genomes, eligible, loci_seen,
+core_loci, polymorphic_core_loci, kept`.
 
 ### `TR_FILTER`
 
@@ -384,6 +401,10 @@ reads to the caller directly.
 | `panel_specs`          | `reference/hmp-target,reference/kit,reference/misclassified,reference/bongori` | Comma-separated specs under `manifests/`, one catalog each |
 | `loci_anchor`          | 20                   | Anchor length; calls closer than this merge     |
 | `loci_max_rep_length`  | 60                   | Groups with a longer member are dropped         |
+| `loci_anchor_mismatches` | 2                  | Substitutions allowed in each anchor within one locus |
+| `panel_min_genomes`    | 10                   | Genomes a species needs to be filtered for polymorphism |
+| `panel_min_presence`   | 0.5                  | Fraction of a species' genomes a locus must be in to be core |
+| `panel_min_alleles`    | 2                    | Distinct `rep_length` values that make a core locus polymorphic |
 | `filter_flank`         | 50                   | Bases kept either side of each locus in the reference |
 | `taxa_hmp_list_spec`   | `reference/hmp-list` | The HMP listing that names HMP genomes' organisms |
 | `screen_human_spec`    | `reference/chm13`    | The spec whose hits exclude a locus             |

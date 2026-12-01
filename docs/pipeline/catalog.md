@@ -17,7 +17,8 @@ is in [README.md](README.md).
    anchor never contains called repeat. Loci whose anchor runs off a contig are dropped, as
    are loci whose longest member repeat exceeds `loci_max_rep_length`, which a read cannot
    span. Members across genomes that share a canonical motif (circular, reverse
-   complement) and an anchor pair get one `locus_id`.
+   complement) and an anchor pair get one `locus_id`; anchors that differ by at most
+   `loci_anchor_mismatches` substitutions each count as the same pair.
 3. `TR_SCREEN` runs twice. It cuts a genome spec into `screen_fragment` bp fragments
    (`shred.sh`) and runs them through the gate's own BBDuk match against `tr-loci.fa`, at
    the gate's `k` and Hamming distance. A fragment hit counts for the locus it names. The
@@ -31,7 +32,10 @@ is in [README.md](README.md).
    `misclassified` or `bongori`), from the HMP reference listing and the FASTA headers.
 5. `TR_PANEL` joins the loci with both screens and the taxa, drops the groups with human
    fragments, labels each group with its genera, role and whether it is `shared` (more than
-   one genus), and writes the panel and its gate reference.
+   one genus), keeps only the loci that vary in length within a species (core in at least
+   `panel_min_presence` of the species' genomes and with at least `panel_min_alleles`
+   distinct lengths; species with fewer than `panel_min_genomes` genomes are passed
+   through and flagged `ineligible`), and writes the panel and its gate reference.
 
 BBDuk credits a k-mer shared by several references to the first one loaded, so a human hit
 can land on a sibling locus that shares the k-mer. The screen is conservative in that
@@ -54,10 +58,11 @@ Outputs, in `results/catalog/`:
 |---|---|
 | `tr-catalog.<spec>.tsv` | The finder's calls for one panel spec |
 | `tr-loci.tsv`, `tr-loci.fa` | One row per member of every locus group, and the padded FASTA |
-| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, for `all` and each spec |
+| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, tolerant_merges, for `all` and each spec |
 | `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
 | `genome-taxa.tsv` | `genome, spec, organism, species, genus, role` for every panel genome |
-| `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`) and `shared`; and the gate reference |
+| `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`) `shared` and `poly_status`; and the gate reference |
+| `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, kept` per species |
 
 `--pipeline filter` reads `results/catalog/tr-panel.fa` when `catalog` is not in the run.
 
@@ -69,6 +74,8 @@ Outputs, in `results/catalog/`:
 | `catalog_max_extension` | unset: the pinned inTRuder's default, which is 0 (no extension) |
 | `loci_anchor` | 20 |
 | `loci_max_rep_length` | 60 |
+| `loci_anchor_mismatches` | 2 |
+| `panel_min_genomes`, `panel_min_presence`, `panel_min_alleles` | 10, 0.5, 2 |
 | `filter_flank` | 50 |
 | `screen_human_spec` | `reference/chm13` |
 | `screen_mock_spec` | `reference/hmp-mock` |
