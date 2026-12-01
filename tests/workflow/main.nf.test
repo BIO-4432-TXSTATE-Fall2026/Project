@@ -72,6 +72,11 @@ nextflow_pipeline {
             // The entropy part reads the alleles and the spike mixes this run made.
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
+            // The controls part simulates the two stub diverse genomes and ten clonal draws.
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:CONTROL_GATE') } == 12
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:CONTROL_ALLELES') } == 12
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:CONTROL_TABLE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:CONTROL_GROUPS') } == 1
             // The premise part reads the alleles, panel, genome taxa and sample table of this run.
             assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:PREMISE') } == 1
             // The classify part reads the entropy tables, labels, alleles and panel of this run.
@@ -342,6 +347,69 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:PREMISE') } == 1
+        }
+    }
+
+    // The controls part makes the premise controls: with the parts together the gate takes its
+    // tables, with no file named and no verdict left pending for want of them.
+    test("runs the controls part before the premise part") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy,controls,premise'
+                controls_clonal_replicates = 4
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:CONTROL_GATE') } == 6
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:CONTROL_GROUPS') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:PREMISE') } == 1
+            def groups = path("${launchDir}/results/controls/control-groups.tsv").text.readLines()
+            assert groups[0] == 'sample\tcontrol_group'
+            assert groups[1..4] == (1..4).collect { i -> String.format('clonal-%02d\tclonal', i) }
+            assert groups[5] == 'stub\tdiverse:Stub organism'
+            assert path("${launchDir}/results/controls/control-alleles.tsv").text.startsWith('sample\tlocus_id\tallele_bp\treads')
+        }
+    }
+
+    // The controls part alone needs the published panel.
+    test("stops when the controls part has no published panel") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'controls'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.succeeded().count { it.name.startsWith('CONTROLS:') } == 0
+        }
+    }
+
+    // The files of an earlier controls run stand in when the part does not run, and the
+    // controls part's own tables cannot be combined with files naming others.
+    test("stops when the controls part and control files are both given") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy,controls,premise'
+                premise_control_alleles = "${projectDir}/tests/workflow/fixtures/alleles/S2.alleles.tsv"
+                premise_control_groups = "${projectDir}/tests/workflow/fixtures/entropy/salter-runs.tsv"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('the controls part makes the premise controls') }
         }
     }
 

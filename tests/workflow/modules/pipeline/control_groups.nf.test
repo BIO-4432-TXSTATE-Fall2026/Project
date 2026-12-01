@@ -1,0 +1,31 @@
+nextflow_process {
+
+    name "CONTROL_GROUPS"
+    script "workflows/modules/pipeline/control_groups.nf"
+    process "CONTROL_GROUPS"
+
+    // Not stubbed: it is shell over a small table. The taxa table names two diverse genomes
+    // by species, and the clonal replicates come from the names the workflow passes.
+    test("names the clonal replicates and each diverse genome's species") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/entropy/control-taxa.tsv")
+                input[1] = 'clonal-01 clonal-02'
+                input[2] = 'control-groups.tsv'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.groups[0]).text.readLines() == [
+                'sample\tcontrol_group',
+                'clonal-01\tclonal',
+                'clonal-02\tclonal',
+                'GCF_000000001.1\tdiverse:Streptococcus agalactiae',
+                'GCF_000000002.1\tdiverse:Streptococcus pneumoniae',
+            ]
+        }
+    }
+}

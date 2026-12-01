@@ -16,6 +16,13 @@ include { ALLELE_TABLE } from './modules/pipeline/allele_table'
 include { ALLELE_TABLE as SPIKE_TABLE } from './modules/pipeline/allele_table'
 include { SIMULATE_READS } from './modules/pipeline/simulate_reads'
 include { SIMULATE_READS as SIMULATE_HELDOUT } from './modules/pipeline/simulate_reads'
+include { SIMULATE_READS as SIMULATE_DIVERSE } from './modules/pipeline/simulate_reads'
+include { SIMULATE_READS as SIMULATE_CLONAL } from './modules/pipeline/simulate_reads'
+include { GENOME_TAXA as CONTROL_TAXA } from './modules/pipeline/genome_taxa'
+include { TR_GATE as CONTROL_GATE } from './modules/pipeline/tr_gate'
+include { TR_ALLELES as CONTROL_ALLELES } from './modules/pipeline/tr_alleles'
+include { ALLELE_TABLE as CONTROL_TABLE } from './modules/pipeline/allele_table'
+include { CONTROL_GROUPS } from './modules/pipeline/control_groups'
 include { TR_GATE } from './modules/pipeline/tr_gate'
 include { SPIKE_CHECK } from './modules/pipeline/spike_check'
 include { SPIKE_MIX } from './modules/pipeline/spike_mix'
@@ -287,13 +294,13 @@ workflow SPIKE {
     hosts = params.spike_hosts == null ? '' : params.spike_hosts
 
     SIMULATE_READS(announceStart(channel.of(spec), 'Spike-in reads'), specLock(spec),
-                   params.spike_reads, params.spike_pool, params.spike_seed)
+                   params.spike_reads, params.spike_pool, params.spike_seed, '', 1)
     reads = SIMULATE_READS.out.reads.flatten()
     taxa_tables = taxa
     if (params.spike_heldout_spec != null) {
         heldout = manifestSpec(params.spike_heldout_spec)
         SIMULATE_HELDOUT(channel.of(heldout), specLock(heldout), '', params.spike_pool,
-                         params.spike_seed)
+                         params.spike_seed, '', 1)
         reads = reads.mix(SIMULATE_HELDOUT.out.reads.flatten())
         hmp_list_spec = manifestSpec(params.taxa_hmp_list_spec)
         HELDOUT_TAXA(heldout, specLock(heldout), hmp_list_spec, specLock(hmp_list_spec))
@@ -325,6 +332,66 @@ workflow SPIKE {
     mixed_alleles = SPIKE_MIX.out.alleles
     mixed_labels = SPIKE_MIX.out.labels
     tables = SPIKE_TABLE.out.alleles.mix(SPIKE_TABLE.out.stats)
+}
+
+// The premise gate's method controls: pseudo-samples simulated from complete genomes with the
+// spike-in simulator, gated and called like real samples, and published as an allele table
+// and a sample-to-group table for `hmp_project entropy premise`. The diverse control is one
+// pseudo-sample per genome of `controls_diverse_spec`, named by accession. The clonal control
+// is `controls_clonal_replicates` independent draws of the genome `controls_clonal_accession`
+// of `controls_clonal_spec`, named `clonal-01`, `clonal-02`, ...; draw `i` is seeded
+// `controls_seed + i - 1`. Every pseudo-sample is `controls_reads` read pairs. The groups are
+// named from the diverse genomes' taxa. See docs/pipeline/premise.md.
+workflow CONTROLS {
+    take:
+    panel_fasta
+    panel_table
+
+    main:
+    diverse = manifestSpec(params.controls_diverse_spec)
+    clonal = manifestSpec(params.controls_clonal_spec)
+    accession = params.controls_clonal_accession
+    replicates = params.controls_clonal_replicates
+    anchor = params.alleles_anchor == null ? params.loci_anchor : params.alleles_anchor
+
+    SIMULATE_DIVERSE(announceStart(channel.of(diverse), 'Control reads'), specLock(diverse), '',
+                     params.controls_reads, params.controls_seed, '', 1)
+    SIMULATE_CLONAL(channel.of(clonal), specLock(clonal), '', params.controls_reads,
+                    params.controls_seed, accession, replicates)
+
+    // A pseudo-sample is named by the genome's accession, or `clonal-<ii>` for a replicate
+    // of the clonal genome; neither can be a sequencing run's name.
+    simulated = SIMULATE_DIVERSE.out.reads.flatten().mix(SIMULATE_CLONAL.out.reads.flatten())
+        .map { file ->
+            def name = file.name.replace('.fastq.gz', '')
+            name = name.substring(0, name.lastIndexOf('@'))
+            if (name == accession) {
+                name = 'clonal-01'
+            }
+            else if (name.startsWith("${accession}-")) {
+                name = 'clonal-' + name.substring(accession.length() + 1)
+            }
+            tuple(name, file)
+        }
+    CONTROL_GATE(simulated, panel_fasta.first(), params.filter_k, params.filter_hdist)
+    gated = CONTROL_GATE.out.reads.map { file ->
+        tuple(file.name.replace('.loci.fastq.gz', ''), file)
+    }
+    CONTROL_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches, false)
+    CONTROL_TABLE(CONTROL_ALLELES.out.alleles.collect(), CONTROL_ALLELES.out.stats.collect(),
+                  params.controls_alleles_table, params.controls_stats_table)
+
+    hmp_list_spec = manifestSpec(params.taxa_hmp_list_spec)
+    CONTROL_TAXA(diverse, specLock(diverse), hmp_list_spec, specLock(hmp_list_spec))
+    def clonal_names = (1..replicates).collect { i -> String.format('clonal-%02d', i) }.join(' ')
+    CONTROL_GROUPS(CONTROL_TAXA.out.table, clonal_names, params.controls_groups_table)
+
+    emit:
+    alleles = CONTROL_TABLE.out.alleles
+    groups = CONTROL_GROUPS.out.groups
+    tables = announceDone(CONTROL_TABLE.out.alleles.mix(CONTROL_TABLE.out.stats,
+                                                        CONTROL_GROUPS.out.groups),
+                          'Controls')
 }
 
 // The sample table and the stutter profile, which the spike-ins and the entropy stage both
@@ -399,26 +466,18 @@ workflow ENTROPY_STAGE {
 // the pre-registered `premise_*` params. Run on its own, the alleles, the panel, the genome
 // taxa and the sample table are the ones earlier runs published. The method controls'
 // pseudo-sample alleles are optional files (`premise_control_alleles`,
-// `premise_control_groups`); without them the verdict is pending. See docs/pipeline/premise.md.
+// `premise_control_groups`), or the tables of the controls part when it runs in the same
+// invocation; without either the verdict is pending. See docs/pipeline/premise.md.
 workflow PREMISE_STAGE {
     take:
     alleles
     panel_table
     taxa
     samples
+    control_alleles
+    control_groups
 
     main:
-    def has_alleles = params.premise_control_alleles ? true : false
-    def has_groups = params.premise_control_groups ? true : false
-    if (has_alleles != has_groups) {
-        error('--premise_control_alleles and --premise_control_groups go together')
-    }
-    def control_alleles = has_alleles
-        ? file(params.premise_control_alleles, checkIfExists: true)
-        : []
-    def control_groups = has_groups
-        ? file(params.premise_control_groups, checkIfExists: true)
-        : []
     PREMISE(alleles.first(), panel_table.first(), taxa.first(), samples.first(),
             control_alleles, control_groups,
             params.premise_l, params.premise_r, params.premise_min_samples,
@@ -477,10 +536,24 @@ workflow CLASSIFY_STAGE {
              announceDone(BASELINE_COMPARE.out.baseline, 'Classify'))
 }
 
+// The method controls' tables for the premise part: the files `premise_control_alleles` and
+// `premise_control_groups` name, as a pair, or none.
+def premiseControlFiles() {
+    def has_alleles = params.premise_control_alleles ? true : false
+    def has_groups = params.premise_control_groups ? true : false
+    if (has_alleles != has_groups) {
+        error('--premise_control_alleles and --premise_control_groups go together')
+    }
+    return has_alleles
+        ? [channel.value(file(params.premise_control_alleles, checkIfExists: true)),
+           channel.value(file(params.premise_control_groups, checkIfExists: true))]
+        : [channel.value([]), channel.value([])]
+}
+
 // What a run of `--pipeline` asks for: each part named, `all` meaning every one, and the
 // parts that did not run left for the published outputs of an earlier run to stand in.
 def pipelineParts(selection) {
-    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'premise', 'classify']
+    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'controls', 'premise', 'classify']
     def named = selection.toString().tokenize(',').collect { part -> part.trim() }
     def unknown = named.findAll { part -> part != 'all' && !(part in known) }
     if (unknown || !named) {
@@ -519,6 +592,7 @@ workflow {
     entropy_tables = channel.empty()
     entropy_tests = channel.empty()
     premise_tables = channel.empty()
+    control_tables = channel.empty()
     classify_tables = channel.empty()
     classify_baseline = channel.empty()
     if (params.stage == 'preprocess') {
@@ -551,11 +625,11 @@ workflow {
             taxa = built.taxa
         }
         else {
-            if ('filter' in parts || 'spike' in parts) {
+            if ('filter' in parts || 'spike' in parts || 'controls' in parts) {
                 panel_fasta = published('catalog/tr-panel.fa')
             }
             if ('alleles' in parts || 'spike' in parts || 'entropy' in parts ||
-                    'premise' in parts || 'classify' in parts) {
+                    'controls' in parts || 'premise' in parts || 'classify' in parts) {
                 panel_table = published('catalog/tr-panel.tsv')
             }
             if ('spike' in parts || 'premise' in parts) {
@@ -634,8 +708,22 @@ workflow {
             entropy_locus = published('entropy/locus-entropy.tsv')
             entropy_sample = published('entropy/sample-locus-entropy.tsv')
         }
+        controls = null
+        if ('controls' in parts) {
+            controls = CONTROLS(panel_fasta, panel_table)
+            control_tables = controls.tables
+        }
         if ('premise' in parts) {
-            premise_tables = PREMISE_STAGE(host_alleles, panel_table, taxa, entropy_samples).tables
+            // The controls this invocation made, else the files the params name.
+            if (controls != null && (params.premise_control_alleles || params.premise_control_groups)) {
+                error('the controls part makes the premise controls; do not also set ' +
+                      '--premise_control_alleles or --premise_control_groups')
+            }
+            def method_controls = controls != null
+                ? [controls.alleles.first(), controls.groups.first()]
+                : premiseControlFiles()
+            premise_tables = PREMISE_STAGE(host_alleles, panel_table, taxa, entropy_samples,
+                                           method_controls[0], method_controls[1]).tables
         }
         if ('classify' in parts) {
             if (!('spike' in parts) && !('entropy' in parts)) {
@@ -672,6 +760,7 @@ workflow {
     entropy_tables = entropy_tables
     entropy_tests = entropy_tests
     premise_tables = premise_tables
+    control_tables = control_tables
     classify_tables = classify_tables
     classify_baseline = classify_baseline
 }
@@ -762,6 +851,11 @@ output {
     }
     entropy_tests {
         path 'entropy'
+        mode 'copy'
+    }
+    // The premise gate's method controls: the pseudo-samples' alleles and their groups.
+    control_tables {
+        path 'controls'
         mode 'copy'
     }
     // The premise gate's per-sample and per-cohort tables and its verdict.
