@@ -18,7 +18,7 @@ from hmp_project.providers.base import Provider, RemoteObject
 
 USER_AGENT = "hmp-project-data-sync"
 RETRY_STATUSES = {429, 500, 502, 503, 504}
-STAT_WORKERS = 8
+STAT_WORKERS = 4
 
 
 class _Hrefs(HTMLParser):
@@ -50,7 +50,7 @@ class HTTPProvider(Provider):
     server sends, or empty; datasets that need a checksum read it from the data.
     """
 
-    def __init__(self, base_url: str, *, timeout: float = 60, retries: int = 4) -> None:
+    def __init__(self, base_url: str, *, timeout: float = 60, retries: int = 6) -> None:
         self.base_url = base_url if base_url.endswith("/") else f"{base_url}/"
         self.timeout = timeout
         self.retries = retries
