@@ -45,7 +45,9 @@ A name may contain `/` to group specs: `new reference/kit` writes
 `sync --no-download` records the remote listing in the lock without fetching anything;
 those files have a null `sha256` until a real sync downloads them.
 
-Datasets are `hmp`, `hmpdcc` (iHMP and a per-run copy of HMP1 from the HMP DACC),
+Datasets are `github` (exact file paths of a public repository, pinned by prefix
+`<owner>/<repo>/<full commit sha>`; not hosted by region), `hmp`, `hmpdcc` (iHMP and a
+per-run copy of HMP1 from the HMP DACC),
 `human-pangenomics` (T2T-CHM13 and HPRC human assemblies),
 `ncbi` (unmasked genome assemblies by assembly accession, `GCF_` or `GCA_`, as
 `.fna.gz` over HTTPS from NCBI's public FTP mirror, locked by NCBI's MD5; no account or

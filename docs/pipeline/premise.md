@@ -113,12 +113,26 @@ raw one-sided `p`. `p` is `(1 + permuted statistics at least the observed) / (1 
 
 ### Discovery samples
 
-`hmp_project split manifests/hmp/<site>.lock.json` prints the discovery and confirmation
-sample IDs by the rule above. The specs `hmp/stool-discovery`, `hmp/stool-confirmation`,
-`hmp/tongue-dorsum-discovery` and `hmp/tongue-dorsum-confirmation` list exactly those samples
-(stool 42 / 97 of 139, tongue dorsum 38 / 90 of 128; subgingival plaque, 7 samples, is all
-discovery). The `filter` part takes body sites as lockfile names, so a run over the discovery
-samples never opens a confirmation lockfile. The Salter runs are filtered too, because the
+The split is by subject, because HMP1 includes repeat visits and people sampled at both
+sites. `hmp_project split manifests/hmp/stool.lock.json manifests/hmp/tongue-dorsum.lock.json`
+prints each sample with its part. A sample's subject is its `subject_id` in `hmp/subjects`
+([page](../manifests/hmp/subjects.md)); a sample absent from that table (one stool sample) is
+its own subject. The subjects of both sites are drawn together, so a person is discovery at
+both sites or confirmation at both. Stratum A is the subjects with at least 2 samples at one
+site, stratum B the rest; each stratum's sorted subject IDs are drawn with one
+`numpy.random.default_rng(1)`, `round(0.3 * len(A))` from A and then `round(0.3 * len(B))`
+from B, and a drawn subject's samples are all discovery. `--subject-map` prints the
+discovery samples' subjects, which the one-sample-per-subject cohorts and the within-subject
+test use.
+
+The specs `hmp/stool-discovery`, `hmp/stool-confirmation`, `hmp/tongue-dorsum-discovery` and
+`hmp/tongue-dorsum-confirmation` list exactly those samples: stool 41 / 98 of 139 samples
+(28 discovery subjects, 12 with 2 or more samples), tongue dorsum 38 / 90 of 128 (27 discovery
+subjects, 10 with 2 or more); 29 discovery subjects in all, and no subject is in both parts.
+Subgingival plaque, 7 samples, is descriptive only and all discovery. The `filter` part takes
+body sites as lockfile names and refuses any `*-confirmation` lock unless
+`--filter_confirmation true`, so a run over the discovery samples never opens a confirmation
+lockfile. The Salter runs are filtered too, because the
 control cohort and the stutter profile come from them:
 
 ```sh
