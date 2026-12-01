@@ -165,3 +165,40 @@ pixi run pipeline --stage pipeline --pipeline premise \
 
 The controls part reads the published panel unless `catalog` runs in the same invocation.
 Naming `premise_control_*` while `controls` runs in the same invocation is an error.
+
+## Run record
+
+Dated decisions and deviations. Each entry states what had been seen when it was made.
+
+### 2026-12-01: pre-data audit and user decisions
+
+**Seen so far.** No allele, discordance or premise output of any HMP or Salter sample has
+been read since the gate was registered. Before it was registered, these had been seen:
+
+- the Salter *S. bongori* stutter profile (2 of 11,460 reads off-modal), which in effect
+  reveals the clonal control's `D`;
+- the pilot's alleles for the 7 subgingival-plaque samples (masked panel);
+- per-species polymorphic locus counts from reference genomes only;
+- HMP1 subject IDs per sample, from public BioSample attributes;
+- public MetaPhlAn v1 abundances per sample (HMP `HMSMCP`). These are abundance only, with
+  no TR data.
+
+An audit found the gate as registered could pass on noise that falls only on the genuine side
+(cross-species recruitment, a control on another platform) and was unlikely to be evaluable.
+The user decided these amendments before any gate data. They become binding when the
+amendment list, the parameters and the frozen panel checksum are committed to this page.
+
+| ID | Decision |
+|---|---|
+| C1 | Add a specificity filter (drop a species' locus whose anchor pair occurs, within 2 mismatches on either strand, in a genome of another species: the catalog plus RefSeq congeners), and clonal- and diverse-in-background controls that must pass |
+| C2 | Species are 95% ANI clusters (skani) over all catalog and diverse-control genomes, not names |
+| C3 | Clonal floor: per-species same-strain SRA re-sequencing sets (at least 5 runs, at least 2 submitters) at each species' own loci; Salter is kept as a secondary control. Every read is truncated to 100 bp before calling |
+| C4 | A cohort passes only if q < 0.05 and the lower 95% bootstrap bound of the median difference exceeds δ = 0.05 |
+| C6 | Subgingival plaque is reported descriptively and excluded from the verdict count |
+| C7 | A within-subject versus between-subject test is a co-primary criterion, on discovery subjects only, if at least 10 subjects qualify |
+| C8 | The 1000 Genomes unmapped-read depth pilot (G3) runs in parallel with the HMP stream |
+| C9 | A locus with more than one anchor hit in any genome of its species is dropped |
+| C10 | Spike redesign, classifier and baseline are deferred until after G2 |
+
+The split is redrawn by subject before any stream, because HMP1 includes repeat visits: 17
+stool subjects and 17 tongue-dorsum subjects had samples in both splits of the SRS-level draw.
