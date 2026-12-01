@@ -225,8 +225,9 @@ nextflow_pipeline {
         }
     }
 
-    // A confirmation lock is held out until the confirmation test, so the filter part
-    // refuses one, by body site or by lock glob, unless `filter_confirmation` is true.
+    // A confirmation sample is held out until the confirmation test, so the filter part
+    // refuses one, from a confirmation lock, a whole-site lock or a glob, unless
+    // `filter_confirmation` is true.
     test("stops when the filter is given a confirmation lock") {
         options "-stub"
 
@@ -240,8 +241,25 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert workflow.stdout.any { it.contains("'stool-confirmation' is a confirmation lock") }
+            assert workflow.stdout.any { it.contains('stool-confirmation.lock.json is a confirmation sample') }
             assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:TR_FILTER') } == 0
+        }
+    }
+
+    test("stops when the filter is given a whole-site lock") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter'
+                filter_body_sites = 'stool'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('stool.lock.json is a confirmation sample') }
         }
     }
 
@@ -252,13 +270,13 @@ nextflow_pipeline {
             params {
                 stage = 'pipeline'
                 pipeline = 'catalog,filter'
-                filter_sample_locks = 'manifests/hmp/*-confirmation.lock.json'
+                filter_sample_locks = "${projectDir}/manifests/hmp/tongue-dorsum*.lock.json"
             }
         }
 
         then {
             assert workflow.failed
-            assert workflow.stdout.any { it.contains('is a confirmation lock') }
+            assert workflow.stdout.any { it.contains('is a confirmation sample') }
         }
     }
 

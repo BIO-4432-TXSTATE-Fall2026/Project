@@ -130,9 +130,8 @@ The specs `hmp/stool-discovery`, `hmp/stool-confirmation`, `hmp/tongue-dorsum-di
 (28 discovery subjects, 12 with 2 or more samples), tongue dorsum 38 / 90 of 128 (27 discovery
 subjects, 10 with 2 or more); 29 discovery subjects in all, and no subject is in both parts.
 Subgingival plaque, 7 samples, is descriptive only and all discovery. The `filter` part takes
-body sites as lockfile names and refuses any `*-confirmation` lock unless
-`--filter_confirmation true`, so a run over the discovery samples never opens a confirmation
-lockfile. The Salter runs are filtered too, because the
+body sites as lockfile names and refuses any sample of a `*-confirmation` lock, whichever
+lock brings it in (the whole-site locks hold them too), unless `--filter_confirmation true`. The Salter runs are filtered too, because the
 control cohort and the stutter profile come from them:
 
 ```sh

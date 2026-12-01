@@ -1,7 +1,7 @@
 # `hmp/stool-confirmation`
 
 The confirmation samples of `hmp/stool`: the stool samples the premise gate does not
-read, held back for a later confirmation. The filter part refuses this lock unless
+read, held back for a later confirmation. The filter part refuses these samples, from this lock or `hmp/stool`, unless
 `--filter_confirmation true`.
 Of the 139 samples of [`stool.md`](stool.md), those of 30% of the subjects are discovery, drawn
 by subject over both body sites with `numpy.random.default_rng(1)` in two strata (subjects with

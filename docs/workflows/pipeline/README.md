@@ -450,8 +450,8 @@ reads to the caller directly.
 | `screen_mock_spec`     | `reference/hmp-mock` | The spec whose hits annotate a locus            |
 | `screen_fragment`, `screen_overlap` | 100, 50 | Fragment length and overlap                     |
 | `screen_mask_tract`    | `true`               | Screen human against the tract-masked reference; `false` screens the unmasked one |
-| `filter_body_sites`    | `subgingival-plaque` | Comma-separated lockfiles under `manifests/hmp/`; a `*-confirmation` lock is refused unless `filter_confirmation` |
-| `filter_confirmation`  | `false`              | Allows `*-confirmation` locks in `filter_body_sites` or `filter_sample_locks` |
+| `filter_body_sites`    | `subgingival-plaque` | Comma-separated lockfiles under `manifests/hmp/`; a sample of a `*-confirmation` lock is refused unless `filter_confirmation` |
+| `filter_confirmation`  | `false`              | Allows the samples of `*-confirmation` locks, from any lock in `filter_body_sites` or `filter_sample_locks` |
 | `filter_sample_locks`  | null                 | A glob of lockfiles; overrides the body sites   |
 | `filter_sra_specs`     | `''`                 | Comma-separated `sra` specs under `manifests/`; each run is a sample |
 | `filter_k`, `filter_hdist` | 25, 1            | bbduk's k-mer length and Hamming distance, for the gate and the screens |

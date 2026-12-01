@@ -1,7 +1,7 @@
 # `hmp/tongue-dorsum-confirmation`
 
 The confirmation samples of `hmp/tongue-dorsum`: the tongue dorsum samples the premise gate does not
-read, held back for a later confirmation. The filter part refuses this lock unless
+read, held back for a later confirmation. The filter part refuses these samples, from this lock or `hmp/tongue-dorsum`, unless
 `--filter_confirmation true`.
 Of the 128 samples of [`tongue-dorsum.md`](tongue-dorsum.md), those of 30% of the subjects are discovery, drawn
 by subject over both body sites with `numpy.random.default_rng(1)` in two strata (subjects with

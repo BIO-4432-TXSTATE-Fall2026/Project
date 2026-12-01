@@ -189,18 +189,18 @@ workflow CATALOG {
     taxa = GENOME_TAXA.out.table
 }
 
-// A confirmation lock is the held-out half of the HMP split: it is read once, at the
-// confirmation test, so a run names one only with `--filter_confirmation true`. A body
-// site is refused by its name; a `filter_sample_locks` glob by any mention of one.
-def refuseConfirmation(names, ending) {
-    names.each { name ->
-        def text = name.toString().trim()
-        if ((ending ? text.endsWith('-confirmation') : text.contains('-confirmation'))
-                && !params.filter_confirmation) {
-            error("'${text}' is a confirmation lock; the filter part reads one only with " +
-                  '--filter_confirmation true')
+// The samples of every `*-confirmation` lock, the held-out half of the HMP split. They are
+// read once, at the confirmation test, so the filter part refuses any of them, whichever
+// lock or glob brought it in (the whole-site locks hold them too), unless
+// `--filter_confirmation true`.
+def confirmationSamples() {
+    def held = [] as Set
+    files("${projectDir}/../manifests/hmp/*-confirmation.lock.json").each { lock ->
+        lock.splitJson(path: 'files').each { record ->
+            held << record.key.tokenize('/').last().tokenize('.').first()
         }
     }
+    return held
 }
 
 // The streaming read filter: each HMP sample streamed from S3 through a k-mer gate built
@@ -215,10 +215,7 @@ workflow FILTER {
     panel_fasta
 
     main:
-    refuseConfirmation(
-        params.filter_sample_locks ? [params.filter_sample_locks]
-                                   : params.filter_body_sites.tokenize(','),
-        !params.filter_sample_locks)
+    held_out = params.filter_confirmation ? [] as Set : confirmationSamples()
     // The samples come from the lockfiles rather than a list here: a lock is what was
     // planned against, and its ETags are what the stream is checked against. A body
     // site's spec sits beside its lock, and `filter` reads both.
@@ -242,6 +239,10 @@ workflow FILTER {
                         checkIfExists: true)
         lock.splitJson(path: 'files').collect { record ->
             def sample = record.key.tokenize('/').last().tokenize('.').first()
+            if (sample in held_out) {
+                error("'${sample}' of ${lock.name} is a confirmation sample; the filter part " +
+                      'reads one only with --filter_confirmation true')
+            }
             tuple(sample, spec, lock, record.key, record.etag)
         }
     }
