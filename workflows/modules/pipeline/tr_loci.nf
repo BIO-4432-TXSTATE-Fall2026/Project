@@ -14,7 +14,7 @@
 // them, for the same reason: `loci` looks each catalog row up by the genome name it
 // carries.
 process TR_LOCI {
-    tag "flank${flank}:anchor${anchor}"
+    tag "flank${flank}:anchor${anchor}:mm${anchor_mismatches}"
     label 'catalog'
 
     // sync rewrites each spec's lockfile; the trap TR_CATALOG documents.
@@ -27,6 +27,7 @@ process TR_LOCI {
     val flank
     val anchor
     val max_rep_length
+    val anchor_mismatches
 
     output:
     path 'tr-loci.tsv', emit: table
@@ -53,6 +54,7 @@ process TR_LOCI {
 
     ${params.cli} loci ${catalogs} --genomes genomes.tsv \\
         --flank ${flank} --anchor ${anchor} --max-rep-length ${max_rep_length} \\
+        --anchor-mismatches ${anchor_mismatches} \\
         --table tr-loci.tsv --stats tr-loci-stats.tsv --out tr-loci.fa
 
     rm -rf ${cleanup} genomes*.tsv .cache

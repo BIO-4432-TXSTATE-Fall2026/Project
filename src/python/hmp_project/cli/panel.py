@@ -97,7 +97,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         default=2,
         help="a core locus is polymorphic with this many distinct rep_length values",
     )
-    parser.add_argument("--species-summary", type=Path, default=Path("tr-panel-species.tsv"))
+    parser.add_argument("--species-summary", type=Path, help="write the per-species summary here")
     parser.add_argument("--table", type=Path, default=Path("tr-panel.tsv"))
     parser.add_argument("--out", type=Path, default=Path("tr-panel.fa"))
     parser.set_defaults(handler=run)

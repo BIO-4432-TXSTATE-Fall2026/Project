@@ -144,7 +144,8 @@ workflow CATALOG {
 
     TR_LOCI(announceDone(TR_CATALOG.out.catalog, 'TR catalog').collect(),
             panel_specs, panel_locks,
-            params.filter_flank, params.loci_anchor, params.loci_max_rep_length)
+            params.filter_flank, params.loci_anchor, params.loci_max_rep_length,
+            params.loci_anchor_mismatches)
 
     human_spec = manifestSpec(params.screen_human_spec)
     mock_spec = manifestSpec(params.screen_mock_spec)
@@ -166,14 +167,15 @@ workflow CATALOG {
     GENOME_TAXA(panel_specs, panel_locks, hmp_list_spec, specLock(hmp_list_spec))
 
     TR_PANEL(TR_LOCI.out.table, TR_LOCI.out.fasta,
-             SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_TAXA.out.table)
+             SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_TAXA.out.table,
+             params.panel_min_genomes, params.panel_min_presence, params.panel_min_alleles)
 
     emit:
     catalogs = TR_CATALOG.out.catalog
     beds = TR_CATALOG.out.bed
     loci = TR_LOCI.out.table.mix(TR_LOCI.out.fasta, TR_LOCI.out.stats, GENOME_TAXA.out.table)
     screens = SCREEN_HUMAN.out.screen.mix(SCREEN_MOCK.out.screen)
-    panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.fasta), 'TR panel')
+    panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.fasta, TR_PANEL.out.species), 'TR panel')
     panel_table = TR_PANEL.out.table
     panel_fasta = TR_PANEL.out.fasta
     taxa = GENOME_TAXA.out.table
