@@ -200,9 +200,13 @@ does to turn calls into loci:
   With `--loci_anchor_mismatches` H above zero, groups also join when each anchor differs by
   at most H substitutions (on either strand), transitively, so a SNP in an anchor does not
   split a locus. Candidates share an exact block of the left anchor cut into H+1 blocks, so
-  grouping is near-linear in the distinct anchor pairs. A merged group's anchors are its
-  most common pair (the smallest on a tie), and `tolerant_merges` in `tr-loci-stats.tsv`
-  counts the groups that merged more than one pair.
+  grouping is near-linear in the distinct anchor pairs. A chain A~B~C can join pairs
+  further apart than H, so a merged group's representative pair is the one with the least
+  summed Hamming distance to its members (the other strand counted where closer; a tie goes
+  to the lowest genome name), and a member with an anchor more than H from it is dropped.
+  Every kept member carries the representative, so two members are at most 2H apart.
+  `tr-loci-stats.tsv` counts `tolerant_merges` (groups that merged more than one pair),
+  `transitive_drops` (dropped members) and `transitive_groups` (their groups).
 - **Too long to span:** a group whose longest member is longer than
   `--loci_max_rep_length` is dropped. A 100 bp read minus two 20 bp anchors spans about 60
   bp (see "A limit worth knowing").

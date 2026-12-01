@@ -21,14 +21,21 @@ substitutions in each anchor, on whichever strand matches. Grouping is the trans
 closure (union-find) of that relation, over the distinct ``(motif, left, right)`` keys.
 Candidates come from the pigeonhole principle: an anchor with at most ``H`` mismatches
 shares an exact block with its match when cut into ``H + 1`` blocks, so only keys sharing
-a left-anchor block on one motif are compared, never all pairs. A merged group's anchors
-are its most common pair, the smallest on a tie, and ``tolerant_merges`` counts the groups
-that merged more than one distinct pair. ``0`` groups by identical anchors only.
+a left-anchor block on one motif are compared, never all pairs. A chain A~B~C joins A and
+C even when they are further apart than ``H``, so each merged group's representative pair
+is taken, and a member with an anchor more than ``H`` from the representative's is dropped.
+The representative is the pair with the least summed Hamming distance to the group's
+members (the other strand counted where closer); a tie goes to the member with the lowest
+genome name. Every kept member carries it. Every member is then within ``H`` of the
+representative, so two members are at most ``2H`` apart. ``tolerant_merges`` counts the
+groups that merged more than one distinct pair, ``transitive_drops`` the dropped members and
+``transitive_groups`` the groups they came from. ``0`` groups by identical anchors only.
 
-Three things are dropped and counted. A locus whose anchor runs off its contig has no
-anchor to read. A group whose longest member is longer than ``--max-rep-length`` cannot be
-spanned by a read: a 100 bp read with two 20 bp anchors spans about 60 bp. And a record
-whose sequence is byte-identical to another record of its group is written once.
+Four things are dropped and counted. A locus whose anchor runs off its contig has no
+anchor to read. A member too far from its group's representative is not the group's locus.
+A group whose longest member is longer than ``--max-rep-length`` cannot be spanned by a
+read: a 100 bp read with two 20 bp anchors spans about 60 bp. And a record whose sequence
+is byte-identical to another record of its group is written once.
 
 Outputs:
 
@@ -89,6 +96,8 @@ STATS_METRICS = (
     "groups",
     "members",
     "tolerant_merges",
+    "transitive_groups",
+    "transitive_drops",
 )
 
 NON_ACGT = re.compile(r"[^ACGT]+")
@@ -306,16 +315,66 @@ def blocks(sequence: str, parts: int) -> list[str]:
     return [sequence[n * i // parts : n * (i + 1) // parts] for i in range(parts)]
 
 
-def representative_anchors(members: list[Region]) -> None:
-    """Give every member of a merged group the group's most common anchor pair, the
-    smallest pair on a tie.
+def anchor_distances(pairs: list[tuple[str, str]], target: tuple[str, str]):
+    """Each pair's per-anchor Hamming distances ``(left, right)`` to ``target``, as arrays.
+
+    A pair is read on whichever strand is closer to ``target``, by the sum of its two
+    distances, since a group joins pairs on either strand.
+    """
+    import numpy as np
+    from intruder.trcore.motifs import reverse_complement
+
+    def codes(texts: list[str]):
+        return np.frombuffer("".join(texts).encode("ascii"), dtype=np.uint8).reshape(len(texts), -1)
+
+    left, right = codes([p[0] for p in pairs]), codes([p[1] for p in pairs])
+    flipped_left = codes([reverse_complement(p[1]) for p in pairs])
+    flipped_right = codes([reverse_complement(p[0]) for p in pairs])
+    target_left, target_right = codes([target[0]]), codes([target[1]])
+    straight = ((left != target_left).sum(1), (right != target_right).sum(1))
+    flipped = ((flipped_left != target_left).sum(1), (flipped_right != target_right).sum(1))
+    use_straight = straight[0] + straight[1] <= flipped[0] + flipped[1]
+    return np.where(use_straight, straight[0], flipped[0]), np.where(
+        use_straight, straight[1], flipped[1]
+    )
+
+
+def representative_anchors(
+    members: list[Region], mismatches: int
+) -> tuple[tuple[str, str], list[Region], list[Region]]:
+    """The group's representative anchor pair, the members within ``mismatches`` of it, and
+    the members that are not.
+
+    The representative is the pair of the member whose anchors have the least summed
+    Hamming distance to every member's, with the other strand counted where closer; a tie
+    goes to the pair of the member with the lowest genome name, then to the smaller pair.
+    Union-find joins pairs through chains, so two members can be several mismatches
+    apart; a member whose left or right anchor is more than ``mismatches`` from the
+    representative's is returned as dropped.
     """
     counts: dict[tuple[str, str], int] = defaultdict(int)
+    genome: dict[tuple[str, str], str] = {}
     for m in members:
-        counts[m.left_anchor, m.right_anchor] += 1
-    left, right = min(counts, key=lambda pair: (-counts[pair], pair))
-    for m in members:
-        m.left_anchor, m.right_anchor = left, right
+        pair = m.left_anchor, m.right_anchor
+        counts[pair] += 1
+        genome[pair] = min(m.genome, genome.get(pair, m.genome))
+    pairs = sorted(counts)
+    if len(pairs) == 1:
+        return pairs[0], members, []
+    weights = [counts[pair] for pair in pairs]
+    cost = []
+    for pair in pairs:
+        left, right = anchor_distances(pairs, pair)
+        cost.append(int(((left + right) * weights).sum()))
+    best = min(range(len(pairs)), key=lambda i: (cost[i], genome[pairs[i]], pairs[i]))
+    left, right = anchor_distances(pairs, pairs[best])
+    within = {
+        pair: bool(a <= mismatches and b <= mismatches)
+        for pair, a, b in zip(pairs, left, right, strict=True)
+    }
+    kept = [m for m in members if within[m.left_anchor, m.right_anchor]]
+    dropped = [m for m in members if not within[m.left_anchor, m.right_anchor]]
+    return pairs[best], kept, dropped
 
 
 def group_regions(regions: list[Region], mismatches: int) -> list[list[Region]]:
@@ -463,9 +522,15 @@ def build_loci(
 
     kept: list[list[Region]] = []
     for members in groups:
+        (left, right), members, dropped = representative_anchors(members, anchor_mismatches)
+        if dropped:
+            stats.add_group("transitive_groups", {m.spec for m in dropped})
+            for m in dropped:
+                stats.add("transitive_drops", m.spec)
         if len({(m.left_anchor, m.right_anchor) for m in members}) > 1:
             stats.add_group("tolerant_merges", {m.spec for m in members})
-            representative_anchors(members)
+        for m in members:
+            m.left_anchor, m.right_anchor = left, right
         too_long = max(m.rep_length for m in members) > max_rep_length
         stats.add_group("long_groups" if too_long else "groups", {m.spec for m in members})
         for m in members:

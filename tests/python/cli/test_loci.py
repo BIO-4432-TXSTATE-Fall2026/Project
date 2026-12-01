@@ -395,12 +395,67 @@ def test_anchor_mismatches_merges_one_snp_on_either_strand_but_not_two(snp_world
     assert len({(r["left_anchor"], r["right_anchor"]) for r in members}) == 1
 
 
-def test_anchor_mismatches_two_is_transitive_and_deterministic(snp_world):
+def test_anchor_mismatches_two_keeps_members_within_two_of_the_representative(snp_world):
+    """``snp`` and ``flipped`` tie with ``plain`` on summed distance, and ``flipped`` has the
+    lowest genome name, so the ``snp`` pair represents: ``twosnp`` is 3 from it and is dropped.
+    """
     first = run_snp(snp_world, "--anchor-mismatches=2")
     second = run_snp(snp_world, "--anchor-mismatches=2")
-    assert groups_of(first) == [["flipped", "plain", "snp", "twosnp"]]
+    assert groups_of(first) == [["flipped", "plain", "snp"]]
     assert first["table"] == second["table"]
     assert len({(r["left_anchor"], r["right_anchor"]) for r in first["table"]}) == 1
+    assert first["stats"][("transitive_drops", "all")] == 1
+    assert first["stats"][("transitive_groups", "all")] == 1
+    assert first["stats"][("tolerant_merges", "all")] == 1
+    assert first["stats"][("members", "all")] == 3
+
+
+def chain_world(tmp_path, steps: list[tuple[int, ...]]):
+    """One genome per entry of ``steps``, named ``a``, ``b``, ...: the first has the left
+    anchor as drawn, and each later one adds the substitutions at its positions to the one
+    before. Consecutive genomes are ``len(positions)`` apart in the left anchor.
+    """
+    rng = random.Random(23)
+    flank = Contig(rng)
+    left = flank.unique(40)
+    right = flank.unique(40)
+    lines, rows, current = [], HEADER, left
+    for name, positions in zip("abcdefgh", steps, strict=False):
+        current = mutate(current, *positions)
+        path = tmp_path / f"{name}.fa"
+        path.write_text(f">c1\n{current + 'CA' * 6 + right}\n")
+        lines.append(f"{name}\t{path}\n")
+        rows += catalog_row(name, "c1", 40, 52)
+    (tmp_path / "genomes.tsv").write_text("".join(lines))
+    (tmp_path / "tr-catalog.chain.tsv").write_text(rows)
+    return {
+        "catalog": tmp_path / "tr-catalog.chain.tsv",
+        "genomes": tmp_path / "genomes.tsv",
+        "dir": tmp_path,
+    }
+
+
+def test_a_chain_of_pairs_is_cut_back_to_the_representative(tmp_path):
+    """a-b-c-d-e are each 2 from the next, so union-find joins all five; c, the middle,
+    represents, and a and e, 4 from it, are dropped.
+    """
+    world = chain_world(tmp_path, [(), (38, 36), (34, 32), (30, 28), (26, 24)])
+    out = run_snp(world, "--anchor-mismatches=2")
+    assert groups_of(out) == [["b", "c", "d"]]
+    assert out["stats"][("transitive_drops", "all")] == 2
+    assert out["stats"][("transitive_groups", "all")] == 1
+    assert out["stats"][("transitive_drops", "chain")] == 2
+    assert out["stats"][("members", "all")] == 3
+    assert out["stats"][("groups", "all")] == 1
+
+
+def test_members_within_the_tolerance_of_the_representative_are_all_kept(tmp_path):
+    """a and c are 4 apart but each is 2 from b, the representative: nothing is dropped."""
+    world = chain_world(tmp_path, [(), (38, 36), (34, 32)])
+    out = run_snp(world, "--anchor-mismatches=2")
+    assert groups_of(out) == [["a", "b", "c"]]
+    assert out["stats"][("transitive_drops", "all")] == 0
+    assert out["stats"][("transitive_groups", "all")] == 0
 
 
 def test_anchor_mismatches_must_not_be_negative(snp_world):

@@ -96,7 +96,7 @@ Outputs, in `results/catalog/`:
 |---|---|
 | `tr-catalog.<spec>.tsv` | The finder's calls for one panel spec |
 | `tr-loci.tsv`, `tr-loci.fa` | One row per member of every locus group, and the padded FASTA |
-| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, tolerant_merges, for `all` and each spec |
+| `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, tolerant_merges, transitive_groups, transitive_drops, for `all` and each spec |
 | `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
 | `genome-taxa.tsv` | `genome, spec, organism, species, genus, role, species_cluster` for every panel genome |
 | `control-taxa.tsv` | The same columns for the genomes of `reference/control-diverse` |
@@ -107,6 +107,46 @@ Outputs, in `results/catalog/`:
 | `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, kept` per species; `kept` counts loci that pass the human screen and are polymorphic (any status for an ineligible species) |
 
 `--pipeline filter` reads `results/catalog/tr-gate.fa` when `catalog` is not in the run.
+
+## Genotyping the loci
+
+The finder reports a tract only at three or more copies, so an allele contracted below that
+reads as no locus, and a genome with two copies of a locus looks polymorphic. `hmp_project
+genotype` asks the genome instead, from the locus's anchor pair:
+
+```sh
+hmp_project genotype tr-loci.tsv --genomes genomes.tsv \
+    --out genotypes.tsv --summary genotype-genomes.tsv
+```
+
+For every genome and locus it searches both strands for the left anchor then the right
+anchor, each within `--mismatches` substitutions (Hamming, default 2) and `0` to
+`--max-gap` bases apart (default 60 plus the locus's `motif_length`). `genotypes.tsv`
+(`genome, locus_id, call, gaps`) has one row per locus that is not `absent`:
+
+| `call` | Meaning |
+|---|---|
+| `single:<gap>` | One anchor pair, `<gap>` bases apart; `single:0` is an allele with no tract left |
+| `multi` | More than one distinct pair; `gaps` lists each |
+| `edge` | No pair, but an anchor lies within `--max-gap` plus the anchor length of a contig end, so the partner may be past it: missing, not absent |
+
+A locus not listed for a genome is `absent` there. `genotype-genomes.tsv` has one row per
+genome searched (`genome, loci, single, multi, edge, absent`), so `absent` is recoverable
+from it and the locus table. A window with a non-ACGT base matches nothing.
+
+With `--taxa genome-taxa.tsv --species-column species_cluster`, a locus's species are those
+of its member genomes and each genome is searched only for loci of other species; the
+output then lists, per foreign genome, the loci it has any anchor pair for (`single` or
+`multi`). Such a locus is not specific to its species.
+
+The search is exact (no hit within the tolerance is missed): an anchor cut into `H + 2`
+blocks has two exact blocks under `H` substitutions, so every pair of blocks is a seed, the
+genome's packed 20-mers are sorted by each seed, and each candidate is verified by XOR and
+popcount. Its cost is set by the genome rather than the number of loci: on the 32,784 loci of
+the catalog, 1.0 to 1.6 s per Mbp (a 6 Mbp genome in 5 to 8 s, 680 MB; an 11 Mbp genome in
+17 s, 1.3 GB), about 110 bytes per base of peak memory. The catalog's 1.5 Gbp takes about 30
+minutes on one core and a further 10 Gbp of congeners about 4 hours, so a run is sharded
+by genome.
 
 ## Parameters
 
