@@ -48,6 +48,9 @@ from hmp_project.cli.genomes import list_genomes
 from hmp_project.manifest import Spec, open_dataset, read_lock
 
 COLUMNS = ("genome", "spec", "organism", "species", "genus", "role")
+#: The ``genome-taxa.tsv`` column ``species`` writes, and the one ``panel`` and the premise
+#: gate group genomes by: the genome's species by 95% ANI cluster, not by name.
+SPECIES_CLUSTER = "species_cluster"
 TARGET_ROLE = "target"
 #: Role of a ``slacken`` spec, by the spec's file name.
 SLACKEN_ROLES = {
@@ -104,7 +107,7 @@ def genus_and_species(organism: str) -> tuple[str, str]:
     if not words:
         raise ValueError(f"cannot read a genus from the organism {organism!r}")
     genus = words[0]
-    epithet = words[1].rstrip(".") if len(words) > 1 else ""
+    epithet = words[1].rstrip(".,") if len(words) > 1 else ""
     if EPITHET.fullmatch(epithet) and epithet not in NOT_A_SPECIES:
         return genus, f"{genus} {epithet}"
     return genus, " ".join(words)

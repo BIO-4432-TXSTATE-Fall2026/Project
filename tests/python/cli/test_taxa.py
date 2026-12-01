@@ -17,6 +17,7 @@ from hmp_project.manifest.sync import sync
         ("Streptococcus sp. oral taxon 058", "Streptococcus", "Streptococcus sp. oral taxon 058"),
         ("[Eubacterium] rectale DSM 17629", "Eubacterium", "Eubacterium rectale"),
         ("Candidatus Waddlia chondrophila WSU 86-1044", "Waddlia", "Waddlia chondrophila"),
+        ("Bradyrhizobium cosmicum, complete sequence", "Bradyrhizobium", "Bradyrhizobium cosmicum"),
         ("Prevotella", "Prevotella", "Prevotella"),
         ("Veillonella sp. 3_1_44", "Veillonella", "Veillonella sp. 3_1_44"),
     ],
