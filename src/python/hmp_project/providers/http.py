@@ -70,7 +70,7 @@ class HTTPProvider(Provider):
             except urllib.error.HTTPError as error:
                 if error.code not in RETRY_STATUSES or attempt == self.retries:
                     raise
-            except (urllib.error.URLError, TimeoutError):
+            except OSError:
                 if attempt == self.retries:
                     raise
             time.sleep(2**attempt)
