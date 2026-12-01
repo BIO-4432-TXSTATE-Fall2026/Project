@@ -11,7 +11,8 @@
 # pixi.lock already pins pytrf and pyfastx to bioconda builds, which is what a hand
 # written install line here was working around. They are C extensions that bioconda ships
 # built and PyPI does not, so resolving them from PyPI would compile htslib and friends
-# inside the image on every build.
+# inside the image on every build. skani, which clusters the genomes into species, comes
+# the same way, so the image holds it with no line of its own.
 FROM ghcr.io/prefix-dev/pixi:0.78.0-bookworm AS build
 
 # /app is where the environment is installed and where it stays: pixi records absolute

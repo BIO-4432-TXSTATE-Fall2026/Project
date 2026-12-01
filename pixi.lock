@@ -31,6 +31,7 @@ environments:
       linux-64:
       - conda: https://conda.anaconda.org/bioconda/linux-64/pyfastx-2.3.1-py313hfeada96_0.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/pytrf-1.5.0-py313hd978853_0.conda
+      - conda: https://conda.anaconda.org/bioconda/linux-64/skani-0.2.2-ha6fb395_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/backports.zstd-1.8.0-py313h8f72f4d_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/brotli-python-1.2.0-py313h2fc2bef_4.conda
@@ -76,6 +77,7 @@ environments:
       osx-64:
       - conda: https://conda.anaconda.org/bioconda/osx-64/pyfastx-2.3.1-py312h616936a_0.conda
       - conda: https://conda.anaconda.org/bioconda/osx-64/pytrf-1.5.0-py312hdfa23a6_0.conda
+      - conda: https://conda.anaconda.org/bioconda/osx-64/skani-0.2.2-hdc87acc_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/noarch/boto3-1.43.92-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/botocore-1.43.92-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.7.22-hbd8a1cb_0.conda
@@ -114,6 +116,7 @@ environments:
       osx-arm64:
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/pyfastx-2.3.1-py312h8615eaa_0.conda
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/pytrf-1.5.0-py312h0d68c16_0.conda
+      - conda: https://conda.anaconda.org/bioconda/osx-arm64/skani-0.2.2-h15efd92_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/noarch/boto3-1.43.92-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/botocore-1.43.92-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.7.22-hbd8a1cb_0.conda
@@ -1652,6 +1655,7 @@ environments:
       linux-64:
       - conda: https://conda.anaconda.org/bioconda/linux-64/pyfastx-2.3.1-py313hfeada96_0.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/pytrf-1.5.0-py313hd978853_0.conda
+      - conda: https://conda.anaconda.org/bioconda/linux-64/skani-0.2.2-ha6fb395_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/alsa-lib-1.2.16.1-h7cc23a3_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/argon2-cffi-bindings-26.1.0-py313h995f894_2.conda
@@ -1909,6 +1913,7 @@ environments:
       osx-64:
       - conda: https://conda.anaconda.org/bioconda/osx-64/pyfastx-2.3.1-py312h616936a_0.conda
       - conda: https://conda.anaconda.org/bioconda/osx-64/pytrf-1.5.0-py312hdfa23a6_0.conda
+      - conda: https://conda.anaconda.org/bioconda/osx-64/skani-0.2.2-hdc87acc_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/anyio-4.15.1-pyh5ded981_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/appnope-1.0.0-pyhcf101f3_0.conda
@@ -2115,6 +2120,7 @@ environments:
       osx-arm64:
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/pyfastx-2.3.1-py312h8615eaa_0.conda
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/pytrf-1.5.0-py312h0d68c16_0.conda
+      - conda: https://conda.anaconda.org/bioconda/osx-arm64/skani-0.2.2-h15efd92_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/anyio-4.15.1-pyh5ded981_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/appnope-1.0.0-pyhcf101f3_0.conda
@@ -3185,6 +3191,7 @@ environments:
       linux-64:
       - conda: https://conda.anaconda.org/bioconda/linux-64/pyfastx-2.3.1-py313hfeada96_0.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/pytrf-1.5.0-py313hd978853_0.conda
+      - conda: https://conda.anaconda.org/bioconda/linux-64/skani-0.2.2-ha6fb395_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/backports.zstd-1.8.0-py313h524ba91_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/brotli-python-1.2.1-py313h2fc2bef_0.conda
@@ -3252,6 +3259,7 @@ environments:
       osx-64:
       - conda: https://conda.anaconda.org/bioconda/osx-64/pyfastx-2.3.1-py312h616936a_0.conda
       - conda: https://conda.anaconda.org/bioconda/osx-64/pytrf-1.5.0-py312hdfa23a6_0.conda
+      - conda: https://conda.anaconda.org/bioconda/osx-64/skani-0.2.2-hdc87acc_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/noarch/boto3-1.43.123-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/botocore-1.43.123-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.10.23-hbd8a1cb_0.conda
@@ -3316,6 +3324,7 @@ environments:
       osx-arm64:
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/pyfastx-2.3.1-py312h8615eaa_0.conda
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/pytrf-1.5.0-py312h0d68c16_0.conda
+      - conda: https://conda.anaconda.org/bioconda/osx-arm64/skani-0.2.2-h15efd92_2.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/noarch/boto3-1.43.123-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/botocore-1.43.123-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.10.23-hbd8a1cb_0.conda
@@ -3763,6 +3772,21 @@ packages:
     - samtools >=1.25,<2.0a0
   size: 508705
   timestamp: 1793107769064
+- conda: https://conda.anaconda.org/bioconda/linux-64/skani-0.2.2-ha6fb395_2.tar.bz2
+  sha256: d1891e7cb9aa94312181db024571dfd49d933be4a47ad3dee15acc6154d8cc37
+  md5: 5bca611ce2d96b0a138cf46d7d486f03
+  depends:
+  - libgcc >=13
+  - libstdcxx >=13
+  constrains:
+  - __glibc >=2.17
+  license: MIT
+  purls: []
+  run_exports:
+    weak:
+    - skani >=0.2.2,<1.0a0
+  size: 815619
+  timestamp: 1734135594692
 - conda: https://conda.anaconda.org/bioconda/linux-64/sra-tools-3.4.1-2_linux_64.conda
   build_number: 2
   sha256: ce6cd07843cf4f04b55fbf4a61ca69592c7bf43948ec6ef67835007a5bcbb560
@@ -4047,6 +4071,20 @@ packages:
     - samtools >=1.25,<2.0a0
   size: 493549
   timestamp: 1793133349279
+- conda: https://conda.anaconda.org/bioconda/osx-64/skani-0.2.2-hdc87acc_2.tar.bz2
+  sha256: fcfa0d2fc0d2a043704b33789283f473a2ee047c96298ba19e42ef953d4696e9
+  md5: c2a661c090023248b8db9aa08810a7d9
+  depends:
+  - libcxx >=18
+  constrains:
+  - __osx >=10.13
+  license: MIT
+  purls: []
+  run_exports:
+    weak:
+    - skani >=0.2.2,<1.0a0
+  size: 704046
+  timestamp: 1733965904455
 - conda: https://conda.anaconda.org/bioconda/osx-64/sra-tools-3.4.1-2_osx_64.conda
   build_number: 2
   sha256: d568c405a7aa95bea785cf44d850fc1d7bb9cf02891ef0467b3dee16e83cbe36
@@ -4221,6 +4259,20 @@ packages:
     - samtools >=1.25,<2.0a0
   size: 460504
   timestamp: 1793130780954
+- conda: https://conda.anaconda.org/bioconda/osx-arm64/skani-0.2.2-h15efd92_2.tar.bz2
+  sha256: fb43d0058837e0b34c94dd903a32e0cf0e76a79b3746ed8559e762e08408bf7a
+  md5: cfc1209112175a91be4fc95befd54c91
+  depends:
+  - libcxx >=18
+  constrains:
+  - __osx >=11.0
+  license: MIT
+  purls: []
+  run_exports:
+    weak:
+    - skani >=0.2.2,<1.0a0
+  size: 705725
+  timestamp: 1733964969656
 - conda: https://conda.anaconda.org/bioconda/osx-arm64/sra-tools-3.4.1-2_osx_arm64.conda
   build_number: 2
   sha256: b145b8db40534786849887556f51ff9baaab82bbf1fbc00774791b7c4296552e
@@ -4311,7 +4363,7 @@ packages:
   - python_abi 3.13.* *_cp313
   license: BSD-3-Clause AND MIT AND EPL-2.0
   purls:
-  - pkg:pypi/backports-zstd?source=compressed-mapping
+  - pkg:pypi/backports-zstd?source=hash-mapping
   run_exports: {}
   size: 244807
   timestamp: 1791654836417
@@ -7108,7 +7160,7 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   purls:
-  - pkg:pypi/markupsafe?source=compressed-mapping
+  - pkg:pypi/markupsafe?source=hash-mapping
   run_exports: {}
   size: 27785
   timestamp: 1791548971554
@@ -8755,7 +8807,7 @@ packages:
   license: MIT
   license_family: MIT
   purls:
-  - pkg:pypi/wcwidth?source=compressed-mapping
+  - pkg:pypi/wcwidth?source=hash-mapping
   run_exports: {}
   size: 368447
   timestamp: 1791194573338
@@ -9520,7 +9572,7 @@ packages:
   license: Apache-2.0
   license_family: Apache
   purls:
-  - pkg:pypi/boto3?source=compressed-mapping
+  - pkg:pypi/boto3?source=hash-mapping
   run_exports: {}
   size: 88855
   timestamp: 1791833650663
@@ -9580,7 +9632,7 @@ packages:
   license: Apache-2.0
   license_family: Apache
   purls:
-  - pkg:pypi/botocore?source=compressed-mapping
+  - pkg:pypi/botocore?source=hash-mapping
   run_exports: {}
   size: 9281652
   timestamp: 1791823984682
@@ -10346,7 +10398,7 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   purls:
-  - pkg:pypi/jsonpointer?source=compressed-mapping
+  - pkg:pypi/jsonpointer?source=hash-mapping
   run_exports: {}
   size: 14728
   timestamp: 1791676993658
@@ -10414,7 +10466,7 @@ packages:
   - nodejs >=22
   license: Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT
   purls:
-  - pkg:pypi/jupyter-builder?source=compressed-mapping
+  - pkg:pypi/jupyter-builder?source=hash-mapping
   run_exports: {}
   size: 888064
   timestamp: 1788566563939
@@ -11319,7 +11371,7 @@ packages:
   license: MIT
   license_family: MIT
   purls:
-  - pkg:pypi/platformdirs?source=compressed-mapping
+  - pkg:pypi/platformdirs?source=hash-mapping
   run_exports: {}
   size: 34027
   timestamp: 1791727231159
@@ -11408,7 +11460,7 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   purls:
-  - pkg:pypi/pycparser?source=compressed-mapping
+  - pkg:pypi/pycparser?source=hash-mapping
   run_exports: {}
   size: 58624
   timestamp: 1791592610066
@@ -12054,7 +12106,7 @@ packages:
   - python >=3.11
   license: MIT
   purls:
-  - pkg:pypi/soupsieve?source=compressed-mapping
+  - pkg:pypi/soupsieve?source=hash-mapping
   run_exports: {}
   size: 43039
   timestamp: 1791821664697
@@ -12745,7 +12797,7 @@ packages:
   license: MIT
   license_family: MIT
   purls:
-  - pkg:pypi/cffi?source=compressed-mapping
+  - pkg:pypi/cffi?source=hash-mapping
   run_exports: {}
   size: 287801
   timestamp: 1788485653433
@@ -15266,7 +15318,7 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   purls:
-  - pkg:pypi/markupsafe?source=compressed-mapping
+  - pkg:pypi/markupsafe?source=hash-mapping
   run_exports: {}
   size: 27805
   timestamp: 1791549039936
@@ -15369,7 +15421,7 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   purls:
-  - pkg:pypi/numpy?source=compressed-mapping
+  - pkg:pypi/numpy?source=hash-mapping
   run_exports:
     weak:
     - numpy >=1.25,<3
@@ -17027,7 +17079,7 @@ packages:
   - python_abi 3.12.* *_cp312
   license: BSD-3-Clause AND MIT AND EPL-2.0
   purls:
-  - pkg:pypi/backports-zstd?source=compressed-mapping
+  - pkg:pypi/backports-zstd?source=hash-mapping
   run_exports: {}
   size: 239753
   timestamp: 1791654832798
@@ -19831,7 +19883,7 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   purls:
-  - pkg:pypi/markupsafe?source=compressed-mapping
+  - pkg:pypi/markupsafe?source=hash-mapping
   run_exports: {}
   size: 27904
   timestamp: 1791548952699
@@ -20538,7 +20590,7 @@ packages:
   license: MIT
   license_family: MIT
   purls:
-  - pkg:pypi/pyobjc-core?source=compressed-mapping
+  - pkg:pypi/pyobjc-core?source=hash-mapping
   run_exports: {}
   size: 2157098
   timestamp: 1788496778643
@@ -21397,7 +21449,7 @@ packages:
   license: MIT
   license_family: MIT
   purls:
-  - pkg:pypi/wcwidth?source=compressed-mapping
+  - pkg:pypi/wcwidth?source=hash-mapping
   run_exports: {}
   size: 370064
   timestamp: 1791194620909

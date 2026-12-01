@@ -108,6 +108,7 @@ platforms = ["osx-arm64", "osx-64", "linux-64"]
 
 [tool.pixi.feature.catalog.dependencies]
 pytrf = ">=1.5.0"
+skani = ">=0.2.2,<0.3"
 
 [tool.pixi.feature.catalog.pypi-dependencies]
 intruder = { path = "submodules/inTRuder", editable = true }
