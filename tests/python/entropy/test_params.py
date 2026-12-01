@@ -26,6 +26,31 @@ EXPECTED = {
 }
 
 
+PREMISE = {
+    "premise_l": params.PREMISE_L,
+    "premise_r": params.PREMISE_R,
+    "premise_min_samples": params.PREMISE_MIN_SAMPLES,
+    "premise_n_perm": params.PREMISE_N_PERM,
+    "premise_n_boot": params.PREMISE_N_BOOT,
+    "premise_seed": params.PREMISE_SEED,
+    "premise_alpha": params.PREMISE_ALPHA,
+    "premise_min_cohorts": params.PREMISE_MIN_COHORTS,
+    "premise_pass_share": params.PREMISE_PASS_SHARE,
+}
+
+
+@pytest.mark.parametrize("name", PREMISE)
+def test_config_matches_premise_params(name):
+    match = re.search(rf"^\s*{name}\s*=\s*(\S+)\s*$", CONFIG.read_text(), re.MULTILINE)
+    assert match, f"{name} is not set in nextflow.config"
+    assert float(match.group(1)) == PREMISE[name]
+
+
+def test_config_sets_no_other_premise_param():
+    names = set(re.findall(r"^\s*(premise_\w+)\s*=", CONFIG.read_text(), re.MULTILINE))
+    assert names == {*PREMISE, "premise_control_alleles", "premise_control_groups"}
+
+
 def config_value(name: str) -> int | tuple[float, ...]:
     match = re.search(rf"^\s*{name}\s*=\s*(.+?)\s*$", CONFIG.read_text(), re.MULTILINE)
     assert match, f"{name} is not set in nextflow.config"

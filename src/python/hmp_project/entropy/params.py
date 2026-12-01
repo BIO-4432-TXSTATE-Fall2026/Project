@@ -38,3 +38,19 @@ STUTTER_MIN_LOCUS_SAMPLES = 50
 #: Seed of the stochastic steps (subsampling, shuffles, thinning, the stutter null) when the
 #: command line does not give one.
 SEED = 1
+
+#: The premise gate's values, fixed in ``docs/pipeline/premise.md`` before its data were read.
+#: ``nextflow.config`` carries them as ``premise_*`` params. Loci per sample and fragment draws.
+PREMISE_L = 20
+PREMISE_R = 200
+#: Eligible samples a cohort, and the control, needs to be evaluable.
+PREMISE_MIN_SAMPLES = 5
+#: Label permutations of the p value and bootstrap resamples of the effect interval.
+PREMISE_N_PERM = 10_000
+PREMISE_N_BOOT = 2_000
+PREMISE_SEED = 1
+#: Significance of the Benjamini-Hochberg q, the evaluable cohorts needed, and the share of
+#: them that must be significant to pass.
+PREMISE_ALPHA = 0.05
+PREMISE_MIN_COHORTS = 3
+PREMISE_PASS_SHARE = 0.5

@@ -13,6 +13,9 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
   ``stutter-profile.tsv``.
 - ``sensitivity``: ``sensitivity.tsv``, the H1 headline across the ``min_reads`` by
   ``min_samples`` grid.
+- ``premise``: the premise gate (G2): ``premise-samples.tsv``, ``premise-cohorts.tsv`` and
+  ``premise-gate.tsv`` from the alleles, the panel, ``genome-taxa.tsv`` and ``samples.tsv``,
+  and the method controls' pseudo-samples when given (see :mod:`hmp_project.entropy.premise`).
 
 Defaults are the pre-registered values in :mod:`hmp_project.entropy.params`. Every subcommand
 takes ``--seed``. numpy, scipy and statsmodels are imported when a subcommand runs, so
@@ -103,6 +106,30 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     )
     p.add_argument("--out", type=Path, default=Path("sensitivity.tsv"))
     p.set_defaults(handler=run_sensitivity)
+
+    p = sub.add_parser("premise", help="the premise gate (G2)")
+    p.add_argument("--alleles", type=Path, required=True, metavar="TSV")
+    p.add_argument("--panel", type=Path, required=True, metavar="TSV", help="tr-panel.tsv")
+    p.add_argument("--taxa", type=Path, required=True, metavar="TSV", help="genome-taxa.tsv")
+    p.add_argument("--samples", type=Path, required=True, metavar="TSV")
+    p.add_argument("--control-alleles", type=Path, metavar="TSV", help="pseudo-sample alleles")
+    p.add_argument(
+        "--control-groups", type=Path, metavar="TSV", help="sample, control_group of each one"
+    )
+    p.add_argument("--control-species", default="Salmonella bongori")
+    p.add_argument("-L", "--n-loci", type=int, default=params.PREMISE_L)
+    p.add_argument("-R", "--n-draws", type=int, default=params.PREMISE_R)
+    p.add_argument("--min-samples", type=int, default=params.PREMISE_MIN_SAMPLES)
+    p.add_argument("--n-perm", type=int, default=params.PREMISE_N_PERM)
+    p.add_argument("--n-boot", type=int, default=params.PREMISE_N_BOOT)
+    p.add_argument("--seed", type=int, default=params.PREMISE_SEED)
+    p.add_argument("--alpha", type=float, default=params.PREMISE_ALPHA)
+    p.add_argument("--min-cohorts", type=int, default=params.PREMISE_MIN_COHORTS)
+    p.add_argument("--pass-share", type=float, default=params.PREMISE_PASS_SHARE)
+    p.add_argument("--out-samples", type=Path, default=Path("premise-samples.tsv"))
+    p.add_argument("--out-cohorts", type=Path, default=Path("premise-cohorts.tsv"))
+    p.add_argument("--out-gate", type=Path, default=Path("premise-gate.tsv"))
+    p.set_defaults(handler=run_premise)
 
 
 def _load(args: argparse.Namespace):
@@ -216,3 +243,59 @@ def run_sensitivity(args: argparse.Namespace) -> None:
     )
     n = analysis.write_rows(args.out, analysis.SENSITIVITY_COLUMNS, rows)
     print(f"{n} sensitivity rows -> {args.out}")
+
+
+def _tsv_rows(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def run_premise(args: argparse.Namespace) -> None:
+    from hmp_project.entropy import premise, tables
+
+    if bool(args.control_alleles) != bool(args.control_groups):
+        raise SystemExit("--control-alleles and --control-groups go together")
+    options = premise.Options(
+        n_loci=args.n_loci,
+        n_draws=args.n_draws,
+        min_samples=args.min_samples,
+        n_perm=args.n_perm,
+        n_boot=args.n_boot,
+        seed=args.seed,
+        alpha=args.alpha,
+        min_cohorts=args.min_cohorts,
+        pass_share=args.pass_share,
+    )
+    try:
+        species = {r["genome"]: r["species"] for r in _tsv_rows(args.taxa)}
+        species_loci, excluded = premise.assign_loci(_tsv_rows(args.panel), species)
+        method_samples = method_groups = None
+        if args.control_alleles:
+            pseudo = tables.read_alleles(args.control_alleles)
+            method_samples = {k: dict(v) for k, v in pseudo.items()}
+            groups = _tsv_rows(args.control_groups)
+            method_groups = {r["sample"]: r["control_group"] for r in groups}
+        results, gate = premise.run_gate(
+            samples={k: dict(v) for k, v in tables.read_alleles(args.alleles).items()},
+            meta=tables.read_sample_table(args.samples),
+            species_loci=species_loci,
+            method_samples=method_samples,
+            method_groups=method_groups,
+            control_species=args.control_species,
+            options=options,
+        )
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+    premise.write_outputs(
+        results,
+        gate,
+        excluded,
+        options,
+        out_samples=args.out_samples,
+        out_cohorts=args.out_cohorts,
+        out_gate=args.out_gate,
+    )
+    print(
+        f"G2 {gate.verdict}: {gate.n_significant} of {gate.n_evaluable} evaluable cohorts "
+        f"significant, controls {gate.controls}; {excluded} multi-species loci excluded"
+    )
