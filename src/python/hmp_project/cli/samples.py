@@ -3,7 +3,8 @@
 One row per sample, ``sample, source, site, center, kit, dilution``:
 
 - **HMP** (``--hmp-lock``, a lockfile per body site): the sample is the ``SRS`` id of each
-  tarball key and the site is the lock's spec name. ``center`` is the majority sequencing
+  tarball key and the site is the lock's spec name without a
+  ``-discovery`` or ``-confirmation`` suffix.``center`` is the majority sequencing
   center over the sample's WGS Illumina runs of study ``SRP002163`` in ``--hmp-runs``
   (the alphabetically first on a tie), blank when it has none.
 - **Salter** (``--salter-lock``): the sample is the run accession, with ``kit`` and
@@ -15,11 +16,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
 COLUMNS = ("sample", "source", "site", "center", "kit", "dilution")
 HMP_STUDY = "SRP002163"
+SPLIT_SUFFIX = re.compile(r"-(discovery|confirmation)$")
 
 
 def add_parser(commands: argparse._SubParsersAction) -> None:
@@ -59,7 +62,7 @@ def _tsv(path: Path) -> list[dict[str, str]]:
 
 def _lock(path: Path) -> tuple[str, list[str]]:
     lock = json.loads(path.read_text())
-    return Path(lock["spec"]).stem, [file["key"] for file in lock["files"]]
+    return SPLIT_SUFFIX.sub("", Path(lock["spec"]).stem), [file["key"] for file in lock["files"]]
 
 
 def majority_centers(runs: Path) -> dict[str, str]:

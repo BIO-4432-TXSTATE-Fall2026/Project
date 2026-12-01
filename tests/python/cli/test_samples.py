@@ -9,7 +9,7 @@ def write(path, header, rows):
 
 
 def test_samples_command(tmp_path):
-    for site, keys in {"tongue-dorsum": ["SRS1", "SRS2"], "stool": ["SRS3"]}.items():
+    for site, keys in {"tongue-dorsum-discovery": ["SRS1", "SRS2"], "stool-confirmation": ["SRS3"]}.items():
         lock = {
             "spec": f"hmp/{site}.json",
             "files": [{"key": f"HHS/HMASM/WGS/x/{k}.tar.bz2"} for k in keys],
@@ -49,8 +49,8 @@ def test_samples_command(tmp_path):
         [
             "samples",
             "--hmp-lock",
-            str(tmp_path / "tongue-dorsum.lock.json"),
-            str(tmp_path / "stool.lock.json"),
+            str(tmp_path / "tongue-dorsum-discovery.lock.json"),
+            str(tmp_path / "stool-confirmation.lock.json"),
             "--hmp-runs",
             str(tmp_path / "hmp-runs.tsv"),
             "--salter-lock",

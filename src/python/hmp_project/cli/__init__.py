@@ -25,6 +25,7 @@ from hmp_project.cli import (
     screen_report,
     spike_check,
     spike_mix,
+    split,
     sync,
     taxa,
 )
@@ -46,6 +47,7 @@ SUBCOMMANDS = (
     spike_check,
     spike_mix,
     samples,
+    split,
     entropy,
     classify,
 )
