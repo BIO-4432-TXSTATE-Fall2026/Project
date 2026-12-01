@@ -225,6 +225,43 @@ nextflow_pipeline {
         }
     }
 
+    // A confirmation lock is held out until the confirmation test, so the filter part
+    // refuses one, by body site or by lock glob, unless `filter_confirmation` is true.
+    test("stops when the filter is given a confirmation lock") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter'
+                filter_body_sites = 'subgingival-plaque,stool-confirmation'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("'stool-confirmation' is a confirmation lock") }
+            assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:TR_FILTER') } == 0
+        }
+    }
+
+    test("stops when a lock glob names a confirmation lock") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter'
+                filter_sample_locks = 'manifests/hmp/*-confirmation.lock.json'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('is a confirmation lock') }
+        }
+    }
+
     // The filter part gates against the published panel and does not rebuild it, so with
     // none published it stops rather than streaming against nothing.
     test("stops when the filter has no published panel") {

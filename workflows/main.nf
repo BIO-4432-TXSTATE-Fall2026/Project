@@ -189,6 +189,20 @@ workflow CATALOG {
     taxa = GENOME_TAXA.out.table
 }
 
+// A confirmation lock is the held-out half of the HMP split: it is read once, at the
+// confirmation test, so a run names one only with `--filter_confirmation true`. A body
+// site is refused by its name; a `filter_sample_locks` glob by any mention of one.
+def refuseConfirmation(names, ending) {
+    names.each { name ->
+        def text = name.toString().trim()
+        if ((ending ? text.endsWith('-confirmation') : text.contains('-confirmation'))
+                && !params.filter_confirmation) {
+            error("'${text}' is a confirmation lock; the filter part reads one only with " +
+                  '--filter_confirmation true')
+        }
+    }
+}
+
 // The streaming read filter: each HMP sample streamed from S3 through a k-mer gate built
 // from the panel, keeping only the reads that touch a locus. The samples are 1.77 TB
 // compressed and ~6.5 TB of FASTQ, so nothing is downloaded: TR_FILTER owns the stream,
@@ -201,6 +215,10 @@ workflow FILTER {
     panel_fasta
 
     main:
+    refuseConfirmation(
+        params.filter_sample_locks ? [params.filter_sample_locks]
+                                   : params.filter_body_sites.tokenize(','),
+        !params.filter_sample_locks)
     // The samples come from the lockfiles rather than a list here: a lock is what was
     // planned against, and its ETags are what the stream is checked against. A body
     // site's spec sits beside its lock, and `filter` reads both.
