@@ -10,6 +10,10 @@
 //
 // One task for the spec rather than one per genome: sync downloads a spec whole, and the
 // kit is 195 MB, so a task per genome would fetch all of it thirty times to use a thirtieth.
+// `only` restricts the task to one genome of the spec, named as the panel names it, and
+// `replicates` simulates it that many times, replicate `i` seeded `seed + i - 1` and named
+// `<genome>-<ii>`, so a single clone yields independent draws (the premise gate's clonal
+// control). With one replicate the names and the seed are the plain ones.
 // The simulation is seconds per file; the files cross as a flat channel, so the gate and the
 // caller downstream are one task each. Same sync, reduce, delete shape as TR_CATALOG: the
 // genomes never leave the task directory.
@@ -27,6 +31,8 @@ process SIMULATE_READS {
     val depths             // space-separated read-pair counts
     val pool               // read pairs in each genome's large pool
     val seed
+    val only               // one genome's name, or '' for every genome of the spec
+    val replicates         // independent draws per genome; 1 for a single, plainly named one
 
     output:
     path '*.fastq.gz', emit: reads
@@ -41,11 +47,21 @@ process SIMULATE_READS {
     # The genome's name is the one the panel's `genome` column uses, so the check can join.
     ${params.cli} genomes ${spec} --data-dir . --name-from auto --out genomes.tsv
 
+    if [ -n '${only}' ] ; then
+        awk -F'\\t' -v only='${only}' '\$1 == only' genomes.tsv > selected.tsv
+        [ -s selected.tsv ] || { echo "no genome named ${only} in ${spec}" >&2 ; exit 1 ; }
+        mv selected.tsv genomes.tsv
+    fi
+
     sizes=\$(printf '%s\\n' ${depths} ${pool} | sort -un)
     while IFS=\$'\\t' read -r name genome ; do
-        for n in \$sizes ; do
-            randomreads.sh -Xmx${heap} ref="\$genome" reads=\$n length=100 paired=t adderrors=t \\
-                seed=${seed} out=stdout.fq | gzip > "\$name@\$n.fastq.gz"
+        for r in \$(seq 1 ${replicates}) ; do
+            label="\$name"
+            [ ${replicates} -gt 1 ] && label=\$(printf '%s-%02d' "\$name" \$r)
+            for n in \$sizes ; do
+                randomreads.sh -Xmx${heap} ref="\$genome" reads=\$n length=100 paired=t adderrors=t \\
+                    seed=\$((${seed} + r - 1)) out=stdout.fq | gzip > "\$label@\$n.fastq.gz"
+            done
         done
     done < genomes.tsv
 
@@ -54,9 +70,15 @@ process SIMULATE_READS {
 
     stub:
     """
-    for name in ${spec.simpleName}-a ${spec.simpleName}-b ; do
-        for n in ${depths} ${pool} ; do
-            printf '@stub 1:\\nACGT\\n+\\nIIII\\n' | gzip > "\$name@\$n.fastq.gz"
+    names="${spec.simpleName}-a ${spec.simpleName}-b"
+    [ -n '${only}' ] && names='${only}'
+    for name in \$names ; do
+        for r in \$(seq 1 ${replicates}) ; do
+            label="\$name"
+            [ ${replicates} -gt 1 ] && label=\$(printf '%s-%02d' "\$name" \$r)
+            for n in ${depths} ${pool} ; do
+                printf '@stub 1:\\nACGT\\n+\\nIIII\\n' | gzip > "\$label@\$n.fastq.gz"
+            done
         done
     done
     """
