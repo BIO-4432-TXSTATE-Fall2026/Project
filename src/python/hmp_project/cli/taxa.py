@@ -21,7 +21,8 @@ whole organism name, so two unidentified strains are never merged into one speci
 
 **Role.** ``target`` for every ``hmp`` spec; for a ``slacken`` or ``ncbi`` spec the role its
 name maps to in :data:`SLACKEN_ROLES`: ``kit``, ``misclassified`` and ``bongori`` are their
-own role, and ``kit-heldout``, the spike-in genomes kept out of the panel, is ``kit``.
+own role, ``kit-heldout``, the spike-in genomes kept out of the panel, is ``kit``, and
+``strains``, the extra complete genomes of the target species, is ``target``.
 
 ``panel`` collapses a locus group's members into three columns: ``genera`` (sorted,
 ``;``-joined), ``role`` (the group's roles, sorted and ``;``-joined, so a group of kit and
@@ -53,6 +54,7 @@ SLACKEN_ROLES = {
     "kit-heldout": "kit",
     "misclassified": "misclassified",
     "bongori": "bongori",
+    "strains": TARGET_ROLE,
 }
 EPITHET = re.compile(r"[a-z][a-z-]+")
 NOT_A_SPECIES = {"sp", "cf", "aff", "bacterium", "genomosp", "gen"}
