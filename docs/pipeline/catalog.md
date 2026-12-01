@@ -32,10 +32,13 @@ is in [README.md](README.md).
    `misclassified` or `bongori`), from the HMP reference listing and the FASTA headers.
 5. `TR_PANEL` joins the loci with both screens and the taxa, drops the groups with human
    fragments, labels each group with its genera, role and whether it is `shared` (more than
-   one genus), keeps only the loci that vary in length within a species (core in at least
-   `panel_min_presence` of the species' genomes and with at least `panel_min_alleles`
-   distinct lengths; species with fewer than `panel_min_genomes` genomes are passed
-   through and flagged `ineligible`), and writes the panel and its gate reference.
+   one genus), labels each member row's `poly_status` (`polymorphic`: core in at least
+   `panel_min_presence` of the species' genomes with at least `panel_min_alleles` distinct
+   lengths; `monomorphic`; `rare`; `ineligible` for a species with fewer than
+   `panel_min_genomes` genomes), and writes the panel table and the gate reference. The
+   gate reference holds every locus that passes the human screen, whatever its
+   `poly_status`, so changing the polymorphism rule never changes which reads the gate
+   keeps. Analyses select the `polymorphic` (and `ineligible`) rows of `tr-panel.tsv`.
 
 BBDuk credits a k-mer shared by several references to the first one loaded, so a human hit
 can land on a sibling locus that shares the k-mer. The screen is conservative in that
@@ -61,10 +64,11 @@ Outputs, in `results/catalog/`:
 | `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, tolerant_merges, for `all` and each spec |
 | `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
 | `genome-taxa.tsv` | `genome, spec, organism, species, genus, role` for every panel genome |
-| `tr-panel.tsv`, `tr-panel.fa` | The panel with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`) `shared` and `poly_status`; and the gate reference |
-| `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, kept` per species |
+| `tr-panel.tsv` | Every member row of a locus that passes the human screen, with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`), `shared`, and per member `poly_status` |
+| `tr-gate.fa` | The gate reference: the `tr-loci.fa` records of every locus that passes the human screen, whatever its `poly_status` |
+| `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, kept` per species; `kept` counts loci that pass the human screen and are polymorphic (any status for an ineligible species) |
 
-`--pipeline filter` reads `results/catalog/tr-panel.fa` when `catalog` is not in the run.
+`--pipeline filter` reads `results/catalog/tr-gate.fa` when `catalog` is not in the run.
 
 ## Parameters
 

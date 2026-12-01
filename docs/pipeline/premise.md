@@ -156,7 +156,7 @@ The diverse pseudo-samples are the 20 genomes of `reference/control-diverse`
 ([page](../manifests/reference/control-diverse.md)), named by accession. The clonal ones are
 `clonal-01` to `clonal-10`, simulated from `GCF_000252995.1` (NCTC 12419 in
 `reference/bongori`) with simulator seeds 1 to 10. Every one is 1e5 read pairs, gated with
-`catalog/tr-panel.fa` and called with `catalog/tr-panel.tsv` and `alleles_mismatches`, as a
+`catalog/tr-gate.fa` and called with `catalog/tr-panel.tsv` and `alleles_mismatches`, as a
 real sample is. The params are `controls_diverse_spec`, `controls_clonal_spec`,
 `controls_clonal_accession`, `controls_reads`, `controls_clonal_replicates` and
 `controls_seed` in `nextflow.config`.

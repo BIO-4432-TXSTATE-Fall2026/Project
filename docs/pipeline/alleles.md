@@ -11,7 +11,7 @@ the panel they read is built in [catalog.md](catalog.md); how to launch a head j
 
 ## Commands
 
-On the cluster, from `~/Project`, with `results/catalog/tr-panel.fa` already published.
+On the cluster, from `~/Project`, with `results/catalog/tr-gate.fa` already published.
 The parts take a comma list, so `filter` and `alleles` run as one head job:
 
 ```sh
@@ -72,7 +72,9 @@ different error profile, so every arm, the HMP samples, the Salter runs, the sim
 spike-in and the controls, is called on 100 bp. A tract that only a longer read could span
 is called flanking.
 
-The gate builds a hdist-1 index of the panel of about 224 million k-mers. `TR_FILTER` and
+The gate builds a hdist-1 index of every locus that passes the human screen, up to about 64
+thousand member records and roughly 0.6 billion k-mers, which needs a bbduk heap of about
+16 GB. The `stream` and `spike` labels are 32 GB. `TR_FILTER` and
 `TR_GATE` give bbduk a heap of three quarters of the task memory, and every Java step exits
 on an out-of-memory error, so a task that is too small fails with code 3 instead of idling.
 Raise the memory of that process's label and rerun with `-resume`.

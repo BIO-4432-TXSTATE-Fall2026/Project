@@ -56,7 +56,7 @@ Two properties of the tarballs shape the pipe:
 | `TR_LOCI`        | `catalog` | Merge the catalogs into loci; anchors; padded FASTA          | `results/catalog/{tr-loci.tsv,tr-loci.fa,tr-loci-stats.tsv}` |
 | `GENOME_TAXA`    | `catalog` | Each genome's species, genus and role                        | `results/catalog/genome-taxa.tsv`           |
 | `TR_SCREEN`      | `filter`  | Screen the loci against a genome spec (run as two aliases)   | `results/catalog/<spec>.screen.tsv`         |
-| `TR_PANEL`       | `filter`  | Drop human-screened loci; annotate with the mock screen and taxa | `results/catalog/{tr-panel.tsv,tr-panel.fa}` |
+| `TR_PANEL`       | `filter`  | Drop human-screened loci; annotate with the mock screen and taxa; label polymorphism | `results/catalog/{tr-panel.tsv,tr-gate.fa}` |
 | `TR_FILTER`      | `filter`  | One sample: stream, gate, write                              | `results/filter/{reads,counts}/`            |
 | `FILTER_SUMMARY` | `filter`  | Every sample's counts in one table                           | `results/filter/filter-summary.tsv`         |
 | `TR_ALLELES`     | `filter`  | One sample: anchors in the gated reads, repeat lengths       | (per-sample tables feed `ALLELE_TABLE`)     |
@@ -82,7 +82,7 @@ catalog : TR_CATALOG (one task per panel spec) ─┐
           TR_LOCI (merge + anchors + FASTA) ◄───┘
           TR_SCREEN ×2 (chm13 = exclude, hmp-mock = annotate) ─┐
           GENOME_TAXA (genome → species, genus, role) ─────────┴→ TR_PANEL
-filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-panel.fa) → FILTER_SUMMARY
+filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-gate.fa) → FILTER_SUMMARY
 alleles : TR_ALLELES (one task per sample) → ALLELE_TABLE
 spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → ALLELE_TABLE (alias SPIKE_TABLE)
           → SPIKE_CHECK, SPIKE_MIX (the hosts' alleles.tsv comes from the alleles part,
@@ -256,23 +256,28 @@ Joins `tr-loci.tsv` with both screens and the genome taxa. A group a human fragm
 that matches it cannot be told from host. The mock screen **annotates only**. Most target
 genera and every kit genus are not in the mock community, so filtering on it would drop
 most of the panel; a locus with no mock hit is the usual case, not a failed one.
-`tr-panel.tsv` is the `tr-loci.tsv` columns of the kept loci plus `human_fragments`,
+`tr-panel.tsv` is the `tr-loci.tsv` columns of every member row of a locus that passes the human screen plus `human_fragments`,
 `mock_fragments` and, per group, `genera` (sorted, `;`-joined), `role` (the members' roles,
 sorted and `;`-joined, so a group of kit and target genomes reads `kit;target`) and
 `shared` (`true` when the group spans more than one genus; taxon tests leave those out).
-Every member row of a group carries the same three values. `tr-panel.fa` is their
-records from `tr-loci.fa`: the gate's reference.
+Every member row of a group carries the same three values. `tr-gate.fa` is the records
+from `tr-loci.fa` of every locus that passes the human screen: the gate's reference. It
+does not depend on the polymorphism labels, so a change to the polymorphism rule or its
+thresholds leaves the gate, and the reads it keeps, unchanged.
 
-The panel is also filtered to loci that vary in length within a species, by the same rule
-for every species and role. A species is *eligible* with at least `--panel_min_genomes`
-genomes in the taxa table; a locus is *core* in it when present in at least
-`--panel_min_presence` of those genomes, and *polymorphic* when its members carry at least
-`--panel_min_alleles` distinct `rep_length` values. An eligible species keeps its core,
-polymorphic loci. A species that is not eligible is passed through unfiltered. The last
-column of `tr-panel.tsv`, `poly_status`, is `polymorphic`, `monomorphic`, `rare` (not core)
-or `ineligible` for each member row; rows with `monomorphic` or `rare` are dropped.
+Each member row is also labelled for whether its locus varies in length within a species,
+by the same rule for every species and role. A species is *eligible* with at least
+`--panel_min_genomes` genomes in the taxa table; a locus is *core* in it when present in at
+least `--panel_min_presence` of those genomes, and *polymorphic* when its members carry at
+least `--panel_min_alleles` distinct `rep_length` values. The last column of
+`tr-panel.tsv`, `poly_status`, is `polymorphic`, `monomorphic` (core, too few alleles),
+`rare` (not core) or `ineligible` (species not eligible) for each member row. No row is
+dropped for its label: the premise selects `polymorphic` loci, and the entropy, stutter,
+hypotheses and classify steps use the loci with a `polymorphic` or `ineligible` member row.
+The allele caller, the spike check and mix and the control gate read every row.
 `tr-panel-species.tsv` has one row per species: `species, genomes, eligible, loci_seen,
-core_loci, polymorphic_core_loci, kept`.
+core_loci, polymorphic_core_loci, kept`, where `kept` counts the loci that pass the human
+screen and are polymorphic (every such locus for an ineligible species).
 
 ### `TR_FILTER`
 
@@ -373,7 +378,7 @@ replicate count simulates it that many times, replicate `i` seeded `seed + i - 1
 
 ### `TR_GATE`
 
-`filter --fastq` on one simulated file against `tr-panel.fa`, with the same `filter_k` and
+`filter --fastq` on one simulated file against `tr-gate.fa`, with the same `filter_k` and
 `filter_hdist` as the HMP reads. Its outputs are named as `TR_FILTER`'s, so `TR_ALLELES`
 takes either.
 
@@ -426,7 +431,7 @@ caller judge each read on its own.
 | ------------ | ---------------------------------------------------------------------------- |
 | `all`        | `catalog`, `filter`, `alleles`, `spike`, `entropy`, `premise` and `classify`, each against the ones before |
 | `catalog`    | The catalogs, `TR_LOCI`, both screens and `TR_PANEL`                         |
-| `filter`     | `TR_FILTER` and the summary, against the published `results/catalog/tr-panel.fa` |
+| `filter`     | `TR_FILTER` and the summary, against the published `results/catalog/tr-gate.fa` |
 | `alleles`    | `TR_ALLELES` and `ALLELE_TABLE`, over the published `results/filter/reads/`  |
 | `spike`      | `SIMULATE_READS` to `SPIKE_MIX`, over the published panel and `results/alleles/alleles.tsv` |
 | `entropy`    | `SAMPLE_TABLE`, `ENTROPY`, `STUTTER` and `HYPOTHESES`, over the published alleles, spike mixes, panel and filter summary |
