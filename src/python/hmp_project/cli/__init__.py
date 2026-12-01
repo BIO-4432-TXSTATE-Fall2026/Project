@@ -10,6 +10,7 @@ import argparse
 
 from hmp_project.cli import (
     alleles,
+    assemblies,
     classify,
     convert,
     entropy,
@@ -30,6 +31,7 @@ from hmp_project.cli import (
 
 SUBCOMMANDS = (
     new,
+    assemblies,
     sync,
     convert,
     extract,
