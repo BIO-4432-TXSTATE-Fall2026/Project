@@ -72,6 +72,8 @@ nextflow_pipeline {
             // The entropy part reads the alleles and the spike mixes this run made.
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
+            // The premise part reads the alleles, panel, genome taxa and sample table of this run.
+            assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:PREMISE') } == 1
             // The classify part reads the entropy tables, labels, alleles and panel of this run.
             assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_FEATURES') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_TRAIN') } == 1
@@ -304,6 +306,61 @@ nextflow_pipeline {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
+        }
+    }
+
+    // The premise part reads the published alleles, panel, genome taxa and sample table, so
+    // with none published it stops rather than testing nothing.
+    test("stops when the premise part has no published alleles") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'premise'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:') } == 0
+        }
+    }
+
+    // The alleles, panel, taxa and sample table come from one run when their parts run
+    // together: the gate follows the entropy part's sample table without any published file.
+    test("runs the premise part after the parts that feed it") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy,premise'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:PREMISE') } == 1
+        }
+    }
+
+    // Method controls come as a pair of files.
+    test("stops when only one method-control file is given") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy,premise'
+                premise_control_alleles = "${projectDir}/tests/workflow/fixtures/alleles/S2.alleles.tsv"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('go together') }
+            assert workflow.trace.succeeded().count { it.name.startsWith('PREMISE_STAGE:') } == 0
         }
     }
 

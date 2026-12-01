@@ -23,6 +23,7 @@ include { SAMPLE_TABLE } from './modules/pipeline/sample_table'
 include { ENTROPY } from './modules/pipeline/entropy'
 include { STUTTER } from './modules/pipeline/stutter'
 include { HYPOTHESES } from './modules/pipeline/hypotheses'
+include { PREMISE } from './modules/pipeline/premise'
 include { CLASSIFY_FEATURES } from './modules/pipeline/classify_features'
 include { CLASSIFY_TRAIN } from './modules/pipeline/classify_train'
 include { SALTER_ABUNDANCE } from './modules/pipeline/salter_abundance'
@@ -393,6 +394,42 @@ workflow ENTROPY_STAGE {
                          'Entropy')
 }
 
+// The premise gate (G2): per species and body site, the HMP samples' discordance from the
+// leave-one-out consensus against the clonal Salter runs, and the verdict. The thresholds are
+// the pre-registered `premise_*` params. Run on its own, the alleles, the panel, the genome
+// taxa and the sample table are the ones earlier runs published. The method controls'
+// pseudo-sample alleles are optional files (`premise_control_alleles`,
+// `premise_control_groups`); without them the verdict is pending. See docs/pipeline/premise.md.
+workflow PREMISE_STAGE {
+    take:
+    alleles
+    panel_table
+    taxa
+    samples
+
+    main:
+    def has_alleles = params.premise_control_alleles ? true : false
+    def has_groups = params.premise_control_groups ? true : false
+    if (has_alleles != has_groups) {
+        error('--premise_control_alleles and --premise_control_groups go together')
+    }
+    def control_alleles = has_alleles
+        ? file(params.premise_control_alleles, checkIfExists: true)
+        : []
+    def control_groups = has_groups
+        ? file(params.premise_control_groups, checkIfExists: true)
+        : []
+    PREMISE(alleles.first(), panel_table.first(), taxa.first(), samples.first(),
+            control_alleles, control_groups,
+            params.premise_l, params.premise_r, params.premise_min_samples,
+            params.premise_n_perm, params.premise_n_boot, params.premise_seed,
+            params.premise_alpha, params.premise_min_cohorts, params.premise_pass_share)
+
+    emit:
+    tables = announceDone(PREMISE.out.samples.mix(PREMISE.out.cohorts, PREMISE.out.gate),
+                          'Premise')
+}
+
 // The classify stage: the features built from the entropy tables, the classifier trained on
 // them and tested on Gihawi's labels, and the Salter dilution series run through decontam
 // as the baseline the classifier is compared against. Run on its own, the entropy tables,
@@ -443,7 +480,7 @@ workflow CLASSIFY_STAGE {
 // What a run of `--pipeline` asks for: each part named, `all` meaning every one, and the
 // parts that did not run left for the published outputs of an earlier run to stand in.
 def pipelineParts(selection) {
-    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'classify']
+    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'premise', 'classify']
     def named = selection.toString().tokenize(',').collect { part -> part.trim() }
     def unknown = named.findAll { part -> part != 'all' && !(part in known) }
     if (unknown || !named) {
@@ -481,6 +518,7 @@ workflow {
     spike_tables = channel.empty()
     entropy_tables = channel.empty()
     entropy_tests = channel.empty()
+    premise_tables = channel.empty()
     classify_tables = channel.empty()
     classify_baseline = channel.empty()
     if (params.stage == 'preprocess') {
@@ -516,10 +554,11 @@ workflow {
             if ('filter' in parts || 'spike' in parts) {
                 panel_fasta = published('catalog/tr-panel.fa')
             }
-            if ('alleles' in parts || 'spike' in parts || 'entropy' in parts || 'classify' in parts) {
+            if ('alleles' in parts || 'spike' in parts || 'entropy' in parts ||
+                    'premise' in parts || 'classify' in parts) {
                 panel_table = published('catalog/tr-panel.tsv')
             }
-            if ('spike' in parts) {
+            if ('spike' in parts || 'premise' in parts) {
                 taxa = published('catalog/genome-taxa.tsv')
             }
         }
@@ -542,7 +581,8 @@ workflow {
             allele_stats = called.stats
             host_alleles = called.alleles
         }
-        else if ('spike' in parts || 'entropy' in parts || 'classify' in parts) {
+        else if ('spike' in parts || 'entropy' in parts || 'premise' in parts ||
+                     'classify' in parts) {
             host_alleles = published('alleles/alleles.tsv')
         }
         filter_summary = channel.empty()
@@ -561,6 +601,9 @@ workflow {
         }
         else if ('classify' in parts) {
             entropy_profile = published('entropy/stutter-profile.tsv')
+            entropy_samples = published('entropy/samples.tsv')
+        }
+        else if ('premise' in parts) {
             entropy_samples = published('entropy/samples.tsv')
         }
         spike_alleles = channel.empty()
@@ -590,6 +633,9 @@ workflow {
         else if ('classify' in parts) {
             entropy_locus = published('entropy/locus-entropy.tsv')
             entropy_sample = published('entropy/sample-locus-entropy.tsv')
+        }
+        if ('premise' in parts) {
+            premise_tables = PREMISE_STAGE(host_alleles, panel_table, taxa, entropy_samples).tables
         }
         if ('classify' in parts) {
             if (!('spike' in parts) && !('entropy' in parts)) {
@@ -625,6 +671,7 @@ workflow {
     spike_tables = spike_tables
     entropy_tables = entropy_tables
     entropy_tests = entropy_tests
+    premise_tables = premise_tables
     classify_tables = classify_tables
     classify_baseline = classify_baseline
 }
@@ -715,6 +762,11 @@ output {
     }
     entropy_tests {
         path 'entropy'
+        mode 'copy'
+    }
+    // The premise gate's per-sample and per-cohort tables and its verdict.
+    premise_tables {
+        path 'premise'
         mode 'copy'
     }
     // The classifier's features, cross-validation, scores, attributions, genus calls and

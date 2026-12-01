@@ -74,3 +74,39 @@ Published strain-level work on HMP (Truong et al. 2017; Lloyd-Price et al. 2017)
 strains largely host-specific in stool and between-host strain distances above within-host
 ones at oral sites. A G2 result is compared with those findings per species where they
 exist. Disagreement is reported. It does not change the gate.
+
+## Run
+
+The `premise` pipeline part runs `hmp_project entropy premise` over the published
+`alleles/alleles.tsv`, `catalog/tr-panel.tsv`, `catalog/genome-taxa.tsv` and
+`entropy/samples.tsv`, and publishes to `results/premise/`:
+
+```sh
+pixi run pipeline --stage pipeline --pipeline premise \
+    --premise_control_alleles control-alleles.tsv --premise_control_groups control-groups.tsv
+```
+
+The thresholds are the `premise_*` params in `nextflow.config` (`premise_l`, `premise_r`,
+`premise_min_samples`, `premise_n_perm`, `premise_n_boot`, `premise_seed`, `premise_alpha`,
+`premise_min_cohorts`, `premise_pass_share`), equal to the values above; a test keeps them
+equal to `src/python/hmp_project/entropy/params.py`. The method controls are optional files:
+`control-alleles.tsv` has the allele table's columns for the pseudo-samples, and
+`control-groups.tsv` has `sample, control_group`, where the group is `diverse:<species>` or
+`clonal`. Each group is a cohort scored like a genuine one, against the real control runs.
+Without both files the verdict is `pass_pending_controls` or `fail_pending_controls`.
+
+A locus belongs to a species when a member row of one of its genomes is `polymorphic`; a locus
+whose member genomes span more than one species is excluded, and the gate table counts them.
+Cohorts are named `<species>@<site>`, the control `control:<species>` and a method control by
+its group.
+
+| File | Columns |
+|---|---|
+| `premise-samples.tsv` | `cohort`, `kind` (`genuine`, `control`, `diverse`, `clonal`), `sample`, `eligible_loci`, `D` (`NA` when not eligible) |
+| `premise-cohorts.tsv` | `cohort`, `kind`, `n_samples`, `n_eligible`, `median_D`, `control_median_D`, `diff` with `ci_low` and `ci_high`, `p`, `q`, `evaluable` |
+| `premise-gate.tsv` | `verdict`, `genuine_verdict`, `n_evaluable`, `n_significant`, `controls`, `control_evaluable`, `n_control_eligible`, `n_loci_multispecies`, and the parameters used |
+
+`verdict` is `pass`, `fail`, `invalid` (a method control failed), `not_evaluable`, or
+`pass_pending_controls` / `fail_pending_controls`. `q` is Benjamini-Hochberg over the evaluable
+genuine cohorts, and over the evaluable diverse groups for those; the clonal group reports its
+raw one-sided `p`. `p` is `(1 + permuted statistics at least the observed) / (1 + 10,000)`.

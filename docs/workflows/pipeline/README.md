@@ -10,7 +10,9 @@ into the real samples as labelled contaminants, each host with its own draw. The
 `entropy`, reads those allele tables and writes the entropy of every locus, the stutter
 profile, and the H1 and H2 tests (`docs/pipeline/entropy.md`). The sixth, `classify`, trains a
 contaminant classifier on the entropy tables, scores it against Gihawi's labels, and runs
-`decontam` on the Salter dilution series as the baseline (`docs/pipeline/classify.md`).
+`decontam` on the Salter dilution series as the baseline (`docs/pipeline/classify.md`). A
+further part, `premise`, runs the premise gate (G2) on the allele tables
+(`docs/pipeline/premise.md`).
 
 ```sh
 pixi run pipeline --stage pipeline -profile slurm,apptainer --slurm_queue shared
@@ -67,6 +69,7 @@ Two properties of the tarballs shape the pipe:
 | `ENTROPY`        | `entropy` | Per-cohort locus entropy and per-sample-locus entropy        | `results/entropy/{locus-entropy.tsv,sample-locus-entropy.tsv}` |
 | `STUTTER`        | `entropy` | The clone's offset-from-mode profile, the null for within-sample entropy | `results/entropy/stutter-profile.tsv` |
 | `HYPOTHESES`     | `entropy` | H1, H2 and the sensitivity grid                              | `results/entropy/{h1.tsv,h2.tsv,sensitivity.tsv}` |
+| `PREMISE`        | `entropy` | The premise gate: per-sample discordance, per-cohort tests and the G2 verdict | `results/premise/{premise-samples,premise-cohorts,premise-gate}.tsv` |
 | `CLASSIFY_FEATURES` | `classify` | The per-cohort, per-locus feature table                   | `results/classify/features.tsv`             |
 | `CLASSIFY_TRAIN` | `classify` | Cross-validated models, SHAP, ablation, genus calls and the Gihawi transfer test | `results/classify/{cv,scores,shap,shap-summary,genus-calls,ablation,transfer}.tsv` |
 | `SALTER_ABUNDANCE` | `classify` | The Salter runs as a genus fragment-count matrix, with their concentrations | `results/classify/{salter-abundance,salter-concentration-used}.tsv` |
@@ -85,6 +88,7 @@ spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → AL
             genome-taxa.tsv from the catalog part)
 entropy : SAMPLE_TABLE → ENTROPY ─┐
           SAMPLE_TABLE → STUTTER ─┴→ HYPOTHESES (which also reads samples.tsv)
+premise : alleles, panel, genome-taxa, samples.tsv → PREMISE
 classify: ENTROPY, STUTTER, SPIKE_MIX labels, panel → CLASSIFY_FEATURES → CLASSIFY_TRAIN ─┐
           alleles, panel, samples → SALTER_ABUNDANCE → DECONTAM ──────────────────────────┴→ BASELINE_COMPARE
 ```
@@ -94,7 +98,8 @@ before it reads that part's published output under `results/`: `filter` the pane
 `alleles` the panel and `results/filter/reads/`, `spike` the panel and
 `results/alleles/alleles.tsv` and `results/catalog/genome-taxa.tsv`, `entropy` the panel,
 `results/alleles/alleles.tsv`, `results/spike/{alleles-spiked.tsv,spike-labels.tsv}` and
-`results/filter/filter-summary.tsv`, `classify` the entropy tables, the spike labels, the
+`results/filter/filter-summary.tsv`, `premise` the panel, `results/alleles/alleles.tsv`,
+`results/catalog/genome-taxa.tsv` and `results/entropy/samples.tsv`, `classify` the entropy tables, the spike labels, the
 alleles, the panel and `samples.tsv`.
 
 The filter itself is three processes, which is as far as it divides. The one boundary that
@@ -111,6 +116,16 @@ it with the published alleles, spike mixes, panel and `filter-summary.tsv` (whos
 project CLI with numpy, scipy and statsmodels, and is separate from `filter` so that
 changing the analysis does not change the image the read run uses. The commands and
 parameters are in `docs/pipeline/entropy.md`.
+
+### The premise part
+
+`PREMISE` reads the allele table, the panel, `genome-taxa.tsv` and `samples.tsv`, and writes
+the per-sample discordance, the per-cohort tests against the clonal Salter runs and the one-row
+verdict (`hmp_project entropy premise`). It runs in the `entropy` image. The method controls'
+pseudo-sample alleles and their group table are optional files, `--premise_control_alleles`
+and `--premise_control_groups`, given together; without them the verdict is
+`pass_pending_controls` or `fail_pending_controls`. The rule is fixed in
+`docs/pipeline/premise.md`, which also lists the outputs.
 
 ### The classify part
 
@@ -385,12 +400,13 @@ caller judge each read on its own.
 
 | `--pipeline` | Runs                                                                         |
 | ------------ | ---------------------------------------------------------------------------- |
-| `all`        | `catalog`, `filter`, `alleles`, `spike`, `entropy` and `classify`, each against the ones before |
+| `all`        | `catalog`, `filter`, `alleles`, `spike`, `entropy`, `premise` and `classify`, each against the ones before |
 | `catalog`    | The catalogs, `TR_LOCI`, both screens and `TR_PANEL`                         |
 | `filter`     | `TR_FILTER` and the summary, against the published `results/catalog/tr-panel.fa` |
 | `alleles`    | `TR_ALLELES` and `ALLELE_TABLE`, over the published `results/filter/reads/`  |
 | `spike`      | `SIMULATE_READS` to `SPIKE_MIX`, over the published panel and `results/alleles/alleles.tsv` |
 | `entropy`    | `SAMPLE_TABLE`, `ENTROPY`, `STUTTER` and `HYPOTHESES`, over the published alleles, spike mixes, panel and filter summary |
+| `premise`    | `PREMISE`, over the published alleles, panel, genome taxa and `results/entropy/samples.tsv` |
 | `classify`   | `CLASSIFY_FEATURES`, `CLASSIFY_TRAIN`, `SALTER_ABUNDANCE`, `DECONTAM` and `BASELINE_COMPARE`, over the published entropy tables, spike labels, alleles and panel |
 
 Parts run together share their channels: `--pipeline filter,alleles` feeds the filter's
@@ -431,6 +447,7 @@ reads to the caller directly.
 | `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 | `samples_salter_spec`  | `contaminants/salter-reads` | The spec whose lockfile lists Salter's runs for `SAMPLE_TABLE`; the HMP samples are `hmp_sample_locks` |
 | `entropy_*`            | pre-registered       | The entropy thresholds and seed; each is described in `docs/pipeline/entropy.md` |
+| `premise_*`            | pre-registered       | The premise gate's thresholds and seed, described in `docs/pipeline/premise.md`; `premise_control_alleles` and `premise_control_groups` (null) name the method controls' files |
 | `gihawi_labels_table`  | `gihawi-labels.tsv`  | The file of `data/derived/` holding Gihawi's inflated and other genera, for the transfer test |
 | `classify_seed`        | 1                    | Seed of every stochastic step of the classifier |
 | `classify_min_rows_per_class`, `classify_min_genera_per_class` | 50, 3 | Training rows and genera each class needs for boosting to be the headline |
