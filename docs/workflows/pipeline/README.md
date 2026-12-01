@@ -419,7 +419,7 @@ reads to the caller directly.
 | `filter_decompressor`  | `lbzip2`             | `bzip2` is the single-core fallback             |
 | `filter_max_reads`     | null                 | Hits written per sample before writing stops    |
 | `alleles_anchor`       | null                 | Anchor bases matched next to the repeat; null is `loci_anchor` |
-| `alleles_mismatches`   | 1                    | Hamming distance allowed per anchor             |
+| `alleles_mismatches`   | 2                    | Hamming distance allowed per anchor             |
 | `spike_spec`           | `reference/kit`      | The genomes the reads are simulated from        |
 | `spike_reads`          | `1000 10000 100000 1000000 3000000` | Read pairs simulated per genome, space-separated |
 | `spike_pool`           | 5000000              | Read pairs in each genome's pool; must be at least the largest depth |

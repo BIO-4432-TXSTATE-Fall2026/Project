@@ -1,0 +1,75 @@
+# Premise gate (G2)
+
+The study rests on one premise: at read-resolvable TR loci, genuine taxa carry different
+strains in different hosts, so their allele lengths disagree across hosts more than the
+alleles of one clone do. The premise gate tests that before any contaminant comparison is
+read. If it fails, TR length at these loci does not carry strain identity, and the result is
+reported as such. Loci, thresholds and the statistic below are not changed to rescue it.
+
+Everything on this page is fixed before the gate's data are read. A change after that is a
+deviation, recorded in the run record with its date and what had been seen.
+
+## Data
+
+- **Loci.** The panel's loci with `poly_status = polymorphic` for the species being tested
+  (see [catalog.md](catalog.md)): core in at least half of the species' complete genomes and
+  carrying at least two tract lengths among them. Built with `loci_anchor_mismatches = 2`
+  and called with `alleles_mismatches = 2`, so the caller tolerates the same anchor
+  divergence the grouping does.
+- **Genuine cohorts.** One cohort per species and body site: the HMP samples of the
+  discovery split (subgingival plaque, and the seeded 30% discovery draw of stool and
+  tongue dorsum). The confirmation remainder is not read.
+- **Clonal control.** *S. bongori* NCTC 12419 across the Salter runs
+  (`contaminants/salter-reads`), every kit and dilution, at the *S. bongori* polymorphic loci.
+
+## Statistic: aggregated discordance
+
+For each sample `h` of a cohort and each locus `l` of the species:
+
+1. **Consensus.** The leave-one-out consensus `c₋ₕ(l)` is the most common per-sample modal
+   allele among the other samples of the cohort that cover `l` (at least one fragment). A
+   tie goes to the shorter allele. A locus covered by fewer than two other samples has no
+   consensus.
+2. **Eligible sample.** A sample is eligible if at least `L = 20` loci have a consensus and
+   at least one fragment in it.
+3. **Discordance.** In each of `R = 200` draws (seed 1), take `L` of the sample's eligible
+   loci without replacement, and one fragment at random from each, weighted by its read
+   count. The draw's discordance is the fraction of the `L` fragments whose allele differs
+   from `c₋ₕ(l)`. `D(h)` is the mean over the draws.
+
+Each sample contributes exactly `L` loci and one fragment per locus, so `D` does not grow
+with depth. Stutter and caller error are not subtracted with a model. The control goes
+through the same pipeline, so its `D` is the empirical noise floor.
+
+## Test
+
+- **Evaluable.** A cohort is evaluable with at least 5 eligible samples. The control is
+  evaluable with at least 5 eligible Salter runs; if it is not, G2 is *not evaluable* and is
+  reported as such, not as a pass.
+- **Per cohort.** A one-sided Mann–Whitney test of `D` in the cohort's samples greater than
+  `D` in the control runs, p from 10,000 label permutations (seed 1). The effect size is the
+  difference of medians with a 95% bootstrap interval (2,000 resamples, seed 1).
+- **Correction.** Benjamini–Hochberg over the evaluable cohorts.
+- **Pass.** At least 3 evaluable cohorts, and q < 0.05 in at least half of them.
+- **Fail.** Fewer than half of at least 3 evaluable cohorts reach q < 0.05.
+
+## Controls that must pass first
+
+The gate is read only if both method controls behave. They use reads simulated from
+complete genomes with the spike-in simulator, one genome per pseudo-sample, at 1e5 read
+pairs each, scored exactly as above against the real control runs.
+
+- **Diverse control.** 10 complete RefSeq genomes each of *Streptococcus pneumoniae* and
+  *Streptococcus agalactiae* that are **not** in `reference/strains`, so the loci were not
+  selected on them. Each must give q < 0.05. If not, the statistic cannot detect strain
+  diversity and G2 is invalid, whatever the genuine cohorts show.
+- **Clonal control.** 10 pseudo-samples simulated from NCTC 12419 alone. They must not
+  exceed the real control runs (one-sided p ≥ 0.05). If they do, the simulation inflates
+  discordance and the diverse control is not evidence.
+
+## Cross-check
+
+Published strain-level work on HMP (Truong et al. 2017; Lloyd-Price et al. 2017) finds
+strains largely host-specific in stool and between-host strain distances above within-host
+ones at oral sites. A G2 result is compared with those findings per species where they
+exist. Disagreement is reported. It does not change the gate.
