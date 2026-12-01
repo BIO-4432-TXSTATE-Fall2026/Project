@@ -218,3 +218,37 @@ def test_crossed_spike_cohorts_split_by_batch_and_depth_and_hold_every_host(inpu
     )
     spike_h2 = next(r for r in h2 if r["test"] == "spike_by_batch")
     assert spike_h2["n"] == 28 and spike_h2["n_groups"] == 2
+
+
+def test_a_locus_is_selected_by_a_polymorphic_or_ineligible_member(tmp_path):
+    header = ["locus_id", "genome", "motif_length", "genera", "role", "shared", "poly_status"]
+    write(
+        tmp_path / "panel.tsv",
+        header,
+        [
+            ["L1", "g1", 6, "A", "target", "false", "monomorphic"],
+            ["L1", "g2", 6, "A", "target", "false", "polymorphic"],
+            ["L2", "g1", 6, "A", "target", "false", "rare"],
+            ["L3", "g1", 6, "A", "kit", "false", "ineligible"],
+        ],
+    )
+    panel = tables.read_panel(tmp_path / "panel.tsv")
+    assert {locus: info.selected for locus, info in panel.items()} == {
+        "L1": True,
+        "L2": False,
+        "L3": True,
+    }
+    assert set(tables.selected_loci(panel)) == {"L1", "L3"}
+
+
+def test_restrict_drops_unselected_loci_and_keeps_unknown_ones():
+    panel = {
+        "L1": tables.PanelLocus("A", "target", False, 6),
+        "L2": tables.PanelLocus("A", "target", False, 6, selected=False),
+    }
+    sample = tables.Sample(
+        "S", ("c",), 10, {"L1": {12: 3}, "L2": {12: 3}, "L9": {12: 1}}, frozenset({"L1", "L2"})
+    )
+    (kept,) = tables.restrict([sample], panel)
+    assert set(kept.loci) == {"L1", "L9"}
+    assert kept.contaminant == frozenset({"L1"})

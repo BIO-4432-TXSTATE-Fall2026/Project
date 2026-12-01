@@ -73,7 +73,7 @@ def abundance(
         locus = row["locus_id"]
         if locus not in panel:
             raise ValueError(f"{locus} is not in the panel")
-        if panel[locus].shared:
+        if panel[locus].shared or not panel[locus].selected:
             continue
         counts[run][panel[locus].genus] += int(row["reads"])
     genera = sorted({g for per_run in counts.values() for g, n in per_run.items() if n > 0})

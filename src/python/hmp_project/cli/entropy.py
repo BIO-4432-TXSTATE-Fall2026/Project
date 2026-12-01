@@ -142,10 +142,10 @@ def _load(args: argparse.Namespace):
         samples = tables.load_samples(
             args.alleles, args.samples, args.filter_summary, spiked, labels
         )
-        panel = tables.read_panel(args.panel)
+        everything = tables.read_panel(args.panel)
     except ValueError as error:
         raise SystemExit(str(error)) from None
-    return samples, panel
+    return tables.restrict(samples, everything), tables.selected_loci(everything)
 
 
 def _options(args: argparse.Namespace) -> dict:

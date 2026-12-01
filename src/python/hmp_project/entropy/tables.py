@@ -69,6 +69,7 @@ class PanelLocus:
     role: str
     shared: bool
     motif_length: int
+    selected: bool = True
 
     @property
     def genus(self) -> str:
@@ -95,19 +96,53 @@ def _rows(path: Path) -> Iterable[dict[str, str]]:
         yield from csv.DictReader(f, delimiter="\t")
 
 
+SELECTED_STATUSES = ("polymorphic", "ineligible")
+
+
 def read_panel(path: Path) -> dict[str, PanelLocus]:
+    """Every locus of ``tr-panel.tsv``. A locus is ``selected`` when one of its member rows
+    has a ``poly_status`` of ``polymorphic`` or ``ineligible``; a table without the column
+    selects every locus. Analyses use :func:`selected_loci` and :func:`restrict`.
+    """
     panel: dict[str, PanelLocus] = {}
     for row in _rows(path):
-        panel.setdefault(
-            row["locus_id"],
-            PanelLocus(
-                row["genera"],
-                row["role"],
-                row["shared"].strip().lower() == "true",
-                int(row["motif_length"]),
-            ),
+        chosen = row.get("poly_status", "polymorphic") in SELECTED_STATUSES
+        if row["locus_id"] in panel:
+            if chosen and not panel[row["locus_id"]].selected:
+                panel[row["locus_id"]] = replace(panel[row["locus_id"]], selected=True)
+            continue
+        panel[row["locus_id"]] = PanelLocus(
+            row["genera"],
+            row["role"],
+            row["shared"].strip().lower() == "true",
+            int(row["motif_length"]),
+            chosen,
         )
     return panel
+
+
+def selected_loci(panel: Mapping[str, PanelLocus]) -> dict[str, PanelLocus]:
+    """The loci of ``panel`` the analyses use."""
+    return {locus: info for locus, info in panel.items() if info.selected}
+
+
+def restrict(samples: Iterable[Sample], panel: Mapping[str, PanelLocus]) -> list[Sample]:
+    """``samples`` without the loci ``panel`` lists as not selected. A locus the panel does
+    not list at all stays, so :func:`locus_table` can reject it."""
+
+    def keep(locus: str) -> bool:
+        return locus not in panel or panel[locus].selected
+
+    return [
+        replace(
+            sample,
+            loci={locus: counts for locus, counts in sample.loci.items() if keep(locus)},
+            contaminant=None
+            if sample.contaminant is None
+            else frozenset(locus for locus in sample.contaminant if keep(locus)),
+        )
+        for sample in samples
+    ]
 
 
 def read_sample_table(path: Path) -> dict[str, dict[str, str]]:

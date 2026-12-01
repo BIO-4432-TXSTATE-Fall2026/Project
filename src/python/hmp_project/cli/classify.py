@@ -92,7 +92,7 @@ def run_features(args: argparse.Namespace) -> None:
             analysis.read_locus_table(args.locus_table),
             features.read_sample_locus_table(args.sample_table),
             stutter.read_profile(args.stutter_profile),
-            tables.read_panel(args.panel),
+            tables.selected_loci(tables.read_panel(args.panel)),
             tables.read_sample_table(args.samples),
             tables.read_labels(args.labels),
             features.read_intrinsics(args.panel),
@@ -157,7 +157,11 @@ def run_compare(args: argparse.Namespace) -> None:
     from hmp_project.entropy import tables
 
     try:
-        rows = decontam.compare(args.decontam, args.genus_calls, tables.read_panel(args.panel))
+        rows = decontam.compare(
+            args.decontam,
+            args.genus_calls,
+            tables.selected_loci(tables.read_panel(args.panel)),
+        )
     except ValueError as error:
         raise SystemExit(str(error)) from None
     n = tables.write_tsv(args.out, decontam.BASELINE_COLUMNS, rows)
