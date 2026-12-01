@@ -6,6 +6,7 @@ include { TR_MASK } from './modules/pipeline/tr_mask'
 include { TR_SCREEN as SCREEN_HUMAN } from './modules/pipeline/tr_screen'
 include { TR_SCREEN as SCREEN_MOCK } from './modules/pipeline/tr_screen'
 include { GENOME_TAXA } from './modules/pipeline/genome_taxa'
+include { GENOME_TAXA as HELDOUT_TAXA } from './modules/pipeline/genome_taxa'
 include { TR_PANEL } from './modules/pipeline/tr_panel'
 include { TR_FILTER } from './modules/pipeline/tr_filter'
 include { FILTER_SUMMARY } from './modules/pipeline/filter_summary'
@@ -14,6 +15,7 @@ include { TR_ALLELES as SPIKE_ALLELES } from './modules/pipeline/tr_alleles'
 include { ALLELE_TABLE } from './modules/pipeline/allele_table'
 include { ALLELE_TABLE as SPIKE_TABLE } from './modules/pipeline/allele_table'
 include { SIMULATE_READS } from './modules/pipeline/simulate_reads'
+include { SIMULATE_READS as SIMULATE_HELDOUT } from './modules/pipeline/simulate_reads'
 include { TR_GATE } from './modules/pipeline/tr_gate'
 include { SPIKE_CHECK } from './modules/pipeline/spike_check'
 include { SPIKE_MIX } from './modules/pipeline/spike_mix'
@@ -262,15 +264,19 @@ workflow ALLELES {
 // caller as a sample's do, and their alleles, whose true lengths the panel records, are
 // scored (SPIKE_CHECK). A large pool of reads per genome is called with its fragments kept,
 // and SPIKE_MIX draws from each pool independently for every host, mixing kit-like batches
-// of genomes into the hosts' alleles as labelled contaminants. The mix reads the hosts'
-// allele table, which an earlier alleles run published unless the alleles part runs too,
-// and the genome taxa that name the kit genera.
+// of genomes into the hosts' alleles as labelled contaminants, each fragment shifted by the
+// S. bongori stutter profile. The mix reads the hosts' allele table, which an earlier alleles
+// run published unless the alleles part runs too, and the genome taxa that name the kit genera.
+// The held-out genomes of `spike_heldout_spec`, which the panel was not built from, are
+// simulated at the pool size only, named by their own taxa table, and mixed in as batches of
+// their own, so the benchmark also covers contaminants the panel does not match exactly.
 workflow SPIKE {
     take:
     panel_fasta
     panel_table
     host_alleles
     taxa
+    profile
 
     main:
     spec = manifestSpec(params.spike_spec)
@@ -279,8 +285,19 @@ workflow SPIKE {
 
     SIMULATE_READS(announceStart(channel.of(spec), 'Spike-in reads'), specLock(spec),
                    params.spike_reads, params.spike_pool, params.spike_seed)
+    reads = SIMULATE_READS.out.reads.flatten()
+    taxa_tables = taxa
+    if (params.spike_heldout_spec != null) {
+        heldout = manifestSpec(params.spike_heldout_spec)
+        SIMULATE_HELDOUT(channel.of(heldout), specLock(heldout), '', params.spike_pool,
+                         params.spike_seed)
+        reads = reads.mix(SIMULATE_HELDOUT.out.reads.flatten())
+        hmp_list_spec = manifestSpec(params.taxa_hmp_list_spec)
+        HELDOUT_TAXA(heldout, specLock(heldout), hmp_list_spec, specLock(hmp_list_spec))
+        taxa_tables = taxa.mix(HELDOUT_TAXA.out.table)
+    }
 
-    simulated = SIMULATE_READS.out.reads.flatten().map { file ->
+    simulated = reads.map { file ->
         tuple(file.name.replace('.fastq.gz', ''), file)
     }
     TR_GATE(simulated, panel_fasta.first(), params.filter_k, params.filter_hdist)
@@ -294,29 +311,26 @@ workflow SPIKE {
     pools = SPIKE_ALLELES.out.fragments
         .filter { file -> file.name.endsWith("@${params.spike_pool}.fragments.tsv.gz") }
         .collect()
-    SPIKE_MIX(panel_table.first(), host_alleles.first(), pools, taxa.first(), hosts,
+    SPIKE_MIX(panel_table.first(), host_alleles.first(), pools, taxa_tables.collect(), profile, hosts,
               params.spike_host_pattern, params.spike_reads, params.spike_seed,
               params.spike_duplicates, params.spike_alpha, params.spike_cross)
 
     emit:
     check = announceDone(SPIKE_CHECK.out.check, 'Spike-in check')
-    mixed = SPIKE_MIX.out.alleles.mix(SPIKE_MIX.out.labels, SPIKE_MIX.out.batches)
+    mixed = SPIKE_MIX.out.alleles.mix(SPIKE_MIX.out.labels, SPIKE_MIX.out.batches,
+                                      SPIKE_MIX.out.recruitment)
     mixed_alleles = SPIKE_MIX.out.alleles
     mixed_labels = SPIKE_MIX.out.labels
     tables = SPIKE_TABLE.out.alleles.mix(SPIKE_TABLE.out.stats)
 }
 
-// The entropy stage: every locus's entropy per cohort, the stutter profile that sets the
-// within-sample null, and the H1 and H2 tests with the sensitivity grid. The sample table
-// comes from the body-site and Salter lockfiles and the derived run tables, so it covers
-// samples that have no alleles yet. The thresholds are the pre-registered `entropy_*` params.
-// Run on its own, the alleles, the spike mixes, the panel and the filter summary are the
-// ones earlier runs published. See docs/pipeline/entropy.md.
-workflow ENTROPY_STAGE {
+// The sample table and the stutter profile, which the spike-ins and the entropy stage both
+// read. The sample table comes from the body-site and Salter lockfiles and the derived run
+// tables, so it covers samples that have no alleles yet. The profile is measured on
+// S. bongori in the Salter high-template runs of the hosts' allele table.
+workflow STUTTER_PROFILE {
     take:
     alleles
-    spiked
-    labels
     panel_table
     filter_summary
 
@@ -329,32 +343,50 @@ workflow ENTROPY_STAGE {
                       checkIfExists: true),
                  file("${derived}/${params.salter_runs_table}", checkIfExists: true))
 
+    STUTTER(alleles.first(), panel_table.first(), SAMPLE_TABLE.out.samples,
+            filter_summary.first(), params.entropy_min_reads,
+            params.entropy_stutter_min_locus_samples, params.entropy_seed)
+
+    emit:
+    samples = SAMPLE_TABLE.out.samples
+    profile = STUTTER.out.profile
+}
+
+// The entropy stage: every locus's entropy per cohort and the H1 and H2 tests with the
+// sensitivity grid, with the stutter profile as the within-sample null. The thresholds are
+// the pre-registered `entropy_*` params. Run on its own, the alleles, the spike mixes, the
+// panel and the filter summary are the ones earlier runs published. See
+// docs/pipeline/entropy.md.
+workflow ENTROPY_STAGE {
+    take:
+    alleles
+    spiked
+    labels
+    panel_table
+    filter_summary
+    samples
+    profile
+
+    main:
+    derived = "${projectDir}/../data/derived"
     ENTROPY(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
-            SAMPLE_TABLE.out.samples, filter_summary.first(),
+            samples, filter_summary.first(),
             params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
             params.entropy_n_rep, params.entropy_n_perm, params.entropy_seed)
 
-    STUTTER(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
-            SAMPLE_TABLE.out.samples, filter_summary.first(),
-            params.entropy_min_reads, params.entropy_stutter_min_locus_samples,
-            params.entropy_seed)
-
     HYPOTHESES(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
-               SAMPLE_TABLE.out.samples, filter_summary.first(),
+               samples, filter_summary.first(),
                file("${derived}/${params.salter_concentration_table}", checkIfExists: true),
-               ENTROPY.out.locus, STUTTER.out.profile,
+               ENTROPY.out.locus, profile,
                params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
                params.entropy_n_rep, params.entropy_n_perm, params.entropy_thin_fractions,
                params.entropy_sensitivity_min_reads, params.entropy_sensitivity_min_samples,
                params.entropy_seed)
 
     emit:
-    samples = SAMPLE_TABLE.out.samples
     locus = ENTROPY.out.locus
     sample = ENTROPY.out.sample
-    profile = STUTTER.out.profile
-    tables = SAMPLE_TABLE.out.samples.mix(ENTROPY.out.locus, ENTROPY.out.sample,
-                                          STUTTER.out.profile)
+    tables = ENTROPY.out.locus.mix(ENTROPY.out.sample)
     tests = announceDone(HYPOTHESES.out.h1.mix(HYPOTHESES.out.h2, HYPOTHESES.out.sensitivity),
                          'Entropy')
 }
@@ -511,10 +543,28 @@ workflow {
         else if ('spike' in parts || 'entropy' in parts || 'classify' in parts) {
             host_alleles = published('alleles/alleles.tsv')
         }
+        filter_summary = channel.empty()
+        if ('spike' in parts || 'entropy' in parts) {
+            filter_summary = ('filter' in parts) ? summary : published('filter/filter-summary.tsv')
+        }
+        // The sample table and the stutter profile come before the spike-ins, which draw
+        // their stutter from the profile, and the entropy stage, which uses it as the null.
+        entropy_profile = channel.empty()
+        entropy_samples = channel.empty()
+        if ('spike' in parts || 'entropy' in parts) {
+            profiled = STUTTER_PROFILE(host_alleles, panel_table, filter_summary)
+            entropy_profile = profiled.profile
+            entropy_samples = profiled.samples
+            entropy_tables = profiled.samples.mix(profiled.profile)
+        }
+        else if ('classify' in parts) {
+            entropy_profile = published('entropy/stutter-profile.tsv')
+            entropy_samples = published('entropy/samples.tsv')
+        }
         spike_alleles = channel.empty()
         spike_labels = channel.empty()
         if ('spike' in parts) {
-            spiked = SPIKE(panel_fasta, panel_table, host_alleles, taxa)
+            spiked = SPIKE(panel_fasta, panel_table, host_alleles, taxa, entropy_profile)
             spike_check = spiked.check
             spike_mixed = spiked.mixed
             spike_tables = spiked.tables
@@ -527,24 +577,17 @@ workflow {
         }
         entropy_locus = channel.empty()
         entropy_sample = channel.empty()
-        entropy_profile = channel.empty()
-        entropy_samples = channel.empty()
         if ('entropy' in parts) {
-            filter_summary = ('filter' in parts) ? summary : published('filter/filter-summary.tsv')
             measured = ENTROPY_STAGE(host_alleles, spike_alleles, spike_labels, panel_table,
-                                     filter_summary)
-            entropy_tables = measured.tables
+                                     filter_summary, entropy_samples, entropy_profile)
+            entropy_tables = entropy_tables.mix(measured.tables)
             entropy_tests = measured.tests
             entropy_locus = measured.locus
             entropy_sample = measured.sample
-            entropy_profile = measured.profile
-            entropy_samples = measured.samples
         }
         else if ('classify' in parts) {
             entropy_locus = published('entropy/locus-entropy.tsv')
             entropy_sample = published('entropy/sample-locus-entropy.tsv')
-            entropy_profile = published('entropy/stutter-profile.tsv')
-            entropy_samples = published('entropy/samples.tsv')
         }
         if ('classify' in parts) {
             if (!('spike' in parts) && !('entropy' in parts)) {

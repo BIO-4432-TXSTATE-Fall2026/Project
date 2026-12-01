@@ -60,14 +60,17 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('ALLELES:TR_ALLELES') } == 7
             assert workflow.trace.succeeded().count { it.name.startsWith('ALLELES:ALLELE_TABLE') } == 1
             // The stub kit has two genomes at five depths and the pool.
-            assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:TR_GATE') } == 12
-            assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_ALLELES') } == 12
+            assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:TR_GATE') } == 14
+            assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_ALLELES') } == 14
+            assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SIMULATE_HELDOUT') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:HELDOUT_TAXA') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_CHECK') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:SPIKE_MIX') } == 1
+            // The stutter profile comes once, before the spike mix and the entropy part.
+            assert workflow.trace.succeeded().count { it.name.startsWith('STUTTER_PROFILE:SAMPLE_TABLE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('STUTTER_PROFILE:STUTTER') } == 1
             // The entropy part reads the alleles and the spike mixes this run made.
-            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:SAMPLE_TABLE') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
-            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:STUTTER') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:HYPOTHESES') } == 1
             // The classify part reads the entropy tables, labels, alleles and panel of this run.
             assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_FEATURES') } == 1
@@ -96,6 +99,7 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('ALLELES:TR_ALLELES') } == 7
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('SPIKE:') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('STUTTER_PROFILE:') } == 0
             assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:') } == 0
             assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:') } == 0
         }

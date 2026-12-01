@@ -26,9 +26,9 @@ nextflow_process {
         then {
             assert process.success
             def names = process.out.reads.flatten().collect { f -> file(f.toString()).name }.sort()
-            assert names == ['stub-a@1000.fastq.gz', 'stub-a@10000.fastq.gz',
-                             'stub-a@50000.fastq.gz', 'stub-b@1000.fastq.gz',
-                             'stub-b@10000.fastq.gz', 'stub-b@50000.fastq.gz']
+            assert names == ['kit-a@1000.fastq.gz', 'kit-a@10000.fastq.gz',
+                             'kit-a@50000.fastq.gz', 'kit-b@1000.fastq.gz',
+                             'kit-b@10000.fastq.gz', 'kit-b@50000.fastq.gz']
         }
     }
 }

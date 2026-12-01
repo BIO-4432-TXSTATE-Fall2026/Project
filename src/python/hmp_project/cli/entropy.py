@@ -1,13 +1,14 @@
 """``entropy``: the entropy stage's tables and hypothesis tests.
 
-Subcommands, all reading the allele tables (``--alleles``, with ``--spiked`` and ``--labels``
-for the spike-in mixes), the panel, ``samples.tsv`` (see ``hmp_project samples``) and
-``filter-summary.tsv``:
+Subcommands, all reading the allele tables (``--alleles``, and except ``stutter``,
+``--spiked`` and ``--labels`` for the spike-in mixes), the panel, ``samples.tsv`` (see
+``hmp_project samples``) and ``filter-summary.tsv``:
 
 - ``tables``: ``locus-entropy.tsv`` (per cohort and locus, with the stutter-binned rows too)
   and ``sample-locus-entropy.tsv``.
-- ``stutter``: ``stutter-profile.tsv``, from *S. bongori* in the Salter high-template runs,
-  or from the spike-ins when those are too few.
+- ``stutter``: ``stutter-profile.tsv``, from *S. bongori* in the Salter high-template runs;
+  too few informative locus-samples is an error. ``spike-mix`` reads it, so it comes before
+  the spike-ins.
 - ``hypotheses``: ``h1.tsv`` and ``h2.tsv``, from ``locus-entropy.tsv`` and
   ``stutter-profile.tsv``.
 - ``sensitivity``: ``sensitivity.tsv``, the H1 headline across the ``min_reads`` by
@@ -31,10 +32,11 @@ def _numbers(text: str, kind: type) -> list:
     return [kind(x) for x in text.split()]
 
 
-def _inputs(parser: argparse.ArgumentParser) -> None:
+def _inputs(parser: argparse.ArgumentParser, *, spike: bool = True) -> None:
     parser.add_argument("--alleles", type=Path, required=True, metavar="TSV")
-    parser.add_argument("--spiked", type=Path, metavar="TSV", help="alleles-spiked.tsv")
-    parser.add_argument("--labels", type=Path, metavar="TSV", help="spike-labels.tsv")
+    if spike:
+        parser.add_argument("--spiked", type=Path, metavar="TSV", help="alleles-spiked.tsv")
+        parser.add_argument("--labels", type=Path, metavar="TSV", help="spike-labels.tsv")
     parser.add_argument("--panel", type=Path, required=True, metavar="TSV", help="tr-panel.tsv")
     parser.add_argument("--samples", type=Path, required=True, metavar="TSV")
     parser.add_argument("--filter-summary", type=Path, required=True, metavar="TSV")
@@ -61,7 +63,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p.set_defaults(handler=run_tables)
 
     p = sub.add_parser("stutter", help="the stutter profile")
-    _inputs(p)
+    _inputs(p, spike=False)
     p.add_argument("--min-reads", type=int, default=params.MIN_READS)
     p.add_argument("--min-locus-samples", type=int, default=params.STUTTER_MIN_LOCUS_SAMPLES)
     p.add_argument("--out", type=Path, default=Path("stutter-profile.tsv"))
@@ -106,11 +108,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
 def _load(args: argparse.Namespace):
     from hmp_project.entropy import tables
 
-    if bool(args.spiked) != bool(args.labels):
+    spiked, labels = getattr(args, "spiked", None), getattr(args, "labels", None)
+    if bool(spiked) != bool(labels):
         raise SystemExit("--spiked and --labels go together")
     try:
         samples = tables.load_samples(
-            args.alleles, args.samples, args.filter_summary, args.spiked, args.labels
+            args.alleles, args.samples, args.filter_summary, spiked, labels
         )
         panel = tables.read_panel(args.panel)
     except ValueError as error:
@@ -149,20 +152,18 @@ def run_stutter(args: argparse.Namespace) -> None:
     from hmp_project.entropy import stutter, tables
 
     samples, panel = _load(args)
-    salter = {s.name: s.loci for s in samples if s.contaminant is None}
-    spike = {s.name: s.loci for s in samples if s.contaminant is not None}
-    profile = stutter.build_stutter_profile(
-        salter,
-        tables.read_sample_table(args.samples),
-        panel,
-        spike,
-        stutter.select_spike(samples),
-        min_locus_samples=args.min_locus_samples,
-        min_reads=args.min_reads,
-    )
+    try:
+        profile = stutter.build_stutter_profile(
+            {s.name: s.loci for s in samples},
+            tables.read_sample_table(args.samples),
+            panel,
+            min_locus_samples=args.min_locus_samples,
+            min_reads=args.min_reads,
+        )
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
     n = stutter.write_profile(args.out, profile)
-    flag = " (stutter unmeasured: spike-in profile)" if profile.stutter_unmeasured else ""
-    print(f"{profile.n_informative} informative locus-samples, {n} rows -> {args.out}{flag}")
+    print(f"{profile.n_informative} informative locus-samples, {n} rows -> {args.out}")
 
 
 def _concentration(path: Path) -> dict[str, dict[str, str]]:

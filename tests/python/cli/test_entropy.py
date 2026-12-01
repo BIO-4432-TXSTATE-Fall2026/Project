@@ -60,12 +60,13 @@ def inputs(tmp_path):
             for locus in ("KK10", "KK11", "KK20", "KK21"):
                 base = 40 if batch == "b1" else 52
                 spiked.append((name, locus, base, 9))
-                labels.append((name, f"SRS{host}", batch, 1000, locus, "g", 9, 0, "true"))
+                tier = "catalog" if batch == "b1" else "species"
+                labels.append((name, f"SRS{host}", batch, 1000, locus, "g", 9, 0, "true", tier))
     write(tmp_path / "spiked.tsv", ["sample", "locus_id", "allele_bp", "reads"], spiked)
     write(
         tmp_path / "labels.tsv",
         ["sample", "host", "batch", "depth", "locus_id", "genome", "spike_reads", "host_reads",
-         "panel_member"],
+         "panel_member", "tier"],
         labels,
     )  # fmt: skip
     write(
@@ -112,14 +113,14 @@ def test_tables_command(inputs):
     assert set(sample[0]) >= {"sample", "locus_id", "chao_shen", "modal_allele"}
 
 
-def test_stutter_command_falls_back_without_enough_bongori(inputs):
+def test_stutter_command_needs_enough_bongori(inputs):
     run_all(inputs)
     rows = read(inputs / "stutter.tsv")
     # 12 Salter runs at steps 1-3 of 2 kits give 6 bongori locus-samples: enough at 5.
-    assert rows[0]["source"] == "bongori" and rows[0]["stutter_unmeasured"] == "false"
-    main(["entropy", "stutter", *common(inputs, spike=True), "--out", str(inputs / "strict.tsv")])
-    strict = read(inputs / "strict.tsv")
-    assert strict[0]["stutter_unmeasured"] == "true" and strict[0]["source"] == "spike"
+    assert set(rows[0]) >= {"motif_length", "length_bin", "n_locus_samples"}
+    assert "source" not in rows[0]
+    with pytest.raises(SystemExit, match="informative locus-samples"):
+        main(["entropy", "stutter", *common(inputs), "--out", str(inputs / "strict.tsv")])
     assert params.STUTTER_MIN_LOCUS_SAMPLES == 50
 
 
@@ -139,6 +140,7 @@ def test_hypotheses_and_sensitivity_commands(inputs):
     assert h2["hmp_target_by_center"]["n_groups"] == "2"
     assert "single center" in h2["hmp_target_by_center"]["note"]
     assert h2["spike_by_batch"]["pseudo_f"] == "NA"
+    assert "n_dropped" in h2["spike_by_batch"] and "pairs_filled" not in h2["spike_by_batch"]
     grid = read(inputs / "sensitivity.tsv")
     assert {(r["min_reads"], r["min_samples"]) for r in grid} == {
         ("2", "3"), ("2", "5"), ("3", "3"), ("3", "5"),
@@ -151,12 +153,33 @@ def test_spike_cohorts_enter_the_tables_and_h2(inputs):
           "--out-locus", str(d / "locus.tsv"), "--out-sample", str(d / "sample.tsv")])  # fmt: skip
     cohorts = {r["cohort"] for r in read(d / "locus.tsv")}
     assert {"spike:b1@1000", "spike:b2@1000"} <= cohorts
-    main(["entropy", "stutter", *common(d, spike=True), "--out", str(d / "stutter.tsv")])
+    main(["entropy", "stutter", *common(d), "--min-locus-samples", "5",
+          "--out", str(d / "stutter.tsv")])  # fmt: skip
     main(["entropy", "hypotheses", *common(d, spike=True), *FAST,
           "--locus-table", str(d / "locus.tsv"), "--stutter-profile", str(d / "stutter.tsv"),
           "--concentration", str(d / "concentration.tsv"), "--thin-fractions", "1",
           "--n-sim", "20", "--out-h1", str(d / "h1.tsv"),
           "--out-h2", str(d / "h2.tsv")])  # fmt: skip
+    locus_tier = {
+        r["cohort"]: r["tier"] for r in read(d / "locus.tsv") if r["cohort"][:5] == "spike"
+    }
+    assert locus_tier == {"spike:b1@1000": "catalog", "spike:b2@1000": "species"}
+    assert {r["tier"] for r in read(d / "locus.tsv") if r["cohort"][:5] != "spike"} == {""}
+    h1 = read(d / "h1.tsv")
+    tiered = [r for r in h1 if r["analysis"] == "headline_tier"]
+    assert {(r["tier"], r["metric"]) for r in tiered} == {
+        (t, m)
+        for t in ("catalog", "strain", "species")
+        for m in ("jsd_excess", "modal_entropy", "within_median", "within_excess")
+    }
+    assert {r["tier"] for r in h1 if r["analysis"] == "headline"} == {""}
+    counts = {
+        r["tier"]: r
+        for r in h1
+        if r["analysis"] == "tier_measurable" and r["spike_depth"] == "1000"
+    }
+    assert counts["catalog"]["n_cohort_loci"] == "4" and counts["species"]["n_cohort_loci"] == "4"
+    assert counts["strain"]["n_cohort_loci"] == "0"
     spike = {r["test"]: r for r in read(d / "h2.tsv")}["spike_by_batch"]
     assert spike["n"] == "12" and spike["n_groups"] == "2"
     assert float(spike["r2"]) > 0.9 and float(spike["p"]) < 0.2

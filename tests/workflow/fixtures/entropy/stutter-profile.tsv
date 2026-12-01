@@ -1,2 +1,2 @@
-source	stutter_unmeasured	motif_length	length_bin	n_locus_samples	n_reads	reads_m2	reads_m1	reads_0	reads_p1	reads_p2	reads_other	p_m2	p_m1	p_0	p_p1	p_p2	p_other
-spike	true	all	all	1	10	0	1	8	1	0	0	0	0.1	0.8	0.1	0	0
+motif_length	length_bin	n_locus_samples	n_reads	reads_m2	reads_m1	reads_0	reads_p1	reads_p2	reads_other	p_m2	p_m1	p_0	p_p1	p_p2	p_other
+all	all	1	10	0	1	8	1	0	0	0	0.1	0.8	0.1	0	0

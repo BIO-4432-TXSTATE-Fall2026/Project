@@ -85,3 +85,51 @@ def test_binning_removes_stutter_driven_entropy():
     assert binned["within_mean"] == 0 < raw["within_mean"]
     with pytest.raises(ValueError, match="motif_length"):
         decompose.locus_metrics(samples, bin_stutter=True)
+
+
+SMALL = [{12: 8, 18: 2}, {12: 3, 18: 7}, {12: 5, 18: 5}, {18: 9, 24: 1}]
+
+
+def test_single_draw_p_is_the_plain_permutation_p_value():
+    matrix = decompose.to_matrix(SMALL)
+    rng = np.random.default_rng(5)
+    chosen = rng.choice(len(SMALL), size=len(SMALL), replace=False)
+    matrix = decompose.to_matrix([SMALL[i] for i in chosen])
+    null = decompose.permutation_jsd(matrix, 99, rng)
+    observed = float(decompose.jsd(matrix))
+    expected = (1 + int((null >= observed - decompose.TOLERANCE).sum())) / 100
+    m = decompose.locus_metrics(
+        dict(enumerate(SMALL)), n_match=4, n_perm=99, rng=np.random.default_rng(5), min_samples=4
+    )
+    assert m["p_perm"] == expected
+    assert m["jsd_obs"] == pytest.approx(observed)
+    assert m["jsd_null_mean"] == pytest.approx(null.mean())
+
+
+def test_clone_across_draws_has_zero_excess_and_p_one():
+    samples = {f"s{i}": {18: 30} for i in range(9)}
+    m = decompose.locus_metrics(
+        samples, n_match=5, n_rep=6, n_perm=50, rng=np.random.default_rng(1)
+    )
+    assert m["jsd_excess"] == 0 and m["p_perm"] == 1
+
+
+def test_replicated_p_is_on_the_permutation_grid():
+    rng = np.random.default_rng(2)
+    n_perm = 40
+    for seed in range(10):
+        samples = {
+            f"s{i}": {12: int(rng.integers(1, 9)), 18: int(rng.integers(1, 9))} for i in range(9)
+        }
+        m = decompose.locus_metrics(
+            samples, n_match=4, n_rep=7, n_perm=n_perm, rng=np.random.default_rng(seed)
+        )
+        j = m["p_perm"] * (n_perm + 1)
+        assert j == pytest.approx(round(j)) and 1 <= round(j) <= n_perm + 1
+
+
+def test_divergent_locus_across_draws_has_smallest_p():
+    m = decompose.locus_metrics(
+        population(None, 9, 30), n_match=5, n_rep=6, n_perm=60, rng=np.random.default_rng(4)
+    )
+    assert m["p_perm"] == pytest.approx(1 / 61)

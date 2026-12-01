@@ -9,7 +9,10 @@ fragments at it are set aside.
   it even for a clone, because each sample's own noise looks like disagreement. The
   permutation null removes that: fragments are shuffled across samples, each sample keeping
   its depth, ``n_perm`` times. ``jsd_excess`` is the observed value minus the null mean and
-  ``p_perm`` is ``(1 + #{null >= observed}) / (1 + n_perm)``.
+  ``p_perm`` is ``(1 + #{null >= observed}) / (1 + n_perm)``. When several draws are made
+  (below), the observed value is the mean over draws, and the k-th null value is the mean
+  over draws of each draw's k-th shuffle, so ``p_perm`` is one permutation p-value for the
+  averaged statistic.
 - **Between, secondary**: the Chao-Shen entropy of the samples' modal alleles.
 
 JSD and modal entropy grow with the number of samples, and cohorts differ in size (about
@@ -96,16 +99,15 @@ def permutation_jsd(matrix: np.ndarray, n_perm: int, rng: np.random.Generator) -
     return np.concatenate(values)
 
 
-def between(
-    matrix: np.ndarray, n_perm: int, rng: np.random.Generator
-) -> tuple[float, float, float]:
-    """``(jsd_obs, jsd_null_mean, p_perm)`` of one set of samples."""
+def between(matrix: np.ndarray, n_perm: int, rng: np.random.Generator) -> tuple[float, np.ndarray]:
+    """``(jsd_obs, null)`` of one set of samples: the observed JSD and ``n_perm`` null JSDs.
+
+    A matrix with a single allele has no divergence, so its observed value and null are 0.
+    """
     observed = float(jsd(matrix))
     if matrix.shape[1] == 1:
-        return observed, 0.0, 1.0
-    null = permutation_jsd(matrix, n_perm, rng)
-    p = (1 + int((null >= observed - TOLERANCE).sum())) / (1 + n_perm)
-    return observed, float(null.mean()), p
+        return observed, np.zeros(n_perm)
+    return observed, permutation_jsd(matrix, n_perm, rng)
 
 
 def modal_entropy(modes: list[int]) -> float:
@@ -154,19 +156,23 @@ def locus_metrics(
         return result
     size = min(n_match, len(eligible))
     reps = 1 if len(eligible) <= size else n_rep
-    rows = []
+    observed, nulls, modal = [], [], []
     for _ in range(reps):
         chosen = rng.choice(len(eligible), size=size, replace=False)
         subset = [eligible[i] for i in chosen]
-        observed, null_mean, p = between(to_matrix(subset), n_perm, rng)
-        rows.append((observed, null_mean, p, modal_entropy([modal_allele(c) for c in subset])))
-    obs, null, p, modal = np.mean(rows, axis=0)
+        draw_observed, draw_null = between(to_matrix(subset), n_perm, rng)
+        observed.append(draw_observed)
+        nulls.append(draw_null)
+        modal.append(modal_entropy([modal_allele(c) for c in subset]))
+    obs = float(np.mean(observed))
+    null = np.mean(nulls, axis=0)
+    p = (1 + int((null >= obs - TOLERANCE).sum())) / (1 + n_perm)
     result.update(
         n_match=size,
-        jsd_obs=float(obs),
-        jsd_null_mean=float(null),
-        jsd_excess=float(obs - null),
-        p_perm=float(p),
-        modal_entropy=float(modal),
+        jsd_obs=obs,
+        jsd_null_mean=float(null.mean()),
+        jsd_excess=obs - float(null.mean()),
+        p_perm=p,
+        modal_entropy=float(np.mean(modal)),
     )
     return result

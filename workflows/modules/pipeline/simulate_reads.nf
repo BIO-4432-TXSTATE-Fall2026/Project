@@ -54,7 +54,7 @@ process SIMULATE_READS {
 
     stub:
     """
-    for name in stub-a stub-b ; do
+    for name in ${spec.simpleName}-a ${spec.simpleName}-b ; do
         for n in ${depths} ${pool} ; do
             printf '@stub 1:\\nACGT\\n+\\nIIII\\n' | gzip > "\$name@\$n.fastq.gz"
         done

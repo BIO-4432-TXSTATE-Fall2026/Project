@@ -4,8 +4,9 @@ Inputs:
 
 - ``alleles.tsv`` (``sample, locus_id, allele_bp, reads``), and optionally the spiked
   ``alleles-spiked.tsv`` with ``spike-labels.tsv`` (``sample, host, batch, depth, locus_id,
-  genome, spike_reads, host_reads, panel_member``; a locus is a contaminant in a sample
-  when ``spike_reads > 0``).
+  genome, spike_reads, host_reads, panel_member, tier``; a locus is a contaminant in a
+  sample when ``spike_reads > 0``, and ``tier`` (``catalog``, ``strain`` or ``species``) says
+  how close its genome is to the one the panel was catalogued from).
 - ``tr-panel.tsv``, whose ``genera``, ``role``, ``shared`` and ``motif_length`` columns
   describe each locus group.
 - ``samples.tsv`` from ``hmp_project samples`` (``sample, source, site, center, kit,
@@ -13,7 +14,9 @@ Inputs:
 
 A sample can belong to several cohorts: ``hmp:<site>``, ``salter:<kit>`` and
 ``salter:all`` for Salter runs, ``water`` for the Salter blanks, ``spike:<batch>@<depth>`` for a
-spiked sample. In a spike cohort only the loci the spike contributed to count.
+spiked sample. In a spike cohort only the loci the spike contributed to count, and the
+locus table's ``tier`` column holds the tier of the genome that contributed each locus (blank
+outside spike cohorts).
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ LOCUS_COLUMNS = (
     "role",
     "shared",
     "motif_length",
+    "tier",
     "median_depth",
     *METRIC_COLUMNS,
     "binned",
@@ -73,8 +77,9 @@ class PanelLocus:
 
 @dataclass(frozen=True)
 class Sample:
-    """One sample's loci and where it belongs. ``contaminant`` holds the spike loci and
-    ``batch`` the spike batch; both are ``None`` outside spike samples."""
+    """One sample's loci and where it belongs. ``contaminant`` holds the spike loci,
+    ``tiers`` maps each of them to its spike tier and ``batch`` is the spike batch; all three
+    are ``None`` outside spike samples."""
 
     name: str
     cohorts: tuple[str, ...]
@@ -82,6 +87,7 @@ class Sample:
     loci: Loci = field(compare=False)
     contaminant: frozenset[str] | None = None
     batch: str | None = None
+    tiers: Mapping[str, str] | None = field(default=None, compare=False)
 
 
 def _rows(path: Path) -> Iterable[dict[str, str]]:
@@ -119,8 +125,9 @@ def read_alleles(path: Path) -> dict[str, Loci]:
     return samples
 
 
-def read_labels(path: Path) -> dict[str, dict[str, str | int | frozenset[str]]]:
-    """Per spiked sample: ``host``, ``batch``, ``depth`` and the ``contaminant`` loci."""
+def read_labels(path: Path) -> dict[str, dict]:
+    """Per spiked sample: ``host``, ``batch``, ``depth``, the ``contaminant`` loci and
+    ``tiers``, the ``tier`` of each contaminant locus."""
     info: dict[str, dict] = {}
     for row in _rows(path):
         entry = info.setdefault(
@@ -130,10 +137,12 @@ def read_labels(path: Path) -> dict[str, dict[str, str | int | frozenset[str]]]:
                 "batch": row["batch"],
                 "depth": int(row["depth"]),
                 "contaminant": set(),
+                "tiers": {},
             },
         )
         if int(row["spike_reads"]) > 0:
             entry["contaminant"].add(row["locus_id"])
+            entry["tiers"][row["locus_id"]] = row["tier"]
     return {name: {**e, "contaminant": frozenset(e["contaminant"])} for name, e in info.items()}
 
 
@@ -170,7 +179,11 @@ def load_samples(
                 raise ValueError(f"{name} is in {spiked} but not in {labels}")
             e = info[name]
             cohort = f"spike:{e['batch']}@{e['depth']}"
-            out.append(Sample(name, (cohort,), int(e["depth"]), loci, e["contaminant"], e["batch"]))
+            out.append(
+                Sample(
+                    name, (cohort,), int(e["depth"]), loci, e["contaminant"], e["batch"], e["tiers"]
+                )
+            )
     return out
 
 
@@ -196,9 +209,14 @@ def locus_table(
     rng: np.random.Generator | None = None,
     **options,
 ) -> list[dict]:
-    """One row per cohort and panel locus; ``options`` go to :func:`locus_metrics`."""
+    """One row per cohort and panel locus; ``options`` go to :func:`locus_metrics`.
+
+    In a spike cohort ``tier`` is the tier of the locus's contaminant across the cohort's
+    samples (``mixed`` if they disagree); elsewhere it is blank.
+    """
     rng = rng if rng is not None else np.random.default_rng()
     depth_of = {s.name: s.depth for s in samples}
+    tiers_of = {s.name: s.tiers for s in samples}
     rows = []
     for cohort, loci in sorted(cohort_loci(samples).items()):
         for locus, by_sample in sorted(loci.items()):
@@ -221,12 +239,27 @@ def locus_table(
                     "role": info.role,
                     "shared": str(info.shared).lower(),
                     "motif_length": info.motif_length,
+                    "tier": _tier(cohort, locus, by_sample, tiers_of),
                     "median_depth": float(np.median([depth_of[n] for n in by_sample])),
                     **metrics,
                     "binned": str(bin_stutter).lower(),
                 }
             )
     return rows
+
+
+def _tier(
+    cohort: str,
+    locus: str,
+    by_sample: Iterable[str],
+    tiers_of: Mapping[str, Mapping[str, str] | None],
+) -> str:
+    if not cohort.startswith("spike:"):
+        return ""
+    found = {tiers[locus] for name in by_sample if (tiers := tiers_of[name]) is not None}
+    if len(found) <= 1:
+        return "".join(found)
+    return "mixed"
 
 
 def sample_locus_table(samples: Iterable[Sample]) -> list[dict]:

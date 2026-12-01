@@ -3,7 +3,10 @@
 - :func:`h1_rows`: for each metric, the genus-median headline of genuine against contaminant
   and against the *S. bongori* control, the mixed model, and the depth titration; the
   metrics again with stutter binning; and :func:`measurable_rows`, which says which Salter
-  kit genera meet the pre-registered measurability criterion.
+  kit genera meet the pre-registered measurability criterion. The headline is also given
+  per spike tier (``headline_tier``, contaminants limited to spike loci of one tier), with
+  ``tier_measurable`` counting, per tier and spike depth, the contaminant cohort-locus rows
+  and how many have ``min_samples`` samples.
 - :func:`h2_rows`: the PERMANOVA of Salter kit genera by kit, spike-in loci by batch with the
   depth as the stratum, and HMP target genera by center with the body site as the stratum.
 - :func:`sensitivity_rows`: the H1 headline across the ``min_reads`` by ``min_samples`` grid.
@@ -31,6 +34,7 @@ from hmp_project.entropy.tables import PanelLocus, Sample
 
 NAN = float("nan")
 LOCUS_METRICS = ("jsd_excess", "modal_entropy", "within_median")
+TIERS = ("catalog", "strain", "species")
 TITRATION_METRICS = ("jsd_excess", "within_excess")
 OTHERS = ("contaminant", "control")
 H2_LIMITS = (
@@ -58,13 +62,18 @@ H1_COLUMNS = (
     "coef_intercept",
     "coef_contaminant",
     "p_contaminant",
-    "coef_log_depth",
-    "p_log_depth",
+    "coef_log_fragments",
+    "p_log_fragments",
     "coef_motif_length",
     "p_motif_length",
     "status",
     "kit",
     "genus",
+    "tier",
+    "spike_depth",
+    "n_cohort_loci",
+    "n_measurable",
+    "n_genera_measurable",
     "n_runs",
     "n_runs_measurable",
     "measurable",
@@ -75,7 +84,7 @@ H2_COLUMNS = (
     "n",
     "n_groups",
     "loci",
-    "pairs_filled",
+    "n_dropped",
     "pseudo_f",
     "r2",
     "p",
@@ -208,6 +217,33 @@ def measurable_rows(
     return out
 
 
+def tier_measurable_rows(rows: Iterable[Mapping], *, min_samples: int) -> list[dict]:
+    """Per tier and spike depth: contaminant spike cohort-locus rows, those with at least
+    ``min_samples`` samples, and the genera with any such row."""
+    spike = [
+        r
+        for r in rows
+        if str(r["cohort"]).startswith("spike:") and hypotheses.classify(r) == "contaminant"
+    ]
+    depth_of = lambda r: int(str(r["cohort"]).rsplit("@", 1)[1])  # noqa: E731
+    out = []
+    for depth in sorted({depth_of(r) for r in spike}):
+        for tier in TIERS:
+            mine = [r for r in spike if r["tier"] == tier and depth_of(r) == depth]
+            met = [r for r in mine if float(r["n_samples"]) >= min_samples]
+            out.append(
+                {
+                    "analysis": "tier_measurable",
+                    "tier": tier,
+                    "spike_depth": depth,
+                    "n_cohort_loci": len(mine),
+                    "n_measurable": len(met),
+                    "n_genera_measurable": len({r["genus"] for r in met}),
+                }
+            )
+    return out
+
+
 def h1_rows(
     locus_rows: Sequence[Mapping],
     samples: list[Sample],
@@ -246,6 +282,21 @@ def h1_rows(
                 out.append(
                     {"analysis": "mixed_model", "other": "contaminant", "binned": is_binned, **fit}
                 )
+    for metric in (*LOCUS_METRICS, "within_excess"):
+        for tier in TIERS:
+            out.append(
+                {
+                    "analysis": "headline_tier",
+                    "binned": "false",
+                    "tier": tier,
+                    **hypotheses.headline(
+                        hypotheses.only_tier(plain, tier), metric, n_boot=n_boot, rng=rng
+                    ),
+                }
+            )
+    out.extend(
+        tier_measurable_rows(plain, min_samples=options.get("min_samples", params.MIN_SAMPLES))
+    )
     cache: dict[float, list[dict]] = {}
 
     def rows_at(fraction: float) -> list[dict]:

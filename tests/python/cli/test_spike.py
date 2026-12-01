@@ -95,7 +95,10 @@ def test_split_sample_keeps_dots_and_at_signs_in_a_genome_name():
 
 
 GENERA = {"g1": "A", "g2": "A", "g3": "B", "g4": "B"}
-TAXA = "genome\tgenus\n" + "".join(f"{g}\t{genus}\n" for g, genus in GENERA.items())
+SPECIES = {"g1": "A a", "g2": "A b", "g3": "B a", "g4": "B b"}
+TAXA = "genome\tgenus\tspecies\n" + "".join(
+    f"{g}\t{genus}\t{SPECIES[g]}\n" for g, genus in GENERA.items()
+)
 POOL = 40  # read pairs per pool; the first 10 are spanning fragments
 PANEL_MIX = PANEL + "L000005\tg3\t20\t2\nL000005\tg4\t20\t2\n"
 HOSTS = (
@@ -165,7 +168,9 @@ def test_cross_puts_every_batch_on_every_host_at_every_depth(tmp_path):
     panel = "locus_id\tgenome\trep_length\tmotif_length\n" + "".join(
         f"L000001\t{g}\t30\t3\n" for g in genomes
     )
-    taxa = "genome\tgenus\n" + "".join(f"{g}\t{genus}\n" for g, genus in genomes.items())
+    taxa = "genome\tgenus\tspecies\n" + "".join(
+        f"{g}\t{genus}\t{g}\n" for g, genus in genomes.items()
+    )
     hosts = "sample\tlocus_id\tallele_bp\treads\n" + "".join(
         f"H{i}\tL000001\t30\t1\n" for i in range(7)
     )
@@ -267,7 +272,7 @@ def test_spike_labels_follow_the_provenance_schema(tmp_path):
     _, labels, _ = run_mix(tmp_path, depths="40")
     assert list(labels[0]) == [
         "sample", "host", "batch", "depth", "locus_id", "genome",
-        "spike_reads", "host_reads", "panel_member",
+        "spike_reads", "host_reads", "panel_member", "tier",
     ]  # fmt: skip
     assert "contaminant" not in labels[0]
     members = {("L000001", "g1"), ("L000001", "g2"), ("L000005", "g3"), ("L000005", "g4")}
@@ -276,9 +281,10 @@ def test_spike_labels_follow_the_provenance_schema(tmp_path):
     for r in spiked:
         assert int(r["spike_reads"]) > 0
         assert (r["panel_member"] == "true") == ((r["locus_id"], r["genome"]) in members)
+        assert r["tier"] == "catalog"
     host_only = [r for r in labels if r["sample"].startswith("H1+") and r["locus_id"] == "L000009"]
-    assert [(r["genome"], r["spike_reads"], r["host_reads"], r["panel_member"])
-            for r in host_only] == [("", "0", "3", "false")]  # fmt: skip
+    assert [(r["genome"], r["spike_reads"], r["host_reads"], r["panel_member"], r["tier"])
+            for r in host_only] == [("", "0", "3", "false", "")]  # fmt: skip
 
 
 def test_a_spike_at_a_locus_the_genome_is_not_a_member_of_is_still_a_contaminant(tmp_path):
@@ -358,3 +364,161 @@ def test_uneven_genera_are_rejected(tmp_path):
                 *map(str, pools),
             ]
         )
+
+
+PROFILE = (
+    "motif_length\tlength_bin\tn_locus_samples\tn_reads\treads_m2\treads_m1\treads_0\treads_p1"
+    "\treads_p2\treads_other\tp_m2\tp_m1\tp_0\tp_p1\tp_p2\tp_other\n"
+    "3\tall\t10\t100\t0\t20\t70\t10\t0\t0\t0\t0.2\t0.7\t0.1\t0\t0\n"
+    "all\tall\t10\t100\t0\t20\t70\t10\t0\t0\t0\t0.2\t0.7\t0.1\t0\t0\n"
+)
+
+
+def test_stutter_shifts_spike_fragments_by_whole_motif_units(tmp_path):
+    profile = write(tmp_path, "stutter-profile.tsv", PROFILE)
+    alleles, labels, _ = run_mix(tmp_path, f"--stutter={profile}", depths="40")
+    (tmp_path / "plain").mkdir()
+    plain, plain_labels, _ = run_mix(tmp_path / "plain", depths="40")
+    # g1 sits at 30 and g2 at 33, so a shift of one unit lands on 27 to 36.
+    assert {int(r["allele_bp"]) for r in alleles if r["locus_id"] == "L000001"} <= {
+        27,
+        30,
+        33,
+        36,
+    }
+    assert alleles != plain
+    # Stutter moves reads between alleles of a locus, never between loci or samples.
+    per_locus = lambda table: sorted(  # noqa: E731
+        (r["sample"], r["locus_id"], int(r["reads"])) for r in table
+    )
+    summed = lambda table: {  # noqa: E731
+        key: sum(n for s, locus, n in per_locus(table) if (s, locus) == key)
+        for key in {(r["sample"], r["locus_id"]) for r in table}
+    }
+    assert summed(alleles) == summed(plain)
+    assert labels == plain_labels
+
+
+def test_stutter_draws_are_seeded():
+    class Profile:
+        def shifts(self, motif_length, allele):
+            return [-motif_length, 0, motif_length], [0.25, 0.5, 0.25]
+
+    pool = mix_cli.Pool("g", 200, [[("L1", 30)] for _ in range(200)])
+    shift = mix_cli.Stutter(Profile(), {"L1": 3})
+    first = mix_cli.draw(pool, 200, 1, "H0", "b1", 200, shift)
+    again = mix_cli.draw(pool, 200, 1, "H0", "b1", 200, shift)
+    assert first == again
+    assert set(first) == {("L1", 27), ("L1", 30), ("L1", 33)}
+    assert sum(first.values()) == 200
+    assert mix_cli.draw(pool, 200, 1, "H0", "b1", 200) == {("L1", 30): 200}
+
+
+# Held-out genomes: h1 and h2 are another strain of g1's species (A a) and another species of
+# genus B, so the tiers are strain and species. Each has a pool but no panel row.
+HELDOUT_TAXA = "genome\tgenus\tspecies\nh1\tA\tA a\nh2\tB\tB c\n"
+
+
+def heldout_mix(
+    tmp_path, *, taxa: list[str], heldout=("h1", "h2"), catalog=("g1", "g2", "g3", "g4")
+):
+    pools = [write_pool(tmp_path, g, "L000001", 30 + i) for i, g in enumerate(catalog)]
+    pools += [write_pool(tmp_path, g, "L000001", 31) for g in heldout]
+    taxa_paths = [write(tmp_path, f"taxa{i}.tsv", text) for i, text in enumerate(taxa)]
+    main(
+        [
+            "spike-mix",
+            f"--panel={write(tmp_path, 'panel.tsv', PANEL_MIX)}",
+            f"--hosts={write(tmp_path, 'hosts.tsv', HOSTS)}",
+            "--depths=10 20",
+            "--duplicates=0",
+            "--host-samples=H1",
+            "--cross",
+            f"--out={tmp_path / 'a.tsv'}",
+            f"--labels={tmp_path / 'l.tsv'}",
+            f"--batches={tmp_path / 'b.tsv'}",
+            f"--recruitment={tmp_path / 'r.tsv'}",
+            "--fragments",
+            *map(str, pools),
+            "--taxa",
+            *map(str, taxa_paths),
+        ]
+    )
+    return rows(tmp_path / "l.tsv"), rows(tmp_path / "b.tsv"), rows(tmp_path / "r.tsv")
+
+
+def test_heldout_genomes_get_their_own_batches_and_tiers(tmp_path):
+    labels, batches, _ = heldout_mix(tmp_path, taxa=[TAXA, HELDOUT_TAXA])
+    members: dict[str, set[str]] = {}
+    for r in batches:
+        members.setdefault(r["batch"], set()).add(r["genome"])
+    assert set(members) == {"b1", "b2", "h1"}
+    assert members["h1"] == {"h1", "h2"}
+    assert {r["genome"]: r["tier"] for r in batches} == {
+        "g1": "catalog",
+        "g2": "catalog",
+        "g3": "catalog",
+        "g4": "catalog",
+        "h1": "strain",
+        "h2": "species",
+    }
+    spiked = {r["genome"]: r["tier"] for r in labels if r["genome"]}
+    assert spiked["h1"] == "strain" and spiked["h2"] == "species"
+    assert all(r["panel_member"] == "false" for r in labels if r["genome"] in ("h1", "h2"))
+    assert {r["tier"] for r in labels if not r["genome"]} == {""}
+
+
+def test_recruitment_counts_calls_and_scales_them_to_a_million_pairs(tmp_path):
+    _, batches, recruitment = heldout_mix(tmp_path, taxa=[TAXA, HELDOUT_TAXA])
+    weights = {(r["batch"], r["genome"]): float(r["weight"]) for r in batches}
+    assert list(recruitment[0]) == list(mix_cli.RECRUITMENT_COLUMNS)
+    assert len(recruitment) == 3 * 2 * 2  # batches x genomes x depths
+    for r in recruitment:
+        pairs = round(int(r["depth"]) * weights[(r["batch"], r["genome"])])
+        assert int(r["pairs"]) == pairs
+        assert r["hosts"] == "1"
+        assert float(r["calls"]) <= min(pairs, 10)
+        if pairs:
+            assert float(r["calls_per_mpairs"]) == pytest.approx(
+                float(r["calls"]) / pairs * 1e6, abs=0.06
+            )
+        else:
+            assert r["calls_per_mpairs"] == "NA"
+    assert {r["tier"] for r in recruitment if r["genome"] == "h1"} == {"strain"}
+
+
+def test_recruitment_rate_arithmetic():
+    out = {("b1", "g", 100): [(4, 2), (6, 4)]}
+    design = {"b1": {"g": 0.5}}
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "r.tsv"
+        mix_cli.write_recruitment(path, out, design, {"g": "A"}, {"g": "catalog"})
+        (row,) = rows(path)
+    assert row == {
+        "batch": "b1",
+        "genome": "g",
+        "genus": "A",
+        "tier": "catalog",
+        "depth": "100",
+        "hosts": "2",
+        "pairs": "50",
+        "calls": "5.00",
+        "calls_per_mpairs": "100000.0",
+        "loci": "3.00",
+    }
+
+
+def test_two_taxa_tables_are_merged_and_a_missing_genome_is_rejected(tmp_path):
+    labels, _, _ = heldout_mix(tmp_path, taxa=[TAXA, HELDOUT_TAXA])
+    assert {r["genome"] for r in labels} >= {"h1", "h2"}
+    (tmp_path / "again").mkdir()
+    with pytest.raises(SystemExit, match=r"not in .*taxa0\.tsv.*: h1, h2"):
+        heldout_mix(tmp_path / "again", taxa=[TAXA])
+
+
+def test_a_pool_set_with_no_catalog_genome_is_rejected(tmp_path):
+    with pytest.raises(SystemExit, match="no pool's genome is in"):
+        heldout_mix(tmp_path, taxa=[HELDOUT_TAXA], catalog=())

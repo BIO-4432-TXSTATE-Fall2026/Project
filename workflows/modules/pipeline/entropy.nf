@@ -35,7 +35,7 @@ process ENTROPY {
 
     stub:
     """
-    printf 'cohort\\tlocus_id\\tgenera\\tgenus\\trole\\tshared\\tmotif_length\\tmedian_depth\\tn_samples\\treads\\twithin_mean\\twithin_median\\tn_match\\tjsd_obs\\tjsd_null_mean\\tjsd_excess\\tp_perm\\tmodal_entropy\\tbinned\\n' > locus-entropy.tsv
+    printf 'cohort\\tlocus_id\\tgenera\\tgenus\\trole\\tshared\\tmotif_length\\ttier\\tmedian_depth\\tn_samples\\treads\\twithin_mean\\twithin_median\\tn_match\\tjsd_obs\\tjsd_null_mean\\tjsd_excess\\tp_perm\\tmodal_entropy\\tbinned\\n' > locus-entropy.tsv
     printf 'sample\\tlocus_id\\tdepth\\treads\\tn_alleles\\tmodal_allele\\tplugin\\tmiller_madow\\tchao_shen\\tcontaminant\\n' > sample-locus-entropy.tsv
     """
 }

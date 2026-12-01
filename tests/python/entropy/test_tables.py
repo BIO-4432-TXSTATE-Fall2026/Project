@@ -62,10 +62,11 @@ def inputs(tmp_path):
             "spike_reads",
             "host_reads",
             "panel_member",
+            "tier",
         ],
         [
-            ["H1+g2@100", "H1", "b1", 100, "L1", "g2", 0, 5, "false"],
-            ["H1+g2@100", "H1", "b1", 100, "L2", "g2", 7, 0, "true"],
+            ["H1+g2@100", "H1", "b1", 100, "L1", "g2", 0, 5, "false", ""],
+            ["H1+g2@100", "H1", "b1", 100, "L2", "g2", 7, 0, "true", "strain"],
         ],
     )
     return tmp_path
@@ -115,6 +116,42 @@ def test_locus_and_sample_locus_tables(inputs):
     assert "NA" in out.read_text()
 
 
+def test_read_labels_records_the_tier_of_each_contaminant_locus(inputs):
+    info = tables.read_labels(inputs / "labels.tsv")["H1+g2@100"]
+    assert info["contaminant"] == frozenset({"L2"})
+    assert info["tiers"] == {"L2": "strain"}
+
+
+def test_locus_table_tier_is_the_contaminants_tier_in_spike_cohorts_only(inputs):
+    samples = tables.load_samples(
+        inputs / "alleles.tsv",
+        inputs / "samples.tsv",
+        inputs / "filter.tsv",
+        inputs / "spiked.tsv",
+        inputs / "labels.tsv",
+    )
+    assert next(s for s in samples if s.batch).tiers == {"L2": "strain"}
+    panel = tables.read_panel(inputs / "panel.tsv")
+    rows = tables.locus_table(samples, panel, min_samples=1, rng=np.random.default_rng(0))
+    tier = {(r["cohort"], r["locus_id"]): r["tier"] for r in rows}
+    assert tier[("spike:b1@100", "L2")] == "strain"
+    assert tier[("hmp:tongue", "L1")] == tier[("salter:all", "L2")] == ""
+    assert "tier" in tables.LOCUS_COLUMNS
+
+
+def test_cohort_with_disagreeing_tiers_is_mixed():
+    def spiked(name, tier):
+        return tables.Sample(
+            name, ("spike:b@1",), 1, {"L": {1: 5}}, frozenset({"L"}), "b", {"L": tier}
+        )
+
+    panel = {"L": tables.PanelLocus("G", "kit", False, 4)}
+    rng = np.random.default_rng(0)
+    both = tables.locus_table([spiked("a", "catalog"), spiked("b", "species")], panel, rng=rng)
+    same = tables.locus_table([spiked("a", "catalog"), spiked("b", "catalog")], panel, rng=rng)
+    assert both[0]["tier"] == "mixed" and same[0]["tier"] == "catalog"
+
+
 def test_unknown_sample_is_an_error(inputs):
     write(inputs / "samples.tsv", list(tables.SAMPLE_COLUMNS), [["H1", "hmp", "t", "BI", "", ""]])
     with pytest.raises(ValueError, match="not in"):
@@ -137,12 +174,13 @@ def crossed_spike(tmp_path, hosts=7, batches=("b1", "b2"), depths=(100, 1000)):
             for d in depths:
                 name = f"H{h}+{batch}@{d}"
                 mixed.append([name, "L2", 12 + 3 * b, 4 + h % 3])
-                labels.append([name, f"H{h}", batch, d, "L2", "g2", 4, 0, "true"])
+                tier = "catalog" if b == 0 else "species"
+                labels.append([name, f"H{h}", batch, d, "L2", "g2", 4, 0, "true", tier])
     write(tmp_path / "spiked.tsv", ["sample", "locus_id", "allele_bp", "reads"], mixed)
     write(
         tmp_path / "labels.tsv",
         ["sample", "host", "batch", "depth", "locus_id", "genome", "spike_reads", "host_reads",
-         "panel_member"],
+         "panel_member", "tier"],
         labels,
     )  # fmt: skip
 

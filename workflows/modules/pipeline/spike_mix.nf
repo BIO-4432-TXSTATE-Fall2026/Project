@@ -8,15 +8,21 @@
 //
 // Mixing after the gate equals mixing before it: the gate and the caller judge each read
 // alone, so the pooled reads' calls are the host's plus the genomes'.
+//
+// Each drawn spike fragment is shifted by an offset from the S. bongori stutter profile, so
+// the spike-ins carry a real clone's slippage, not only the simulator's substitutions. The
+// entropy image, because reading the profile needs numpy.
 process SPIKE_MIX {
-    label 'filter'
+    label 'entropy'
     label 'spike'
 
     input:
     path panel             // tr-panel.tsv
     path hosts             // results/alleles/alleles.tsv
     path fragments         // each genome's pool: <genome>@<pairs>.fragments.tsv.gz
-    path taxa              // genome-taxa.tsv, for the kit genera
+    // genome-taxa.tsv tables: the panel's and the held-out genomes'
+    path taxa, stageAs: 'taxa*.tsv'
+    path stutter           // stutter-profile.tsv
     val host_samples       // comma-separated; '' for the samples matching host_pattern
     val host_pattern       // regex, used only when host_samples is ''
     val depths             // space-separated read pairs of contamination per host
@@ -29,6 +35,7 @@ process SPIKE_MIX {
     path 'alleles-spiked.tsv', emit: alleles
     path 'spike-labels.tsv', emit: labels
     path 'spike-batches.tsv', emit: batches
+    path 'spike-recruitment.tsv', emit: recruitment
 
     script:
     def hosts_option = host_samples == ''
@@ -38,14 +45,17 @@ process SPIKE_MIX {
     """
     ${params.cli} spike-mix --panel ${panel} --hosts ${hosts} --taxa ${taxa} \\
         --fragments ${fragments}${hosts_option} --depths '${depths}' --seed ${seed} \\
+        --stutter ${stutter} \\
         --duplicates ${duplicates} --alpha ${alpha}${cross_option} \\
-        --out alleles-spiked.tsv --labels spike-labels.tsv --batches spike-batches.tsv
+        --out alleles-spiked.tsv --labels spike-labels.tsv --batches spike-batches.tsv \\
+        --recruitment spike-recruitment.tsv
     """
 
     stub:
     """
     printf 'sample\\tlocus_id\\tallele_bp\\treads\\n' > alleles-spiked.tsv
-    printf 'sample\\thost\\tbatch\\tdepth\\tlocus_id\\tgenome\\tspike_reads\\thost_reads\\tpanel_member\\n' > spike-labels.tsv
-    printf 'batch\\tgenome\\tgenus\\tweight\\n' > spike-batches.tsv
+    printf 'sample\\thost\\tbatch\\tdepth\\tlocus_id\\tgenome\\tspike_reads\\thost_reads\\tpanel_member\\ttier\\n' > spike-labels.tsv
+    printf 'batch\\tgenome\\tgenus\\tweight\\ttier\\n' > spike-batches.tsv
+    printf 'batch\\tgenome\\tgenus\\ttier\\tdepth\\thosts\\tpairs\\tcalls\\tcalls_per_mpairs\\tloci\\n' > spike-recruitment.tsv
     """
 }

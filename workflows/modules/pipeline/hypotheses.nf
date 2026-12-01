@@ -50,8 +50,8 @@ process HYPOTHESES {
 
     stub:
     """
-    printf 'analysis\\tmetric\\tother\\tbinned\\tfraction\\tmedian_depth\\tn_genuine\\tn_other\\tmedian_genuine\\tmedian_other\\tu\\tp\\tauc\\tauc_lo\\tauc_hi\\tn_loci\\tcoef_intercept\\tcoef_contaminant\\tp_contaminant\\tcoef_log_depth\\tp_log_depth\\tcoef_motif_length\\tp_motif_length\\tstatus\\tkit\\tgenus\\tn_runs\\tn_runs_measurable\\tmeasurable\\tmin_input_cells\\n' > h1.tsv
-    printf 'test\\tn\\tn_groups\\tloci\\tpairs_filled\\tpseudo_f\\tr2\\tp\\twithin_mean\\tbetween_mean\\tgap\\tnote\\n' > h2.tsv
+    printf 'analysis\\tmetric\\tother\\tbinned\\tfraction\\tmedian_depth\\tn_genuine\\tn_other\\tmedian_genuine\\tmedian_other\\tu\\tp\\tauc\\tauc_lo\\tauc_hi\\tn_loci\\tcoef_intercept\\tcoef_contaminant\\tp_contaminant\\tcoef_log_fragments\\tp_log_fragments\\tcoef_motif_length\\tp_motif_length\\tstatus\\tkit\\tgenus\\ttier\\tspike_depth\\tn_cohort_loci\\tn_measurable\\tn_genera_measurable\\tn_runs\\tn_runs_measurable\\tmeasurable\\tmin_input_cells\\n' > h1.tsv
+    printf 'test\\tn\\tn_groups\\tloci\\tn_dropped\\tpseudo_f\\tr2\\tp\\twithin_mean\\tbetween_mean\\tgap\\tnote\\n' > h2.tsv
     printf 'min_reads\\tmin_samples\\tn_loci\\tmetric\\tother\\tn_genuine\\tn_other\\tmedian_genuine\\tmedian_other\\tu\\tp\\tauc\\tauc_lo\\tauc_hi\\n' > sensitivity.tsv
     """
 }

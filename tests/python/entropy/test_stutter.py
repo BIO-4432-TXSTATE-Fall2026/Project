@@ -3,7 +3,7 @@ import pytest
 
 from hmp_project.entropy import params, stutter
 from hmp_project.entropy.estimators import chao_shen
-from hmp_project.entropy.tables import PanelLocus, Sample
+from hmp_project.entropy.tables import PanelLocus
 
 OFFSET_P = {-1: 0.1, 0: 0.7, 1: 0.2}
 
@@ -60,7 +60,6 @@ def test_write_and_read_round_trip(tmp_path):
     stutter.write_profile(path, profile)
     assert path.read_text().splitlines()[0].split("\t") == list(stutter.COLUMNS)
     back = stutter.read_profile(path)
-    assert back.source == "bongori" and not back.stutter_unmeasured
     assert back.distribution(3, 30) == pytest.approx(profile.distribution(3, 30))
     assert back.n_informative == 5
 
@@ -110,12 +109,6 @@ def test_bongori_selection_takes_steps_one_to_three_of_salter_kits():
     }
 
 
-def spike_inputs(n):
-    rng = np.random.default_rng(3)
-    loci = {f"sp{i}": {"B1": clone_counts(rng, 30, 3, 50, {0: 0.9, 1: 0.1})} for i in range(n)}
-    return loci, {name: frozenset({"B1"}) for name in loci}
-
-
 def salter_inputs(n):
     rng = np.random.default_rng(4)
     meta = {f"r{i}": {"source": "salter", "kit": "K", "dilution": "1"} for i in range(n)}
@@ -123,26 +116,34 @@ def salter_inputs(n):
     return loci, meta
 
 
-@pytest.mark.parametrize(
-    ("n", "unmeasured"),
-    [(params.STUTTER_MIN_LOCUS_SAMPLES - 1, True), (params.STUTTER_MIN_LOCUS_SAMPLES, False)],
-)
-def test_fallback_triggers_below_the_threshold(n, unmeasured):
-    salter, meta = salter_inputs(n)
-    spike, selection = spike_inputs(5)
-    profile = stutter.build_stutter_profile(salter, meta, PANEL, spike, selection)
-    assert profile.stutter_unmeasured is unmeasured
-    assert profile.source == ("spike" if unmeasured else "bongori")
-    expected = n if not unmeasured else 5
-    assert profile.n_informative == expected
+def test_bongori_profile_needs_enough_locus_samples():
+    salter, meta = salter_inputs(params.STUTTER_MIN_LOCUS_SAMPLES)
+    profile = stutter.build_stutter_profile(salter, meta, PANEL)
+    assert profile.n_informative == params.STUTTER_MIN_LOCUS_SAMPLES
+    salter, meta = salter_inputs(params.STUTTER_MIN_LOCUS_SAMPLES - 1)
+    with pytest.raises(ValueError, match="informative locus-samples"):
+        stutter.build_stutter_profile(salter, meta, PANEL)
 
 
-def test_select_spike_uses_contaminant_loci():
-    samples = [
-        Sample("a", ("spike:x@10",), 10, {}, frozenset({"L1"}), "x"),
-        Sample("b", ("hmp:tongue",), 10, {}),
-    ]
-    assert stutter.select_spike(samples) == {"a": frozenset({"L1"})}
+def test_shifts_follow_the_profile_in_motif_units():
+    loci = {"a": {"L1": {30: 80, 27: 10, 33: 6, 39: 4}}}
+    profile = stutter.stutter_profile(loci, {"L1": 3}, {"a": {"L1"}})
+    offsets, weights = profile.shifts(3, 30)
+    shift = dict(zip(offsets, weights, strict=True))
+    assert shift == pytest.approx({-3: 0.1, 0: 0.8, 3: 0.06, -9: 0.02, 9: 0.02})
+    assert sum(weights) == pytest.approx(1.0)
+
+
+def test_shifts_never_leave_less_than_one_motif_unit():
+    loci = {"a": {"L1": {6: 60, 3: 40}}}
+    profile = stutter.stutter_profile(loci, {"L1": 3}, {"a": {"L1"}})
+    offsets, weights = profile.shifts(3, 3)
+    assert offsets == [0] and weights == [1.0]
+
+
+def test_clone_profile_never_shifts():
+    profile = stutter.stutter_profile({"a": {"L1": {30: 500}}}, {"L1": 3}, {"a": {"L1"}})
+    assert profile.shifts(3, 30) == ([0], [1.0])
 
 
 def test_empty_profile_has_no_distribution():

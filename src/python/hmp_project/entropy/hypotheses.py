@@ -9,15 +9,20 @@ an HMP cohort, ``contaminant`` is a ``role=kit`` locus in a Salter or spike coho
 
 - :func:`headline`: genus medians of one metric, compared by Mann-Whitney, with the AUC
   ``P(genuine > contaminant)`` and a bootstrap-over-genera confidence interval.
-- :func:`mixed_model`: ``metric ~ class + log(depth) + motif_length + (1 | genus)`` over
-  loci, when statsmodels is installed.
+  :func:`only_tier` restricts the contaminants to one spike tier first.
+- :func:`mixed_model`: ``metric ~ class + log(fragments) + motif_length + (1 | genus)``
+  over loci, when statsmodels is installed. ``fragments`` is the mean number of fragments
+  per eligible sample at the locus (``reads / n_samples``), a quantity measured the same way
+  for every class.
 - :func:`titration`: the headline AUC as the samples are thinned.
 
 **H2**: contaminants cluster by kit and genuine taxa do not cluster by center.
 :func:`permanova` is a pseudo-F test on a sample distance matrix, permuting group labels
 (within strata when given). :func:`sample_distances` builds that matrix as the mean
-JSD between two samples' allele distributions over the loci they share, using only loci
-seen in at least two groups so presence or absence cannot decide the result.
+Jensen-Shannon distance (the square root of the JSD, a metric) between two samples' allele
+distributions over the loci they share, using only loci seen in at least two groups so
+presence or absence cannot decide the result. Pairs sharing no locus are not imputed:
+samples are dropped until every pair has a distance.
 
 Limits: Salter has a single center, and WUGSC and BI make up 91% of HMP runs, so the
 center test has little power to separate sequencing sites.
@@ -69,6 +74,16 @@ def auc(genuine: np.ndarray, other: np.ndarray) -> float:
     return float((greater + 0.5 * ties) / (len(genuine) * len(other)))
 
 
+def only_tier(rows: Sequence[Mapping], tier: str) -> list[Mapping]:
+    """``rows`` without the contaminant rows whose ``tier`` is not ``tier``.
+
+    Genuine and control rows stay, and so do all rows of other classes, so :func:`headline`
+    on the result compares genuine loci with the contaminants of that tier only. Salter
+    contaminant rows have no tier and drop out.
+    """
+    return [r for r in rows if classify(r) != "contaminant" or r.get("tier") == tier]
+
+
 def headline(
     rows: Sequence[Mapping],
     metric: str,
@@ -77,7 +92,11 @@ def headline(
     n_boot: int = 2000,
     rng: np.random.Generator | None = None,
 ) -> dict[str, float]:
-    """Genus-median comparison of genuine against ``other`` (``contaminant`` or ``control``)."""
+    """Genus-median comparison of genuine against ``other`` (``contaminant`` or ``control``).
+
+    When every value in both groups is the same the bootstrap interval has no width and says
+    nothing, so ``auc_lo`` and ``auc_hi`` stay NaN.
+    """
     rng = rng if rng is not None else np.random.default_rng()
     a = np.array(list(genus_medians(rows, metric, "genuine").values()))
     b = np.array(list(genus_medians(rows, metric, other).values()))
@@ -98,7 +117,7 @@ def headline(
         return out
     out["median_genuine"], out["median_other"] = float(np.median(a)), float(np.median(b))
     out["auc"] = auc(a, b)
-    if len(a) > 1 or len(b) > 1:
+    if (len(a) > 1 or len(b) > 1) and len(np.unique(np.concatenate([a, b]))) > 1:
         test = stats.mannwhitneyu(a, b, alternative="two-sided")
         out["u"], out["p"] = float(test.statistic), float(test.pvalue)
         boot = [auc(rng.choice(a, len(a)), rng.choice(b, len(b))) for _ in range(n_boot)]
@@ -107,7 +126,12 @@ def headline(
 
 
 def mixed_model(rows: Sequence[Mapping], metric: str) -> dict[str, float | str] | None:
-    """The class coefficient of the mixed model over loci, or ``None`` without statsmodels."""
+    """The class coefficient of the mixed model over loci, or ``None`` without statsmodels.
+
+    The fit is ``metric ~ class + log(fragments) + motif_length + (1 | genus)`` with
+    ``fragments = reads / n_samples``, the mean fragments per eligible sample at the locus.
+    Loci with no samples or no reads are left out.
+    """
     try:
         import statsmodels.api as sm
     except ImportError:
@@ -117,7 +141,8 @@ def mixed_model(rows: Sequence[Mapping], metric: str) -> dict[str, float | str] 
         for r in rows
         if classify(r) in ("genuine", "contaminant")
         and math.isfinite(float(r[metric]))
-        and float(r["median_depth"]) > 0
+        and float(r["n_samples"]) > 0
+        and float(r["reads"]) > 0
     ]
     result: dict[str, float | str] = {"metric": metric, "n_loci": len(keep)}
     genera = [r["genus"] for r in keep]
@@ -128,7 +153,7 @@ def mixed_model(rows: Sequence[Mapping], metric: str) -> dict[str, float | str] 
         [
             np.ones(len(keep)),
             [classify(r) == "contaminant" for r in keep],
-            [math.log(float(r["median_depth"])) for r in keep],
+            [math.log(float(r["reads"]) / float(r["n_samples"])) for r in keep],
             [float(r["motif_length"]) for r in keep],
         ]
     ).astype(float)
@@ -136,7 +161,7 @@ def mixed_model(rows: Sequence[Mapping], metric: str) -> dict[str, float | str] 
         fit = sm.MixedLM(y, x, groups=np.array(genera)).fit(reml=True)
     except Exception as error:  # statsmodels raises LinAlgError, ValueError, ConvergenceWarning
         return {**result, "status": f"failed: {type(error).__name__}"}
-    names = ("intercept", "contaminant", "log_depth", "motif_length")
+    names = ("intercept", "contaminant", "log_fragments", "motif_length")
     for i, name in enumerate(names):
         result[f"coef_{name}"] = float(fit.params[i])
         result[f"p_{name}"] = float(fit.pvalues[i])
@@ -155,12 +180,13 @@ def titration(
 ) -> list[dict[str, float]]:
     """The headline per thinning fraction; ``rows_for(f)`` is the locus table at fraction ``f``.
 
-    ``median_depth`` is the median locus depth of the rows, the x axis of the titration.
+    ``median_depth`` is the median ``median_depth`` of the genuine rows, the thinned HMP
+    samples, and is the x axis of the titration.
     """
     out = []
     for fraction in fractions:
         rows = rows_for(fraction)
-        depths = [float(r["median_depth"]) for r in rows if classify(r) in ("genuine", other)]
+        depths = [float(r["median_depth"]) for r in rows if classify(r) == "genuine"]
         out.append(
             {
                 "fraction": fraction,
@@ -184,7 +210,9 @@ def permanova(
     ``pseudo_f = (SS_between / (g - 1)) / (SS_within / (n - g))``, ``r2 = SS_between /
     SS_total``, and ``p`` the share of label permutations (within each stratum) whose
     pseudo-F reaches the observed one. ``within_mean`` and ``between_mean`` are the mean
-    distances inside and across groups and ``gap`` their difference.
+    distances inside and across groups and ``gap`` their difference. With fewer than two
+    groups, ``n <= g``, or no variation at all (``SS_total`` of 0, as with no loci) every
+    statistic is NaN.
     """
     rng = rng if rng is not None else np.random.default_rng()
     d = np.asarray(distances, dtype=float)
@@ -198,6 +226,8 @@ def permanova(
     if g < 2 or n <= g:
         return out
     ss_total = (d**2).sum() / (2 * n)
+    if not ss_total > 0:
+        return out
 
     def within(lab: np.ndarray) -> float:
         return float(
@@ -217,7 +247,7 @@ def permanova(
     same = labels[:, None] == labels[None, :]
     pairs = ~np.eye(n, dtype=bool)
     out["pseudo_f"] = float(observed)
-    out["r2"] = float(1 - within(labels) / ss_total) if ss_total > 0 else 0.0
+    out["r2"] = float(1 - within(labels) / ss_total)
     out["within_mean"] = float(d[same & pairs].mean()) if (same & pairs).any() else NAN
     out["between_mean"] = float(d[~same].mean())
     out["gap"] = out["between_mean"] - out["within_mean"]
@@ -246,9 +276,11 @@ def sample_distances(
     """``(names, distance matrix, info)`` for ``samples = {sample: {locus: counts}}``.
 
     The distance is the mean over loci both samples have at least ``min_reads`` fragments at
-    of the plug-in JSD between their allele distributions, over loci seen in at least
-    ``min_groups`` groups. A pair sharing no locus gets the mean of the other distances;
-    ``info`` counts the loci used and the pairs filled that way.
+    of the Jensen-Shannon distance (square root of the plug-in JSD) between their allele
+    distributions, over loci seen in at least ``min_groups`` groups. Pairs sharing no locus
+    are not imputed: the sample with the most such pairs (ties broken by name) is dropped,
+    repeatedly, until the matrix is complete. ``names`` are the samples kept and ``info``
+    counts the loci used and the samples dropped (``n_dropped``).
     """
     names = sorted(samples)
     index = {name: i for i, name in enumerate(names)}
@@ -272,20 +304,21 @@ def sample_distances(
             k, k
         )
         ids = [index[m] for m in members]
-        total[np.ix_(ids, ids)] += pair
+        total[np.ix_(ids, ids)] += np.sqrt(np.clip(pair, 0.0, None))
         shared[np.ix_(ids, ids)] += 1
     with np.errstate(invalid="ignore", divide="ignore"):
         d = total / shared
     np.fill_diagonal(d, 0.0)
-    missing = np.isnan(d)
-    filled = int(missing.sum() // 2)
-    if missing.any():
-        d[missing] = (
-            np.nanmean(d[~missing & ~np.eye(len(names), dtype=bool)])
-            if (~missing & ~np.eye(len(names), dtype=bool)).any()
-            else 0.0
-        )
-    return names, d, {"loci": used, "pairs_filled": filled}
+    keep = np.arange(len(names))
+    while True:
+        missing = np.isnan(d[np.ix_(keep, keep)])
+        if not missing.any():
+            break
+        keep = np.delete(keep, int(missing.sum(axis=1).argmax()))
+    dropped = len(names) - len(keep)
+    d = d[np.ix_(keep, keep)]
+    names = [names[i] for i in keep]
+    return names, d, {"loci": used, "n_dropped": dropped}
 
 
 def h2(
@@ -297,7 +330,11 @@ def h2(
     n_perm: int = 999,
     rng: np.random.Generator | None = None,
 ) -> dict[str, float]:
-    """PERMANOVA of ``groups`` over :func:`sample_distances`, permuting within ``strata``."""
+    """PERMANOVA of ``groups`` over :func:`sample_distances`, permuting within ``strata``.
+
+    ``n`` is the number of samples tested and ``n_dropped`` the samples removed to complete
+    the distance matrix.
+    """
     names, d, info = sample_distances(samples, groups, min_reads=min_reads)
     result = permanova(
         d,
@@ -306,4 +343,4 @@ def h2(
         n_perm=n_perm,
         rng=rng,
     )
-    return {**result, "loci": info["loci"], "pairs_filled": info["pairs_filled"]}
+    return {**result, "loci": info["loci"], "n_dropped": info["n_dropped"]}

@@ -67,12 +67,14 @@ def inputs(tmp_path):
             for locus in ("KK10", "KK11", "KK12", "KK20", "KK21", "KK22"):
                 base = 40 if batch == "b1" else 52
                 spiked.append((name, locus, base, 9))
-                labels.append((name, f"SRS{host}", batch, 1000, locus, "g", 9, 0, "true"))
+                labels.append(
+                    (name, f"SRS{host}", batch, 1000, locus, "g", 9, 0, "true", "catalog")
+                )
     write(tmp_path / "spiked.tsv", ["sample", "locus_id", "allele_bp", "reads"], spiked)
     write(
         tmp_path / "labels.tsv",
         ["sample", "host", "batch", "depth", "locus_id", "genome", "spike_reads", "host_reads",
-         "panel_member"],
+         "panel_member", "tier"],
         labels,
     )  # fmt: skip
     cells = [(m[0], "", "", m[4], m[5], 0, 10**8) for m in meta if m[1] == "salter" and m[4]]

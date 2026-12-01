@@ -12,13 +12,14 @@ of the modal allele's length in bp (:data:`LENGTH_BINS`). Reads are pooled withi
 
 **Source.** *S. bongori* loci in Salter runs at dilution steps 1-3 of each kit
 (:func:`select_bongori_high_template`), where one clonal template dominates the library.
-If they give fewer than ``params.STUTTER_MIN_LOCUS_SAMPLES`` informative locus-samples,
-the profile is built from spike-in samples instead (:func:`select_spike`), which carry
-sequencing error only, and ``stutter_unmeasured`` is set.
+Fewer than ``params.STUTTER_MIN_LOCUS_SAMPLES`` informative locus-samples is an error: the
+spike-ins cannot stand in, because ``spike-mix`` draws their stutter from this profile.
 
-**Null.** :func:`simulate_within_null` draws the reads of a clone from the profile and
+**Uses.** :func:`simulate_within_null` draws the reads of a clone from the profile and
 returns the mean Chao-Shen entropy; ``within_excess = within - within_null``
-(:func:`add_within_excess`).
+(:func:`add_within_excess`). ``spike-mix`` shifts each simulated spike-in fragment by an
+offset drawn from it (:meth:`StutterProfile.distribution`), so the spike-ins carry the
+slippage a real clone shows.
 
 Platform caveat: Salter et al. sequenced on a MiSeq (2x150), while the HMP samples were
 sequenced on a GAIIx at about 100 bp. Slippage from the library chemistry should carry over,
@@ -28,8 +29,6 @@ HMP reads would show, not a measurement of it.
 ``stutter-profile.tsv`` has one row per motif-length class and length bin, plus a bin
 ``all`` pooling each class, and a motif class ``all`` pooling everything. Columns:
 
-- ``source``: ``bongori`` or ``spike``.
-- ``stutter_unmeasured``: ``true`` when the profile fell back to the spike-ins.
 - ``motif_length``: ``1``..``5``, ``6+`` or ``all``.
 - ``length_bin``: a :data:`LENGTH_BINS` label or ``all``.
 - ``n_locus_samples``: informative locus-samples in the cell.
@@ -52,7 +51,7 @@ import numpy as np
 from hmp_project.entropy import params
 from hmp_project.entropy.decompose import modal_allele
 from hmp_project.entropy.estimators import chao_shen
-from hmp_project.entropy.tables import PanelLocus, Sample, write_tsv
+from hmp_project.entropy.tables import PanelLocus, write_tsv
 
 OFFSETS = (-2, -1, 0, 1, 2)
 #: Offset columns, in order: ``OFFSETS`` then everything else.
@@ -64,11 +63,8 @@ LENGTH_BINS = ("<=24", "25-36", "37-60", ">60")
 HIGH_TEMPLATE_STEPS = (1, 2, 3)
 BONGORI_ROLE = "bongori"
 ALL = "all"
-SOURCES = ("bongori", "spike")
 
 COLUMNS = (
-    "source",
-    "stutter_unmeasured",
     "motif_length",
     "length_bin",
     "n_locus_samples",
@@ -128,8 +124,6 @@ class StutterProfile:
     """Offset distributions by ``(motif class, length bin)``; ``"all"`` pools a level."""
 
     cells: dict[Cell, Cells]
-    source: str
-    stutter_unmeasured: bool
 
     @property
     def n_informative(self) -> int:
@@ -151,6 +145,26 @@ class StutterProfile:
                 return cell.probabilities()
         raise ValueError("the stutter profile has no reads")
 
+    def shifts(self, motif_length: int, allele_bp: int) -> tuple[list[int], list[float]]:
+        """``(offsets in bp, probabilities)`` a clone's fragment at ``allele_bp`` can take.
+
+        The :data:`OFFSETS` in motif units, and ``other`` split evenly between three motif
+        units either side, as :func:`simulate_within_null` treats it. Offsets that would
+        leave a repeat shorter than one motif unit are dropped and the rest renormalized.
+        """
+        p = self.distribution(motif_length, allele_bp)
+        units = [*OFFSETS, -3, 3]
+        weights = [*(float(x) for x in p[:-1]), float(p[-1]) / 2, float(p[-1]) / 2]
+        kept = [
+            (u * motif_length, w)
+            for u, w in zip(units, weights, strict=True)
+            if allele_bp + u * motif_length >= motif_length and w > 0
+        ]
+        total = sum(w for _, w in kept)
+        if not kept or total <= 0:
+            return [0], [1.0]
+        return [o for o, _ in kept], [w / total for _, w in kept]
+
 
 def _with_pools(cells: dict[Cell, Cells]) -> dict[Cell, Cells]:
     out = dict(cells)
@@ -166,8 +180,6 @@ def stutter_profile(
     selection: Selection,
     *,
     min_reads: int = params.MIN_READS,
-    source: str = "bongori",
-    stutter_unmeasured: bool = False,
 ) -> StutterProfile:
     """Offset-from-mode distribution of the selected locus-samples.
 
@@ -189,7 +201,7 @@ def stutter_profile(
             cell.locus_samples += 1
             for allele, reads in counts.items():
                 cell.reads[offset_index(allele, mode, motif_length)] += reads
-    return StutterProfile(_with_pools(cells), source, stutter_unmeasured)
+    return StutterProfile(_with_pools(cells))
 
 
 def select_bongori_high_template(
@@ -214,41 +226,30 @@ def select_bongori_high_template(
     return selected
 
 
-def select_spike(samples: Iterable[Sample]) -> dict[str, frozenset[str]]:
-    """Each spike sample's contaminant loci, the ones its spike-in contributed reads to."""
-    return {s.name: s.contaminant for s in samples if s.contaminant is not None}
-
-
 def build_stutter_profile(
     salter: Loci,
     salter_samples: Mapping[str, Mapping[str, str]],
     panel: Mapping[str, PanelLocus],
-    spike: Loci,
-    spike_selection: Selection,
     motif_lengths: Mapping[str, int] | None = None,
     *,
     min_locus_samples: int = params.STUTTER_MIN_LOCUS_SAMPLES,
     min_reads: int = params.MIN_READS,
 ) -> StutterProfile:
-    """The *S. bongori* profile, or the spike-in one flagged unmeasured if it is too thin.
+    """The *S. bongori* profile of the Salter high-template runs.
 
-    ``salter`` holds the Salter samples' loci, ``salter_samples`` is ``samples.tsv`` by
-    sample, and ``spike`` with ``spike_selection`` (see :func:`select_spike`) is the
-    fallback. ``motif_lengths`` defaults to the panel's.
+    ``salter`` holds the Salter samples' loci and ``salter_samples`` is ``samples.tsv`` by
+    sample. ``motif_lengths`` defaults to the panel's. Fewer than ``min_locus_samples``
+    informative locus-samples raises ``ValueError``.
     """
     lengths = motif_lengths or {name: info.motif_length for name, info in panel.items()}
     chosen = select_bongori_high_template(salter_samples, panel)
     profile = stutter_profile(salter, lengths, chosen, min_reads=min_reads)
-    if profile.n_informative >= min_locus_samples:
-        return profile
-    return stutter_profile(
-        spike,
-        lengths,
-        spike_selection,
-        min_reads=min_reads,
-        source="spike",
-        stutter_unmeasured=True,
-    )
+    if profile.n_informative < min_locus_samples:
+        raise ValueError(
+            f"S. bongori gives {profile.n_informative} informative locus-samples, fewer than "
+            f"the {min_locus_samples} the stutter profile needs"
+        )
+    return profile
 
 
 def simulate_within_null(
@@ -334,8 +335,6 @@ def _rows(profile: StutterProfile) -> list[dict]:
     for key in sorted(profile.cells, key=order):
         cell = profile.cells[key]
         row = {
-            "source": profile.source,
-            "stutter_unmeasured": str(profile.stutter_unmeasured).lower(),
             "motif_length": key[0],
             "length_bin": key[1],
             "n_locus_samples": cell.locus_samples,
@@ -356,13 +355,10 @@ def write_profile(path: Path, profile: StutterProfile) -> int:
 def read_profile(path: Path) -> StutterProfile:
     """The profile in a ``stutter-profile.tsv``."""
     cells: dict[Cell, Cells] = {}
-    source, unmeasured = "", False
     with path.open(newline="") as f:
         for row in csv.DictReader(f, delimiter="\t"):
-            source = row["source"]
-            unmeasured = row["stutter_unmeasured"] == "true"
             reads = np.array([float(row[f"reads_{name}"]) for name in OFFSET_NAMES])
             cells[(row["motif_length"], row["length_bin"])] = Cells(
                 reads, int(row["n_locus_samples"])
             )
-    return StutterProfile(cells, source, unmeasured)
+    return StutterProfile(cells)
