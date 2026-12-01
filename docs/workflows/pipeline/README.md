@@ -54,7 +54,7 @@ Two properties of the tarballs shape the pipe:
 | ---------------- | --------- | ------------------------------------------------------------ | ------------------------------------------- |
 | `TR_CATALOG`     | `catalog` | One task per `--panel_specs` spec: its TR catalog and BED   | `results/catalog/tr-catalog.<spec>.{tsv,bed}` |
 | `TR_LOCI`        | `catalog` | Merge the catalogs into loci; anchors; padded FASTA          | `results/catalog/{tr-loci.tsv,tr-loci.fa,tr-loci-stats.tsv}` |
-| `GENOME_TAXA`    | `catalog` | Each genome's species, genus and role                        | `results/catalog/genome-taxa.tsv`           |
+| `GENOME_SPECIES` | `catalog` | Each genome's genus, role and 95% ANI species cluster        | `results/catalog/{genome-taxa.tsv,control-taxa.tsv,species-clusters.tsv,species-overlap.tsv}` |
 | `TR_SCREEN`      | `filter`  | Screen the loci against a genome spec (run as two aliases)   | `results/catalog/<spec>.screen.tsv`         |
 | `TR_PANEL`       | `filter`  | Drop human-screened loci; annotate with the mock screen and taxa; label polymorphism | `results/catalog/{tr-panel.tsv,tr-gate.fa}` |
 | `TR_FILTER`      | `filter`  | One sample: stream, gate, write                              | `results/filter/{reads,counts}/`            |
@@ -81,7 +81,7 @@ Two properties of the tarballs shape the pipe:
 catalog : TR_CATALOG (one task per panel spec) ─┐
           TR_LOCI (merge + anchors + FASTA) ◄───┘
           TR_SCREEN ×2 (chm13 = exclude, hmp-mock = annotate) ─┐
-          GENOME_TAXA (genome → species, genus, role) ─────────┴→ TR_PANEL
+          GENOME_SPECIES (genome → ANI species cluster, genus, role) ─┴→ TR_PANEL
 filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-gate.fa) → FILTER_SUMMARY
 alleles : TR_ALLELES (one task per sample) → ALLELE_TABLE
 spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → ALLELE_TABLE (alias SPIKE_TABLE)
@@ -90,7 +90,7 @@ spike   : SIMULATE_READS → TR_GATE → TR_ALLELES (alias SPIKE_ALLELES) → AL
 entropy : SAMPLE_TABLE → ENTROPY ─┐
           SAMPLE_TABLE → STUTTER ─┴→ HYPOTHESES (which also reads samples.tsv)
 controls: SIMULATE_READS ×2 → TR_GATE (CONTROL_GATE) → TR_ALLELES (CONTROL_ALLELES)
-          → ALLELE_TABLE (CONTROL_TABLE); GENOME_TAXA (CONTROL_TAXA) → CONTROL_GROUPS
+          → ALLELE_TABLE (CONTROL_TABLE); GENOME_SPECIES control-taxa.tsv → CONTROL_GROUPS
 premise : (controls tables), alleles, panel, genome-taxa, samples.tsv → PREMISE
 classify: ENTROPY, STUTTER, SPIKE_MIX labels, panel → CLASSIFY_FEATURES → CLASSIFY_TRAIN ─┐
           alleles, panel, samples → SALTER_ABUNDANCE → DECONTAM ──────────────────────────┴→ BASELINE_COMPARE
@@ -142,7 +142,8 @@ pseudo-sample per genome named by its accession. The other simulates the one gen
 draws are independent, named `clonal-01`, `clonal-02`, .... Each goes through `TR_GATE` and
 `TR_ALLELES` (same `alleles_mismatches` as a real sample) and `ALLELE_TABLE`, and
 `CONTROL_GROUPS` writes the group of each pseudo-sample, the diverse ones named from the
-species `GENOME_TAXA` gives their genome. The tables are published to `results/controls/` as
+species cluster `GENOME_SPECIES` gives their genome (`control-taxa.tsv`, published by the
+catalog part). The tables are published to `results/controls/` as
 `control-alleles.tsv`, `control-allele-stats.tsv` and `control-groups.tsv`. A pseudo-sample
 name is an accession or `clonal-<ii>`, never a run accession, so it cannot collide with a real
 sample. See `docs/pipeline/premise.md` for the launch.
@@ -239,16 +240,26 @@ mock community), under the `screen` label (4 CPUs, 32 GB, 12 h). With
 mask-tracts`: `tr-loci.fa` with each record's repeat tract replaced by N) instead of
 `tr-loci.fa`; the mock screen, `TR_PANEL` and the gate keep the unmasked reference.
 
-### `GENOME_TAXA`
+### `GENOME_SPECIES`
 
-Names each genome in `--panel_specs` for the panel: `hmp_project taxa` writes
-`genome-taxa.tsv`, one row per genome with `genome, spec, organism, species, genus, role`.
-HMP genomes take their organism from the HMP reference listing (`--taxa_hmp_list_spec`),
+Names each genome in `--panel_specs` and `--controls_diverse_spec` and clusters them by ANI.
+`hmp_project taxa` writes the name-based rows and `skani triangle -E` the pairwise ANI;
+`hmp_project species` clusters at 95% ANI with at least 50% of the shorter genome aligned
+and writes `genome-taxa.tsv` (the panel's genomes), `control-taxa.tsv` (the diverse control's),
+`species-clusters.tsv` and `species-overlap.tsv`. `genome-taxa.tsv` has one row per genome
+with `genome, spec, organism, species, genus, role, species_cluster`: `species` is the
+name-based species, `species_cluster` the ANI cluster that `TR_PANEL` and `PREMISE` group by.
+The clustering rule, cluster names, chaining report and overlap report are in
+`docs/pipeline/catalog.md`. `GENOME_TAXA` itself (name-based, no clustering) names the
+held-out spike genomes as `HELDOUT_TAXA`.
+
+The names: HMP genomes take their organism from the HMP reference listing (`--taxa_hmp_list_spec`),
 falling back to the FASTA header for a genome the listing lacks; ncbi and slacken genomes
 take it from the first FASTA header. The genus is the organism's first word and the species adds
 the epithet, or is the whole name when the epithet is `sp.` or a strain. The role is
 `target` for an HMP spec and the spec's own name (`kit`, `misclassified`, `bongori`) for an
-ncbi or slacken one. Same sync, reduce, delete shape as `TR_LOCI`, and the same genome names.
+ncbi or slacken one (`control` for the diverse control). Same sync, reduce, delete shape as
+`TR_LOCI`, and the same genome names. The process takes four CPUs for skani.
 
 ### `TR_PANEL`
 
@@ -266,7 +277,8 @@ does not depend on the polymorphism labels, so a change to the polymorphism rule
 thresholds leaves the gate, and the reads it keeps, unchanged.
 
 Each member row is also labelled for whether its locus varies in length within a species,
-by the same rule for every species and role. A species is *eligible* with at least
+by the same rule for every species and role. A species is the `species_cluster` of the taxa
+table and is *eligible* with at least
 `--panel_min_genomes` genomes in the taxa table; a locus is *core* in it when present in at
 least `--panel_min_presence` of those genomes, and *polymorphic* when its members carry at
 least `--panel_min_alleles` distinct `rep_length` values. The last column of

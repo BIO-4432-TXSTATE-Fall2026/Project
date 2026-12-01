@@ -28,17 +28,52 @@ is in [README.md](README.md).
    - Over `reference/hmp-mock`, a hit only annotates the locus with the fragments that
      recover it. Most kit and target genera are not in the mock community, so excluding on
      it would drop most of the panel.
-4. `GENOME_TAXA` maps each panel genome to its species, genus and role (`target`, `kit`,
-   `misclassified` or `bongori`), from the HMP reference listing and the FASTA headers.
+4. `GENOME_SPECIES` maps each panel genome to its genus, role (`target`, `kit`,
+   `misclassified` or `bongori`) and species, from the HMP reference listing and the FASTA
+   headers, and clusters the genomes by ANI (see [Species](#species)).
 5. `TR_PANEL` joins the loci with both screens and the taxa, drops the groups with human
    fragments, labels each group with its genera, role and whether it is `shared` (more than
    one genus), labels each member row's `poly_status` (`polymorphic`: core in at least
    `panel_min_presence` of the species' genomes with at least `panel_min_alleles` distinct
-   lengths; `monomorphic`; `rare`; `ineligible` for a species with fewer than
-   `panel_min_genomes` genomes), and writes the panel table and the gate reference. The
+   lengths, where a species is an ANI cluster; `monomorphic`; `rare`; `ineligible` for a
+   species with fewer than `panel_min_genomes` genomes), and writes the panel table and the gate reference. The
    gate reference holds every locus that passes the human screen, whatever its
    `poly_status`, so changing the polymorphism rule never changes which reads the gate
    keeps. Analyses select the `polymorphic` (and `ineligible`) rows of `tr-panel.tsv`.
+
+## Species
+
+Names disagree across sources: the HMP listing says *Prevotella copri* where NCBI now says
+*Segatella copri*, and a draft is named `Fusobacterium sp. 3_1_27` for a species NCBI
+calls *F. vincentii*. Grouping by name would split such a species, so the species of a
+genome is its 95% ANI cluster, in the `species_cluster` column of `genome-taxa.tsv`. The
+`species` column is still the name-based one, from the first FASTA header or the HMP
+listing.
+
+`GENOME_SPECIES` runs `skani triangle -E` over every genome of the panel specs and of
+`reference/control-diverse`, with skani's default compression (`-c 125`, marker `-m 1000`;
+accurate above 95% ANI, and a draft assembly's contigs count as one genome), its 80% ANI
+screen (`-s 80`) and an aligned-fraction floor of 20% that only trims noise. `hmp_project
+species` then clusters:
+
+- Two genomes are linked at an ANI of at least 95% with at least 50% of the shorter genome
+  aligned. A cluster is a connected component of the links, so the result does not depend
+  on input order.
+- A component can chain: A links B and B links C while A and C are less than 95% alike.
+  `species-clusters.tsv` reports the lowest ANI skani gives between two members
+  (`min_ani`) and `chained`, `true` when some pair of members is not itself linked, for
+  review.
+- A cluster is named after the most common `species` among its genomes from `ncbi` specs
+  (strains, bongori, kit, misclassified and the control), ties going to the alphabetically
+  first name. A cluster with no `ncbi` genome takes its most common name behind the marker
+  `cluster:`. Two clusters with the same name are told apart: the largest keeps it and the
+  rest take ` #2`, ` #3`.
+
+The control's genomes are clustered with the panel's but are not in `genome-taxa.tsv`, so
+they do not count toward a species' genomes in the polymorphism filter; they are in
+`control-taxa.tsv`, which names the diverse control's groups. `species-overlap.tsv` lists
+every control genome at or above 99.9% ANI to a panel genome. The control is meant to be
+unlike the panel, so a row is for review; nothing is removed.
 
 BBDuk credits a k-mer shared by several references to the first one loaded, so a human hit
 can land on a sibling locus that shares the k-mer. The screen is conservative in that
@@ -63,7 +98,10 @@ Outputs, in `results/catalog/`:
 | `tr-loci.tsv`, `tr-loci.fa` | One row per member of every locus group, and the padded FASTA |
 | `tr-loci-stats.tsv` | `metric, spec, value`: calls, regions, edge_drops, gap_drops, long_groups, long_members, groups, members, tolerant_merges, for `all` and each spec |
 | `<spec>.screen.tsv` | Per locus, the fragments of that screen spec that matched it |
-| `genome-taxa.tsv` | `genome, spec, organism, species, genus, role` for every panel genome |
+| `genome-taxa.tsv` | `genome, spec, organism, species, genus, role, species_cluster` for every panel genome |
+| `control-taxa.tsv` | The same columns for the genomes of `reference/control-diverse` |
+| `species-clusters.tsv` | `species_cluster, n_genomes, n_ncbi, min_ani, chained, genomes` per ANI cluster |
+| `species-overlap.tsv` | `control, panel, ani, af_control, af_panel` for each control genome at or above 99.9% ANI to a panel genome |
 | `tr-panel.tsv` | Every member row of a locus that passes the human screen, with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`), `shared`, and per member `poly_status` |
 | `tr-gate.fa` | The gate reference: the `tr-loci.fa` records of every locus that passes the human screen, whatever its `poly_status` |
 | `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, kept` per species; `kept` counts loci that pass the human screen and are polymorphic (any status for an ineligible species) |
