@@ -11,7 +11,10 @@ from hmp_project.cli.assemblies import one_per_strain, select, select_species
 def report(accession, strain, date):
     return {
         "accession": accession,
-        "organism": {"organism_name": f"Species x {strain}", "infraspecific_names": {"strain": strain}},
+        "organism": {
+            "organism_name": f"Species x {strain}",
+            "infraspecific_names": {"strain": strain},
+        },
         "assembly_info": {"release_date": date},
     }
 
@@ -93,7 +96,9 @@ def test_species_pages_through_reports_and_counts_each_rule():
 
 
 def test_cli_writes_the_selection(tmp_path, monkeypatch, capsys):
-    fake = FakeNCBI([report("GCF_9.1", "NCTC 1", "2020-01-01"), report("GCF_8.1", "B", "2020-01-01")])
+    fake = FakeNCBI(
+        [report("GCF_9.1", "NCTC 1", "2020-01-01"), report("GCF_8.1", "B", "2020-01-01")]
+    )
     monkeypatch.setattr("hmp_project.cli.assemblies.fetch_json", fake)
     out = tmp_path / "sel.tsv"
     main(["assemblies", "Salmonella bongori", "--require=GCF_9.1", f"--out={out}"])
@@ -110,5 +115,5 @@ def test_cli_rejects_a_required_accession_that_fails_the_rules(tmp_path, monkeyp
     monkeypatch.setattr(
         "hmp_project.cli.assemblies.fetch_json", FakeNCBI([report("GCF_8.1", "B", "2020-01-01")])
     )
-    with pytest.raises(SystemExit, match="GCF_7.1"):
+    with pytest.raises(SystemExit, match=r"GCF_7\.1"):
         main(["assemblies", "X y", "--require=GCF_7.1", f"--out={tmp_path / 'o.tsv'}"])
