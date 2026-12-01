@@ -4,26 +4,26 @@
   "source": "s3://human-microbiome-project/HHS/HMASM/WGS/tongue_dorsum/",
   "files": [
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS012279.tar.bz2",
-      "size": 7637343983,
-      "etag": "e26086e8f05be59bafa0d533bd46a1b1-486",
-      "last_modified": "2013-09-23T16:13:56Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS011140.tar.bz2",
+      "size": 5585336024,
+      "etag": "113f32cae32e2233a686c2d3fad0f177-356",
+      "last_modified": "2013-09-23T15:38:20Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS013879.tar.bz2",
-      "size": 6112464420,
-      "etag": "1ea56118c9b361350247bb96cc305016-389",
-      "last_modified": "2013-09-23T17:33:08Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS013234.tar.bz2",
+      "size": 5389142253,
+      "etag": "3dbd3b6f7f723999610f0f7f7ee3b290-343",
+      "last_modified": "2013-09-23T16:50:46Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS014573.tar.bz2",
-      "size": 5509097485,
-      "etag": "17b0aa0685a2e7113aecffd17ab3e773-351",
-      "last_modified": "2013-09-23T18:30:15Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS013818.tar.bz2",
+      "size": 4084013557,
+      "etag": "842675c5e88c03024df27f0a80ad4a71-260",
+      "last_modified": "2013-09-23T17:19:34Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -36,50 +36,10 @@
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS014888.tar.bz2",
-      "size": 5691058068,
-      "etag": "62cddafedbf4daaf0abd6a01b2d6d484-362",
-      "last_modified": "2013-09-23T18:59:24Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS015038.tar.bz2",
-      "size": 2869480332,
-      "etag": "0d0bbbf3f56190920cc0edb49c2627de-183",
-      "last_modified": "2013-09-23T19:10:40Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
       "key": "HHS/HMASM/WGS/tongue_dorsum/SRS015762.tar.bz2",
       "size": 7069600296,
       "etag": "bcae5fdb9fa96a2f0bfc9c5907ad573c-450",
       "last_modified": "2013-09-23T21:20:10Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS015893.tar.bz2",
-      "size": 5122237358,
-      "etag": "c7ad7ecfc6fb52d78277312e59fc3998-326",
-      "last_modified": "2013-09-23T21:58:03Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS016002.tar.bz2",
-      "size": 6585699864,
-      "etag": "21b8532036a60d3b52b8ca226b50a8ce-419",
-      "last_modified": "2013-09-23T22:29:56Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS016225.tar.bz2",
-      "size": 7254201150,
-      "etag": "a5943ae04132b4919ddd161b912b60af-462",
-      "last_modified": "2013-09-23T23:22:55Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -100,26 +60,26 @@
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS018145.tar.bz2",
-      "size": 7877517571,
-      "etag": "dcbc163fdf64e60455d44541aae39623-501",
-      "last_modified": "2013-09-24T04:19:51Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS017533.tar.bz2",
+      "size": 4927743315,
+      "etag": "6d96aa39a60b07908b70ebef1347a9d3-314",
+      "last_modified": "2013-09-24T02:08:53Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS018591.tar.bz2",
-      "size": 5918785937,
-      "etag": "a6c7cf26d97122047e3b1110238b5713-377",
-      "last_modified": "2013-09-24T06:27:42Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS018357.tar.bz2",
+      "size": 5567237535,
+      "etag": "2ad4a65dbc35c95e70cf64de83d9e7f8-354",
+      "last_modified": "2013-09-24T05:46:29Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS018969.tar.bz2",
-      "size": 3176315970,
-      "etag": "0b8a1117852a91bb1a6b86fc610de8f0-202",
-      "last_modified": "2013-09-24T07:37:01Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS019022.tar.bz2",
+      "size": 4432740417,
+      "etag": "fef965eab71540a83be6b8b9f6f159f3-282",
+      "last_modified": "2013-09-24T07:44:01Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -140,6 +100,22 @@
       "downloaded_at": null
     },
     {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS019389.tar.bz2",
+      "size": 2382375220,
+      "etag": "f1aefac2e81e5a5ec2168f60d9de47f6-152",
+      "last_modified": "2013-09-24T09:13:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS019607.tar.bz2",
+      "size": 6322382226,
+      "etag": "d4d6b01eca3bd45a38fa358c979c5db8-402",
+      "last_modified": "2013-09-24T09:19:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
       "key": "HHS/HMASM/WGS/tongue_dorsum/SRS019894.tar.bz2",
       "size": 6269259390,
       "etag": "bf82dbd90a89eadebd90d4d700cad638-399",
@@ -156,10 +132,26 @@
       "downloaded_at": null
     },
     {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS021954.tar.bz2",
+      "size": 6436611560,
+      "etag": "7bc6d71b97efcbb404b77748dabcb2c5-410",
+      "last_modified": "2013-09-24T10:51:08Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
       "key": "HHS/HMASM/WGS/tongue_dorsum/SRS022530.tar.bz2",
       "size": 3598556015,
       "etag": "7e28e056b446d401d84877e13f233e9c-229",
       "last_modified": "2013-09-24T11:45:09Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS022621.tar.bz2",
+      "size": 8080121263,
+      "etag": "03d2ea0a421b18b2bbe57b254a219df7-514",
+      "last_modified": "2013-09-24T12:01:51Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -172,10 +164,50 @@
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS024138.tar.bz2",
-      "size": 6498343577,
-      "etag": "f170ae59633b3c62db92165e25aa6088-414",
-      "last_modified": "2013-09-24T14:22:22Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS023352.tar.bz2",
+      "size": 6679910716,
+      "etag": "c5cb6187a42a136917e7a99615b4c4c8-425",
+      "last_modified": "2013-09-24T12:31:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS023617.tar.bz2",
+      "size": 7734608011,
+      "etag": "a73c7f26e254bc8ba445f10b4dfe7438-492",
+      "last_modified": "2013-09-24T13:07:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS023835.tar.bz2",
+      "size": 5822499875,
+      "etag": "c8c09e43ce90a2ba610d5d73c83d8216-371",
+      "last_modified": "2013-09-24T13:23:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS024081.tar.bz2",
+      "size": 7573215102,
+      "etag": "43791fef0bc429b9320e6d6f3e45c5aa-482",
+      "last_modified": "2013-09-24T14:11:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS024375.tar.bz2",
+      "size": 6025968451,
+      "etag": "59e8dc754788cfb2753e6e458b011ede-384",
+      "last_modified": "2013-09-24T15:01:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS024441.tar.bz2",
+      "size": 7161584189,
+      "etag": "bf1f7bd602cbd9c41828db982ea9397e-456",
+      "last_modified": "2013-09-24T15:15:06Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -188,42 +220,10 @@
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS042131.tar.bz2",
-      "size": 5856439617,
-      "etag": "a89541b552d885071d537ba480dcdb92-373",
-      "last_modified": "2013-09-24T15:42:12Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS042643.tar.bz2",
-      "size": 7039048097,
-      "etag": "f1badf5fb845eaba32938e0aee3e01e4-448",
-      "last_modified": "2013-09-24T15:58:32Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS043663.tar.bz2",
-      "size": 9031140685,
-      "etag": "7217338e6f628049dfc8c25ad91ef730-575",
-      "last_modified": "2013-09-24T16:27:49Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
       "key": "HHS/HMASM/WGS/tongue_dorsum/SRS044662.tar.bz2",
       "size": 4092820632,
       "etag": "18dafe487b45245f63ccc0e8479767eb-261",
       "last_modified": "2013-09-24T17:18:01Z",
-      "sha256": null,
-      "downloaded_at": null
-    },
-    {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS045127.tar.bz2",
-      "size": 2405705857,
-      "etag": "80f2d0188ca8f3b27315928ec66da8a0-153",
-      "last_modified": "2013-09-24T17:29:40Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -236,18 +236,18 @@
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS047219.tar.bz2",
-      "size": 5892787878,
-      "etag": "d46f0f298d9cbe59cebaf2d9016808ea-375",
-      "last_modified": "2013-09-24T18:08:01Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS049147.tar.bz2",
+      "size": 7146880245,
+      "etag": "b3322ac313c9e760cd783a5c5c90bcbf-455",
+      "last_modified": "2013-09-24T19:14:02Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS049389.tar.bz2",
-      "size": 7190856905,
-      "etag": "5df2f1264aca5fa6c903d35ddf85025b-458",
-      "last_modified": "2013-09-24T19:30:34Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS050669.tar.bz2",
+      "size": 8091627924,
+      "etag": "c5924d92fc188aee1b4e8426a9b7130e-515",
+      "last_modified": "2013-09-24T20:00:13Z",
       "sha256": null,
       "downloaded_at": null
     },
@@ -260,58 +260,58 @@
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS055426.tar.bz2",
-      "size": 2519430196,
-      "etag": "0ee1b82bfd6622f364e897980efb4613-161",
-      "last_modified": "2013-09-24T21:29:55Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS053603.tar.bz2",
+      "size": 5002600622,
+      "etag": "f070dd3b3fecaf832f48a8eff30fc570-319",
+      "last_modified": "2013-09-24T20:47:01Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS057539.tar.bz2",
-      "size": 6157438753,
-      "etag": "ddef72b5eead3724cf5cbc0de964bf48-392",
-      "last_modified": "2013-09-24T22:05:34Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS054687.tar.bz2",
+      "size": 5386561226,
+      "etag": "ac9bb2055667daff07f0e4428b7b4b88-343",
+      "last_modified": "2013-09-24T21:21:21Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS062761.tar.bz2",
-      "size": 8417525290,
-      "etag": "135e4fed80512fedd11d2c1ab9ad4c5a-536",
-      "last_modified": "2013-09-24T23:32:32Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS057205.tar.bz2",
+      "size": 5811917656,
+      "etag": "577c5ff9503daa4a26a36d7366b7b00b-370",
+      "last_modified": "2013-09-24T21:50:26Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS064423.tar.bz2",
-      "size": 5505444586,
-      "etag": "f43a1e3231728aa7e0effd8dee413087-351",
-      "last_modified": "2013-09-25T00:25:58Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS063288.tar.bz2",
+      "size": 5035366104,
+      "etag": "b38d00c77243ecbfff7987c98c3b1d14-321",
+      "last_modified": "2013-09-24T23:58:24Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS065278.tar.bz2",
-      "size": 5236413047,
-      "etag": "d63d5add476849f619d929d38330e7be-333",
-      "last_modified": "2013-09-25T00:46:32Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS063932.tar.bz2",
+      "size": 6739000374,
+      "etag": "968ceed3dda17cd1101dbe4fa8da55d8-429",
+      "last_modified": "2013-09-25T00:09:37Z",
       "sha256": null,
       "downloaded_at": null
     },
     {
-      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS077736.tar.bz2",
-      "size": 5659358981,
-      "etag": "0c2841e05bedc6f47328664b0fdea2b3-360",
-      "last_modified": "2013-09-25T00:53:17Z",
+      "key": "HHS/HMASM/WGS/tongue_dorsum/SRS064774.tar.bz2",
+      "size": 5880067289,
+      "etag": "5e71c1d5e83f64d751f6a83d8d50675b-374",
+      "last_modified": "2013-09-25T00:36:27Z",
       "sha256": null,
       "downloaded_at": null
     }
   ],
   "history": [
     {
-      "synced_at": "2026-12-01T21:08:15.241577Z",
-      "spec_sha256": "251f2247f534c4f1abe83df46d757199900a33c5a2000f9d2eda2f8cdd2fa9bf",
+      "synced_at": "2026-12-01T23:19:04.250790Z",
+      "spec_sha256": "fd9ba7639afe07a9bc6b4dabe20f55bcf412fb0c1d9d870fa5487da4f9f4d213",
       "tooling": {
         "hmp_project": "0.1.0",
         "python": "3.15.2",
@@ -324,46 +324,46 @@
         }
       },
       "files": 38,
-      "bytes": 221886254091,
+      "bytes": 224021629638,
       "added": [
-        "HHS/HMASM/WGS/tongue_dorsum/SRS012279.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS013879.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS014573.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS011140.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS013234.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS013818.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS014684.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS014888.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS015038.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS015762.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS015893.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS016002.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS016225.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS016569.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS017209.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS018145.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS018591.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS018969.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS017533.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS018357.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS019022.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS019045.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS019219.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS019389.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS019607.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS019894.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS020220.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS021954.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS022530.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS022621.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS022719.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS024138.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS023352.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS023617.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS023835.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS024081.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS024375.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS024441.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS024580.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS042131.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS042643.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS043663.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS044662.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS045127.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS045715.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS047219.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS049389.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS049147.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS050669.tar.bz2",
         "HHS/HMASM/WGS/tongue_dorsum/SRS052227.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS055426.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS057539.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS062761.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS064423.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS065278.tar.bz2",
-        "HHS/HMASM/WGS/tongue_dorsum/SRS077736.tar.bz2"
+        "HHS/HMASM/WGS/tongue_dorsum/SRS053603.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS054687.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS057205.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS063288.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS063932.tar.bz2",
+        "HHS/HMASM/WGS/tongue_dorsum/SRS064774.tar.bz2"
       ],
       "changed": [],
       "removed": [],
