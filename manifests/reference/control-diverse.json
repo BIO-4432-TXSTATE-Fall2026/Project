@@ -1,0 +1,29 @@
+{
+  "description": "Diverse method control of the premise gate: 10 complete RefSeq genomes each of Streptococcus pneumoniae and Streptococcus agalactiae that are in no reference spec. Selected with the assemblies rules (RefSeq complete, not atypical, not MAG, one per strain name), without any accession of manifests/reference/*.json, then a seeded sample (seed 2) of 10 per species from the candidates sorted by accession",
+  "dataset": "ncbi",
+  "accessions": [
+    "GCF_001095405.2",
+    "GCF_002843545.1",
+    "GCF_013047165.1",
+    "GCF_015839415.1",
+    "GCF_022070465.1",
+    "GCF_022075545.1",
+    "GCF_027943765.1",
+    "GCF_033096325.1",
+    "GCF_036322995.1",
+    "GCF_041154405.1",
+    "GCF_001275545.2",
+    "GCF_001932715.1",
+    "GCF_002073695.2",
+    "GCF_003403115.1",
+    "GCF_030078355.1",
+    "GCF_059112285.1",
+    "GCF_947313835.2",
+    "GCF_949788785.1",
+    "GCF_949788945.1",
+    "GCF_949790945.1"
+  ],
+  "include": [
+    "*"
+  ]
+}

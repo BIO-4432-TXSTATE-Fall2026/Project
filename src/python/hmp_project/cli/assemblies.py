@@ -10,7 +10,10 @@ applies one fixed rule, so the selection does not depend on what the genomes con
 4. One assembly per distinct strain name, compared case-insensitively: the most recent
    release date wins, then the higher accession. An assembly with no strain name is its
    own strain.
-5. If more than ``--max`` remain, a random sample of ``--max``, drawn with ``--seed``
+5. Without the accessions of every spec matched by ``--exclude-specs`` (after step 4, so a
+   strain whose chosen assembly is excluded is dropped, not replaced by another assembly
+   of it).
+6. If more than ``--max`` remain, a random sample of ``--max``, drawn with ``--seed``
    from the candidates sorted by accession, so the draw is reproducible.
 
 ``--require`` accessions are kept regardless of the draw (and their strain wins step 4);
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import glob
 import json
 import random
 import time
@@ -141,11 +145,17 @@ def select(
     limit: int,
     seed: int,
     required: frozenset[str] = frozenset(),
+    exclude: frozenset[str] = frozenset(),
 ) -> list[dict[str, str]]:
     """The required assemblies plus a seeded sample of the rest, up to ``limit``,
-    sorted by accession.
+    sorted by accession. Accessions in ``exclude`` are dropped after the one-per-strain
+    rule, unless required.
     """
-    candidates = one_per_strain(assemblies, required)
+    candidates = [
+        row
+        for row in one_per_strain(assemblies, required)
+        if row["accession"] not in exclude or row["accession"] in required
+    ]
     kept = [row for row in candidates if row["accession"] in required]
     rest = [row for row in candidates if row["accession"] not in required]
     room = max(limit - len(kept), 0)
@@ -154,8 +164,28 @@ def select(
     return sorted(kept + rest, key=lambda row: row["accession"])
 
 
+def spec_accessions(patterns: list[str]) -> frozenset[str]:
+    """The accessions listed by the specs matching the glob ``patterns``; lockfiles are
+    skipped. A pattern that matches no spec is an error.
+    """
+    accessions: set[str] = set()
+    for pattern in patterns:
+        paths = [p for p in sorted(glob.glob(pattern)) if not p.endswith(".lock.json")]
+        if not paths:
+            raise ValueError(f"--exclude-specs {pattern!r} matches no spec")
+        for path in paths:
+            accessions.update(json.loads(Path(path).read_text()).get("accessions", []))
+    return frozenset(accessions)
+
+
 def select_species(
-    taxon: str, fetch: Fetch, *, limit: int, seed: int, required: frozenset[str] = frozenset()
+    taxon: str,
+    fetch: Fetch,
+    *,
+    limit: int,
+    seed: int,
+    required: frozenset[str] = frozenset(),
+    exclude: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[str, int]], list[dict[str, str]]]:
     """Rule-by-rule counts for ``taxon`` and its selected assemblies. ``required``
     accessions that are not assemblies of ``taxon`` are ignored.
@@ -164,7 +194,14 @@ def select_species(
     assemblies = [summarize(report) for report in fetch_reports(taxon, fetch)]
     required = required & {row["accession"] for row in assemblies}
     counts.append(("one-per-strain", len(one_per_strain(assemblies, required))))
-    selected = select(assemblies, limit=limit, seed=seed, required=required)
+    if exclude:
+        kept = [
+            row
+            for row in one_per_strain(assemblies, required)
+            if row["accession"] not in exclude or row["accession"] in required
+        ]
+        counts.append(("not-excluded", len(kept)))
+    selected = select(assemblies, limit=limit, seed=seed, required=required, exclude=exclude)
     counts.append(("selected", len(selected)))
     return counts, selected
 
@@ -183,6 +220,13 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         metavar="ACC",
         help="repeatable; an accession always kept when it passes the rules for its species",
     )
+    parser.add_argument(
+        "--exclude-specs",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="repeatable; a glob (quote it) of specs whose accessions are never selected",
+    )
     parser.add_argument("--out", type=Path, default=Path("assemblies.tsv"))
     parser.set_defaults(handler=run)
 
@@ -191,9 +235,15 @@ def run(args: argparse.Namespace) -> None:
     required = frozenset(args.require)
     rows = []
     try:
+        exclude = spec_accessions(args.exclude_specs)
         for taxon in args.species:
             counts, selected = select_species(
-                taxon, fetch_json, limit=args.max, seed=args.seed, required=required
+                taxon,
+                fetch_json,
+                limit=args.max,
+                seed=args.seed,
+                required=required,
+                exclude=exclude,
             )
             print(f"{taxon}: " + ", ".join(f"{label} {n}" for label, n in counts))
             rows += [{**row, "species": taxon} for row in selected]

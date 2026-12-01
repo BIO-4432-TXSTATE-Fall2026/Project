@@ -140,3 +140,9 @@ def test_the_heldout_kit_spec_has_the_kit_role():
     from hmp_project.cli.taxa import SLACKEN_ROLES
 
     assert SLACKEN_ROLES["kit-heldout"] == SLACKEN_ROLES["kit"] == "kit"
+
+
+def test_the_diverse_control_spec_has_the_control_role():
+    from hmp_project.cli.taxa import SLACKEN_ROLES
+
+    assert SLACKEN_ROLES["control-diverse"] == "control"

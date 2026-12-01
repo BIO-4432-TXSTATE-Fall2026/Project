@@ -117,3 +117,48 @@ def test_cli_rejects_a_required_accession_that_fails_the_rules(tmp_path, monkeyp
     )
     with pytest.raises(SystemExit, match=r"GCF_7\.1"):
         main(["assemblies", "X y", "--require=GCF_7.1", f"--out={tmp_path / 'o.tsv'}"])
+
+
+def test_excluded_accessions_are_dropped_after_the_one_per_strain_rule():
+    rows = [
+        row("GCF_001.1", "A", "2020-01-01"),
+        row("GCF_002.1", "a", "2021-01-01"),  # the chosen assembly of strain A
+        row("GCF_003.1", "B"),
+    ]
+    chosen = select(rows, limit=10, seed=1, exclude=frozenset({"GCF_002.1"}))
+    # Strain A is dropped, not replaced by its older assembly.
+    assert [r["accession"] for r in chosen] == ["GCF_003.1"]
+
+
+def test_exclusion_leaves_the_seeded_draw_to_the_remaining_candidates():
+    rows = [row(f"GCF_{i:03}.1", f"s{i}") for i in range(30)]
+    exclude = frozenset(f"GCF_{i:03}.1" for i in range(10))
+    chosen = select(rows, limit=10, seed=2, exclude=exclude)
+    assert len(chosen) == 10
+    assert not exclude & {r["accession"] for r in chosen}
+    assert chosen == select(rows[::-1], limit=10, seed=2, exclude=exclude)
+
+
+def test_species_counts_the_candidates_left_after_exclusion():
+    fake = FakeNCBI([report(f"GCF_{i}.1", f"s{i}", "2020-01-01") for i in range(5)])
+    counts, selected = select_species(
+        "X y", fake, limit=10, seed=1, exclude=frozenset({"GCF_0.1", "GCF_1.1"})
+    )
+    assert counts[-3:] == [("one-per-strain", 5), ("not-excluded", 3), ("selected", 3)]
+    assert [r["accession"] for r in selected] == ["GCF_2.1", "GCF_3.1", "GCF_4.1"]
+
+
+def test_cli_excludes_every_accession_of_the_specs_it_is_given(tmp_path, monkeypatch):
+    specs = tmp_path / "specs"
+    specs.mkdir()
+    (specs / "a.json").write_text('{"accessions": ["GCF_8.1"]}')
+    (specs / "a.lock.json").write_text('{"files": []}')
+    monkeypatch.setattr(
+        "hmp_project.cli.assemblies.fetch_json",
+        FakeNCBI([report("GCF_8.1", "A", "2020-01-01"), report("GCF_9.1", "B", "2020-01-01")]),
+    )
+    out = tmp_path / "sel.tsv"
+    main(["assemblies", "X y", f"--exclude-specs={specs}/*.json", f"--out={out}"])
+    assert [line.split("\t")[1] for line in out.read_text().splitlines()[1:]] == ["GCF_9.1"]
+    with pytest.raises(SystemExit, match="matches no spec"):
+        main(["assemblies", "X y", f"--exclude-specs={specs}/none*.json", f"--out={out}"])
