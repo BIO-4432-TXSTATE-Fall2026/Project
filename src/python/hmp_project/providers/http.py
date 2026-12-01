@@ -7,6 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -17,6 +18,7 @@ from hmp_project.providers.base import Provider, RemoteObject
 
 USER_AGENT = "hmp-project-data-sync"
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+STAT_WORKERS = 8
 
 
 class _Hrefs(HTMLParser):
@@ -43,7 +45,8 @@ class HTTPProvider(Provider):
     directory, keeps the entries whose names start with the prefix's last component, and
     descends into the directories among them, so a prefix may end partway through a name.
     A file's size and modification time come from a ``HEAD`` request, since an index
-    abbreviates sizes. Servers of this kind send no ETag, so ``etag`` is whatever the
+    abbreviates sizes; a directory's files are requested concurrently. Servers of this kind
+    send no ETag, so ``etag`` is whatever the
     server sends, or empty; datasets that need a checksum read it from the data.
     """
 
@@ -93,14 +96,23 @@ class HTTPProvider(Provider):
 
     def list_objects(self, prefix: str) -> Iterator[RemoteObject]:
         directory, _, tail = prefix.rpartition("/")
+        keys = []
         for name in self._entries(directory):
             if not name.startswith(tail):
                 continue
             key = f"{directory}/{name}" if directory else name
             if name.endswith("/"):
+                yield from self._stat_all(keys)
+                keys = []
                 yield from self.list_objects(key)
             else:
-                yield self._stat(key)
+                keys.append(key)
+        yield from self._stat_all(keys)
+
+    def _stat_all(self, keys: list[str]) -> Iterator[RemoteObject]:
+        """``_stat`` of each key, in order, with the requests overlapped."""
+        with ThreadPoolExecutor(max_workers=STAT_WORKERS) as pool:
+            yield from pool.map(self._stat, keys)
 
     def download(self, obj: RemoteObject, dest: Path) -> None:
         self._write(self._open(obj.key), dest)
