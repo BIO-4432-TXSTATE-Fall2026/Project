@@ -15,6 +15,16 @@ numbers them identically). The canonical motif folds rotation and reverse comple
 anchor pair is oriented to the lexicographically smaller of ``(left, right)`` and
 ``(rc(right), rc(left))``, so a locus on the other strand lands in the same group.
 
+``--anchor-mismatches H`` lets a SNP in an anchor not split a locus: two regions with the
+same canonical motif are the same locus when their anchor pairs differ by at most ``H``
+substitutions in each anchor, on whichever strand matches. Grouping is the transitive
+closure (union-find) of that relation, over the distinct ``(motif, left, right)`` keys.
+Candidates come from the pigeonhole principle: an anchor with at most ``H`` mismatches
+shares an exact block with its match when cut into ``H + 1`` blocks, so only keys sharing
+a left-anchor block on one motif are compared, never all pairs. A merged group's anchors
+are its most common pair, the smallest on a tie, and ``tolerant_merges`` counts the groups
+that merged more than one distinct pair. ``0`` groups by identical anchors only.
+
 Three things are dropped and counted. A locus whose anchor runs off its contig has no
 anchor to read. A group whose longest member is longer than ``--max-rep-length`` cannot be
 spanned by a read: a 100 bp read with two 20 bp anchors spans about 60 bp. And a record
@@ -78,6 +88,7 @@ STATS_METRICS = (
     "long_members",
     "groups",
     "members",
+    "tolerant_merges",
 )
 
 NON_ACGT = re.compile(r"[^ACGT]+")
@@ -178,6 +189,13 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         help="anchor length; calls closer than this merge into one locus",
     )
     parser.add_argument(
+        "--anchor-mismatches",
+        type=int,
+        default=0,
+        metavar="H",
+        help="regions are one locus when each anchor differs by at most H substitutions",
+    )
+    parser.add_argument(
         "--max-rep-length",
         type=int,
         default=60,
@@ -190,7 +208,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    for option in ("flank", "anchor", "max_rep_length"):
+    for option in ("flank", "anchor", "anchor_mismatches", "max_rep_length"):
         if getattr(args, option) < 0:
             raise SystemExit(f"--{option.replace('_', '-')} must not be negative")
     try:
@@ -203,6 +221,7 @@ def run(args: argparse.Namespace) -> None:
             flank=args.flank,
             anchor=args.anchor,
             max_rep_length=args.max_rep_length,
+            anchor_mismatches=args.anchor_mismatches,
         )
     except ValueError as error:
         raise SystemExit(str(error)) from None
@@ -268,6 +287,85 @@ def oriented_anchors(left: str, right: str) -> tuple[str, str]:
     return min((left, right), (reverse_complement(right), reverse_complement(left)))
 
 
+def hamming_within(a: str, b: str, limit: int) -> bool:
+    """Whether equal-length ``a`` and ``b`` differ at no more than ``limit`` positions."""
+    if len(a) != len(b):
+        return False
+    mismatches = 0
+    for x, y in zip(a, b):
+        if x != y:
+            mismatches += 1
+            if mismatches > limit:
+                return False
+    return True
+
+
+def blocks(sequence: str, parts: int) -> list[str]:
+    """``sequence`` cut into ``parts`` contiguous blocks of near-equal length."""
+    n = len(sequence)
+    return [sequence[n * i // parts : n * (i + 1) // parts] for i in range(parts)]
+
+
+def representative_anchors(members: list[Region]) -> None:
+    """Give every member of a merged group the group's most common anchor pair, the
+    smallest pair on a tie.
+    """
+    counts: dict[tuple[str, str], int] = defaultdict(int)
+    for m in members:
+        counts[m.left_anchor, m.right_anchor] += 1
+    left, right = min(counts, key=lambda pair: (-counts[pair], pair))
+    for m in members:
+        m.left_anchor, m.right_anchor = left, right
+
+
+def group_regions(regions: list[Region], mismatches: int) -> list[list[Region]]:
+    """Group ``regions`` into loci, in sorted order of each group's smallest key.
+
+    Regions with the same motif and oriented anchor pair are always one group. With
+    ``mismatches`` above zero, distinct pairs on one motif also join when each anchor
+    differs by at most that many substitutions, on either strand, and groups are the
+    transitive closure of that. The work is over distinct keys, and candidates share an
+    exact left-anchor block, so it is near-linear in the keys rather than quadratic.
+    """
+    from intruder.trcore.motifs import reverse_complement
+
+    by_key: dict[tuple[str, str, str], list[Region]] = defaultdict(list)
+    for region in regions:
+        by_key[region.motif, region.left_anchor, region.right_anchor].append(region)
+    keys = sorted(by_key)
+    parent = list(range(len(keys)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    if mismatches > 0:
+        parts = mismatches + 1
+        # Each key is indexed under both strands' pair, by left-anchor block.
+        index: dict[tuple[str, int, str], list[tuple[int, str, str]]] = defaultdict(list)
+        for i, (motif, left, right) in enumerate(keys):
+            for pair in {(left, right), (reverse_complement(right), reverse_complement(left))}:
+                for b, block in enumerate(blocks(pair[0], parts)):
+                    index[motif, b, block].append((i, *pair))
+        for i, (motif, left, right) in enumerate(keys):
+            for b, block in enumerate(blocks(left, parts)):
+                for j, other_left, other_right in index[motif, b, block]:
+                    if (
+                        j > i
+                        and find(i) != find(j)
+                        and hamming_within(left, other_left, mismatches)
+                        and hamming_within(right, other_right, mismatches)
+                    ):
+                        parent[max(find(i), find(j))] = min(find(i), find(j))
+
+    components: dict[int, list[Region]] = defaultdict(list)
+    for i, key in enumerate(keys):
+        components[find(i)].extend(by_key[key])
+    return [components[root] for root in sorted(components)]
+
+
 def build_loci(
     catalogs: list[Path],
     genomes: dict[str, Path],
@@ -278,6 +376,7 @@ def build_loci(
     flank: int,
     anchor: int,
     max_rep_length: int,
+    anchor_mismatches: int = 0,
 ) -> LociStats:
     """Merge ``catalogs`` into loci, and write their table, statistics and padded FASTA.
 
@@ -360,13 +459,13 @@ def build_loci(
             unmatched = sorted(f"{genome}/{contig}" for _, contig in pending)
             raise ValueError(f"contigs not in their genome's FASTA: {unmatched}")
 
-    groups: dict[tuple[str, str, str], list[Region]] = defaultdict(list)
-    for region in regions:
-        groups[region.motif, region.left_anchor, region.right_anchor].append(region)
+    groups = group_regions(regions, anchor_mismatches)
 
     kept: list[list[Region]] = []
-    for key in sorted(groups):
-        members = groups[key]
+    for members in groups:
+        if len({(m.left_anchor, m.right_anchor) for m in members}) > 1:
+            stats.add_group("tolerant_merges", {m.spec for m in members})
+            representative_anchors(members)
         too_long = max(m.rep_length for m in members) > max_rep_length
         stats.add_group("long_groups" if too_long else "groups", {m.spec for m in members})
         for m in members:

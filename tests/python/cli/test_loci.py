@@ -311,3 +311,98 @@ def test_loci_reads_lowercase_as_uppercase(world):
     header, sequence = path.read_text().splitlines()
     path.write_text(f"{header}\n{sequence.lower()}\n")
     assert run_loci(world, "--anchor=20")["fasta"] == before
+
+
+def mutate(sequence: str, *positions: int) -> str:
+    """``sequence`` with the base at each position changed to a different one."""
+    bases = list(sequence)
+    for position in positions:
+        bases[position] = "A" if bases[position] != "A" else "C"
+    return "".join(bases)
+
+
+@pytest.fixture
+def snp_world(tmp_path):
+    """One locus (``CA`` x 6, flanks of 40) in four genomes of one spec: ``plain``; ``snp``
+    with one substitution in its left anchor; ``twosnp`` with two other substitutions in
+    it; and ``flipped``, the ``snp`` genome's locus on the other strand.
+
+    ``snp`` is 1 from ``plain``; ``twosnp`` is 2 from ``plain`` and 3 from ``snp``.
+    """
+    rng = random.Random(11)
+    flank = Contig(rng)
+    left = flank.unique(40)
+    right = flank.unique(40)
+    # The anchor is the 20 bases next to the tract: the last of the left flank.
+    variants = {
+        "plain": left + "CA" * 6 + right,
+        "snp": mutate(left, 35) + "CA" * 6 + right,
+        "twosnp": mutate(left, 28, 33) + "CA" * 6 + right,
+    }
+    variants["flipped"] = rc(variants["snp"])
+    genomes = tmp_path / "genomes.tsv"
+    lines, rows = [], HEADER
+    for name, sequence in variants.items():
+        path = tmp_path / f"{name}.fa"
+        path.write_text(f">c1\n{sequence}\n")
+        lines.append(f"{name}\t{path}\n")
+        rows += catalog_row(name, "c1", 40, 52)
+    genomes.write_text("".join(lines))
+    catalog = tmp_path / "tr-catalog.snp.tsv"
+    catalog.write_text(rows)
+    return {"catalog": catalog, "genomes": genomes, "dir": tmp_path}
+
+
+def groups_of(out) -> list[list[str]]:
+    by_id: dict[str, list[str]] = {}
+    for row in out["table"]:
+        by_id.setdefault(row["locus_id"], []).append(row["genome"])
+    return sorted(sorted(group) for group in by_id.values())
+
+
+def run_snp(world, *extra) -> dict:
+    tmp = world["dir"]
+    main(
+        [
+            "loci",
+            str(world["catalog"]),
+            f"--genomes={world['genomes']}",
+            "--flank=10",
+            "--anchor=20",
+            f"--table={tmp / 'tr-loci.tsv'}",
+            f"--stats={tmp / 'tr-loci-stats.tsv'}",
+            f"--out={tmp / 'tr-loci.fa'}",
+            *extra,
+        ]
+    )
+    return {
+        "table": read_table(tmp / "tr-loci.tsv"),
+        "stats": read_stats(tmp / "tr-loci-stats.tsv"),
+    }
+
+
+def test_anchor_mismatches_zero_keeps_a_snp_locus_apart(snp_world):
+    out = run_snp(snp_world)
+    assert groups_of(out) == [["flipped", "snp"], ["plain"], ["twosnp"]]
+    assert out["stats"][("tolerant_merges", "all")] == 0
+
+
+def test_anchor_mismatches_merges_one_snp_on_either_strand_but_not_two(snp_world):
+    out = run_snp(snp_world, "--anchor-mismatches=1")
+    assert groups_of(out) == [["flipped", "plain", "snp"], ["twosnp"]]
+    assert out["stats"][("tolerant_merges", "all")] == 1
+    members = [r for r in out["table"] if r["genome"] != "twosnp"]
+    assert len({(r["left_anchor"], r["right_anchor"]) for r in members}) == 1
+
+
+def test_anchor_mismatches_two_is_transitive_and_deterministic(snp_world):
+    first = run_snp(snp_world, "--anchor-mismatches=2")
+    second = run_snp(snp_world, "--anchor-mismatches=2")
+    assert groups_of(first) == [["flipped", "plain", "snp", "twosnp"]]
+    assert first["table"] == second["table"]
+    assert len({(r["left_anchor"], r["right_anchor"]) for r in first["table"]}) == 1
+
+
+def test_anchor_mismatches_must_not_be_negative(snp_world):
+    with pytest.raises(SystemExit, match="anchor-mismatches"):
+        run_snp(snp_world, "--anchor-mismatches=-1")
