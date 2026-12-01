@@ -28,9 +28,9 @@ nextflow_process {
         then {
             assert process.success
             assert process.out.table[0].endsWith('tr-panel.tsv')
-            assert process.out.fasta[0].endsWith('tr-panel.fa')
+            assert process.out.gate[0].endsWith('tr-gate.fa')
             assert process.out.species[0].endsWith('tr-panel-species.tsv')
-            assert path(process.out.fasta[0]).text.startsWith('>')
+            assert path(process.out.gate[0]).text.startsWith('>')
         }
     }
 }

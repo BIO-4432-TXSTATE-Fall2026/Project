@@ -24,7 +24,7 @@ process TR_PANEL {
 
     output:
     path 'tr-panel.tsv', emit: table
-    path 'tr-panel.fa', emit: fasta
+    path 'tr-gate.fa', emit: gate
     path 'tr-panel-species.tsv', emit: species
 
     script:
@@ -32,13 +32,13 @@ process TR_PANEL {
     ${params.cli} panel ${loci} ${fasta} --human ${human} --mock ${mock} --taxa ${taxa} \\
         --min-genomes ${min_genomes} --min-presence ${min_presence} \\
         --min-alleles ${min_alleles} --species-summary tr-panel-species.tsv \\
-        --table tr-panel.tsv --out tr-panel.fa
+        --table tr-panel.tsv --gate-out tr-gate.fa
     """
 
     stub:
     """
     cp ${loci} tr-panel.tsv
-    cp ${fasta} tr-panel.fa
+    cp ${fasta} tr-gate.fa
     printf 'species\\tgenomes\\teligible\\tloci_seen\\tcore_loci\\tpolymorphic_core_loci\\tkept\\n' > tr-panel-species.tsv
     """
 }

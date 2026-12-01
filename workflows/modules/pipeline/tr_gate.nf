@@ -12,7 +12,7 @@ process TR_GATE {
 
     input:
     tuple val(sample), path(fastq)   // <genome>@<reads>.fastq.gz
-    path reference         // tr-panel.fa
+    path reference         // tr-gate.fa
     val k
     val hdist
 

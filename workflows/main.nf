@@ -183,9 +183,9 @@ workflow CATALOG {
     beds = TR_CATALOG.out.bed
     loci = TR_LOCI.out.table.mix(TR_LOCI.out.fasta, TR_LOCI.out.stats, GENOME_TAXA.out.table)
     screens = SCREEN_HUMAN.out.screen.mix(SCREEN_MOCK.out.screen)
-    panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.fasta, TR_PANEL.out.species), 'TR panel')
+    panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.gate, TR_PANEL.out.species), 'TR panel')
     panel_table = TR_PANEL.out.table
-    panel_fasta = TR_PANEL.out.fasta
+    gate_fasta = TR_PANEL.out.gate
     taxa = GENOME_TAXA.out.table
 }
 
@@ -208,11 +208,11 @@ def confirmationSamples() {
 // compressed and ~6.5 TB of FASTQ, so nothing is downloaded: TR_FILTER owns the stream,
 // one task per sample. docs/workflows/pipeline/README.md has the design.
 //
-// Run on its own, the gate's reference is the panel an earlier `catalog` run published;
-// run with it, the panel it just built.
+// Run on its own, the gate's reference is the one an earlier `catalog` run published;
+// run with it, the one it just built.
 workflow FILTER {
     take:
-    panel_fasta
+    gate_fasta
 
     main:
     held_out = params.filter_confirmation ? [] as Set : confirmationSamples()
@@ -250,7 +250,7 @@ workflow FILTER {
     // Nextflow refuses a null `val` input, so no cap crosses as ''.
     max_reads = params.filter_max_reads == null ? '' : params.filter_max_reads
 
-    TR_FILTER(announceStart(samples, 'TR filter'), panel_fasta.first(),
+    TR_FILTER(announceStart(samples, 'TR filter'), gate_fasta.first(),
               params.filter_k, params.filter_hdist, params.filter_threads,
               params.filter_decompressor, max_reads)
 
@@ -301,7 +301,7 @@ workflow ALLELES {
 // their own, so the benchmark also covers contaminants the panel does not match exactly.
 workflow SPIKE {
     take:
-    panel_fasta
+    gate_fasta
     panel_table
     host_alleles
     taxa
@@ -329,7 +329,7 @@ workflow SPIKE {
     simulated = reads.map { file ->
         tuple(file.name.replace('.fastq.gz', ''), file)
     }
-    TR_GATE(simulated, panel_fasta.first(), params.filter_k, params.filter_hdist)
+    TR_GATE(simulated, gate_fasta.first(), params.filter_k, params.filter_hdist)
 
     gated = TR_GATE.out.reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
     SPIKE_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches,
@@ -364,7 +364,7 @@ workflow SPIKE {
 // named from the diverse genomes' taxa. See docs/pipeline/premise.md.
 workflow CONTROLS {
     take:
-    panel_fasta
+    gate_fasta
     panel_table
 
     main:
@@ -393,7 +393,7 @@ workflow CONTROLS {
             }
             tuple(name, file)
         }
-    CONTROL_GATE(simulated, panel_fasta.first(), params.filter_k, params.filter_hdist)
+    CONTROL_GATE(simulated, gate_fasta.first(), params.filter_k, params.filter_hdist)
     gated = CONTROL_GATE.out.reads.map { file ->
         tuple(file.name.replace('.loci.fastq.gz', ''), file)
     }
@@ -631,7 +631,7 @@ workflow {
         def parts = pipelineParts(params.pipeline)
         // The panel the gate and the caller read. A part that starts after the catalog
         // reads what an earlier catalog run published.
-        panel_fasta = channel.empty()
+        gate_fasta = channel.empty()
         panel_table = channel.empty()
         taxa = channel.empty()
         if ('catalog' in parts) {
@@ -641,13 +641,13 @@ workflow {
             loci = built.loci
             screens = built.screens
             panel = built.panel
-            panel_fasta = built.panel_fasta
+            gate_fasta = built.gate_fasta
             panel_table = built.panel_table
             taxa = built.taxa
         }
         else {
             if ('filter' in parts || 'spike' in parts || 'controls' in parts) {
-                panel_fasta = published('catalog/tr-panel.fa')
+                gate_fasta = published('catalog/tr-gate.fa')
             }
             if ('alleles' in parts || 'spike' in parts || 'entropy' in parts ||
                     'controls' in parts || 'premise' in parts || 'classify' in parts) {
@@ -659,7 +659,7 @@ workflow {
         }
         gated = channel.empty()
         if ('filter' in parts) {
-            filtered = FILTER(panel_fasta)
+            filtered = FILTER(gate_fasta)
             gated = filtered.reads
             reads = filtered.reads
             counts = filtered.counts
@@ -704,7 +704,7 @@ workflow {
         spike_alleles = channel.empty()
         spike_labels = channel.empty()
         if ('spike' in parts) {
-            spiked = SPIKE(panel_fasta, panel_table, host_alleles, taxa, entropy_profile)
+            spiked = SPIKE(gate_fasta, panel_table, host_alleles, taxa, entropy_profile)
             spike_check = spiked.check
             spike_mixed = spiked.mixed
             spike_tables = spiked.tables
@@ -731,7 +731,7 @@ workflow {
         }
         controls = null
         if ('controls' in parts) {
-            controls = CONTROLS(panel_fasta, panel_table)
+            controls = CONTROLS(gate_fasta, panel_table)
             control_tables = controls.tables
         }
         if ('premise' in parts) {

@@ -280,9 +280,9 @@ nextflow_pipeline {
         }
     }
 
-    // The filter part gates against the published panel and does not rebuild it, so with
+    // The filter part gates against the published gate reference and does not rebuild it, so with
     // none published it stops rather than streaming against nothing.
-    test("stops when the filter has no published panel") {
+    test("stops when the filter has no published gate") {
         options "-stub"
 
         when {
