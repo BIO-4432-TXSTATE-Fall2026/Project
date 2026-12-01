@@ -54,10 +54,10 @@ def run_panel(inputs, human: str, mock: str, taxa: str = TAXA) -> tuple:
             f"--mock={tmp / 'mock.tsv'}",
             f"--taxa={tmp / 'taxa.tsv'}",
             f"--table={tmp / 'tr-panel.tsv'}",
-            f"--out={tmp / 'tr-panel.fa'}",
+            f"--gate-out={tmp / 'tr-gate.fa'}",
         ]
     )
-    return (tmp / "tr-panel.tsv").read_text().splitlines(), (tmp / "tr-panel.fa").read_text()
+    return (tmp / "tr-panel.tsv").read_text().splitlines(), (tmp / "tr-gate.fa").read_text()
 
 
 def test_a_human_hit_excludes_the_whole_group(inputs):
@@ -226,7 +226,7 @@ def run_poly(tmp_path, *extra, **roles):
             f"--mock={tmp_path / 'mock.tsv'}",
             f"--taxa={tmp_path / 'taxa.tsv'}",
             f"--table={tmp_path / 'tr-panel.tsv'}",
-            f"--out={tmp_path / 'tr-panel.fa'}",
+            f"--gate-out={tmp_path / 'tr-gate.fa'}",
             f"--species-summary={tmp_path / 'species.tsv'}",
             "--min-genomes=4",
             *extra,
@@ -242,13 +242,13 @@ def run_poly(tmp_path, *extra, **roles):
     return kept, {r[0]: dict(zip(summary[0], r, strict=True)) for r in summary[1:]}
 
 
-def test_the_polymorphism_filter_keeps_core_polymorphic_loci_and_passes_ineligible_ones(
-    tmp_path,
-):
+def test_the_table_keeps_every_member_row_with_its_poly_status(tmp_path):
     kept, summary = run_poly(tmp_path)
     assert kept == {
         "L000001": {("s", "polymorphic"), ("t", "polymorphic")},
-        "L000004": {("s", "polymorphic")},
+        "L000002": {("s", "monomorphic"), ("t", "monomorphic")},
+        "L000003": {("s", "rare"), ("t", "rare")},
+        "L000004": {("s", "polymorphic"), ("t", "monomorphic")},
         "L000005": {("u", "ineligible")},
     }
     assert summary["Alpha alpha"] == {
@@ -265,7 +265,76 @@ def test_the_polymorphism_filter_keeps_core_polymorphic_loci_and_passes_ineligib
     assert (gamma["eligible"], gamma["loci_seen"], gamma["kept"]) == ("false", "1", "1")
 
 
-def test_the_polymorphism_filter_does_not_depend_on_role(tmp_path):
+def test_the_gate_holds_every_locus_that_passes_the_human_screen(tmp_path):
+    run_poly(tmp_path)
+    records = (tmp_path / "tr-gate.fa").read_text().splitlines()[::2]
+    assert [r.split("|")[0] for r in records] == [f">L00000{i}" for i in range(1, 6)]
+
+
+def test_the_gate_does_not_depend_on_the_polymorphism_thresholds(tmp_path):
+    run_poly(tmp_path)
+    strict = tmp_path / "strict"
+    strict.mkdir()
+    run_poly(strict, "--min-alleles=3", "--min-presence=0.9", "--min-genomes=1")
+    assert (tmp_path / "tr-gate.fa").read_text() == (strict / "tr-gate.fa").read_text()
+
+
+def test_the_gate_and_table_drop_only_human_hits(tmp_path):
+    table, fasta, taxa = poly_world(tmp_path)
+    (tmp_path / "taxa.tsv").write_text(taxa)
+    (tmp_path / "human.tsv").write_text("locus_id\tfragments\nL000002\t2\n")
+    (tmp_path / "mock.tsv").write_text("locus_id\tfragments\n")
+    main(
+        [
+            "panel",
+            str(table),
+            str(fasta),
+            f"--human={tmp_path / 'human.tsv'}",
+            f"--mock={tmp_path / 'mock.tsv'}",
+            f"--taxa={tmp_path / 'taxa.tsv'}",
+            f"--table={tmp_path / 'tr-panel.tsv'}",
+            f"--gate-out={tmp_path / 'tr-gate.fa'}",
+            f"--species-summary={tmp_path / 'species.tsv'}",
+            "--min-genomes=4",
+        ]
+    )
+    records = (tmp_path / "tr-gate.fa").read_text().splitlines()[::2]
+    assert [r.split("|")[0] for r in records] == [">L000001", ">L000003", ">L000004", ">L000005"]
+    lines = (tmp_path / "tr-panel.tsv").read_text().splitlines()[1:]
+    assert {line.split("\t")[0] for line in lines} == {
+        "L000001",
+        "L000003",
+        "L000004",
+        "L000005",
+    }
+
+
+def test_the_species_summary_counts_kept_after_the_human_screen(tmp_path):
+    table, fasta, taxa = poly_world(tmp_path)
+    (tmp_path / "taxa.tsv").write_text(taxa)
+    (tmp_path / "human.tsv").write_text("locus_id\tfragments\nL000001\t2\n")
+    (tmp_path / "mock.tsv").write_text("locus_id\tfragments\n")
+    main(
+        [
+            "panel",
+            str(table),
+            str(fasta),
+            f"--human={tmp_path / 'human.tsv'}",
+            f"--mock={tmp_path / 'mock.tsv'}",
+            f"--taxa={tmp_path / 'taxa.tsv'}",
+            f"--table={tmp_path / 'tr-panel.tsv'}",
+            f"--gate-out={tmp_path / 'tr-gate.fa'}",
+            f"--species-summary={tmp_path / 'species.tsv'}",
+            "--min-genomes=4",
+        ]
+    )
+    summary = [line.split("\t") for line in (tmp_path / "species.tsv").read_text().splitlines()]
+    alpha = dict(zip(summary[0], next(r for r in summary if r[0] == "Alpha alpha"), strict=True))
+    # L000001 is polymorphic in Alpha alpha but hit the human screen, so only L000004 is kept.
+    assert (alpha["polymorphic_core_loci"], alpha["kept"]) == ("2", "1")
+
+
+def test_the_polymorphism_status_does_not_depend_on_role(tmp_path):
     first = run_poly(tmp_path, role_a="target", role_b="bongori")
     swapped = tmp_path / "swapped"
     swapped.mkdir()
@@ -275,7 +344,11 @@ def test_the_polymorphism_filter_does_not_depend_on_role(tmp_path):
 
 def test_the_polymorphism_thresholds_are_options(tmp_path):
     kept, _ = run_poly(tmp_path, "--min-alleles=3")
-    assert set(kept) == {"L000005"}
+    assert {s for statuses in kept.values() for _, s in statuses} == {
+        "monomorphic",
+        "rare",
+        "ineligible",
+    }
     swept = tmp_path / "presence"
     swept.mkdir()
     _, summary = run_poly(swept, "--min-presence=0.2")

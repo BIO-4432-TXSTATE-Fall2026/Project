@@ -10,18 +10,20 @@ could be assigned to unambiguously:
   and never excludes. Most target genera and every kit genus are not in the mock
   community, so a locus with no mock hit is the usual case, not a failed one.
 
-- **Polymorphism filter** (``--min-genomes``, ``--min-presence``, ``--min-alleles``): the
+- **Polymorphism status** (``--min-genomes``, ``--min-presence``, ``--min-alleles``): the
   study compares allele diversity between species, which says nothing where every strain
-  carries the same length. A locus is kept for a species when the species is *eligible*
-  (at least ``--min-genomes`` genomes in the taxa table), the locus is *core* in it
-  (members in at least ``--min-presence`` of its genomes) and *polymorphic* (members carry
-  at least ``--min-alleles`` distinct ``rep_length`` values). It is the same rule for
-  every species and role. A species that is not eligible is passed through unfiltered.
-  Each member row's ``poly_status`` is ``polymorphic``, ``monomorphic`` (core, too few
-  alleles), ``rare`` (not core) or ``ineligible``; a member row of any other status than
-  ``polymorphic`` or ``ineligible`` is dropped, and a group with no row left is dropped.
+  carries the same length. A species is *eligible* with at least ``--min-genomes`` genomes
+  in the taxa table; a locus is *core* in it when its members are in at least
+  ``--min-presence`` of its genomes and *polymorphic* when they carry at least
+  ``--min-alleles`` distinct ``rep_length`` values. It is the same rule for every species
+  and role. Each member row's ``poly_status`` is ``polymorphic``, ``monomorphic`` (core, too
+  few alleles), ``rare`` (not core) or ``ineligible`` (species not eligible). The status
+  selects nothing here: every member row stays in ``--table`` and every locus stays in the
+  gate, so the gate does not change with the polymorphism rule. Analyses select the
+  ``polymorphic`` (and ``ineligible``) rows from ``--table``.
   ``--species-summary`` has one row per species: ``species``, ``genomes``, ``eligible``,
-  ``loci_seen``, ``core_loci``, ``polymorphic_core_loci`` and ``kept`` (loci kept in it).
+  ``loci_seen``, ``core_loci``, ``polymorphic_core_loci`` and ``kept`` (loci that pass the
+  human screen and are polymorphic, or of any status when the species is ineligible).
 
 Each group is also labelled from the genome-to-taxon table (``--taxa``, from ``taxa``): the
 members' genera, roles, and whether the group spans more than one genus. A genome the table
@@ -29,15 +31,17 @@ lacks is an error.
 
 Outputs:
 
-- ``--table``: ``tr-loci.tsv``'s columns for the kept loci, then ``human_fragments`` (always
-  zero here), ``mock_fragments``, and the group's ``genera`` (sorted, ``;``-joined), ``role``
+- ``--table``: ``tr-loci.tsv``'s columns for the loci that pass the human screen, then
+  ``human_fragments`` (always zero here), ``mock_fragments``, and the group's
+  ``genera`` (sorted, ``;``-joined), ``role``
   (its members' roles, sorted and ``;``-joined, so a group of kit and target genomes reads
   ``kit;target``) and ``shared`` (``true`` if it has more than one genus). Every member row
   of a group carries the same three values. A final ``poly_status`` column is the member's
   own, as above.
-- ``--out``: the gate's reference, the kept loci's records from ``tr-loci.fa``.
+- ``--gate-out``: the gate's reference, the records from ``tr-loci.fa`` of every locus that
+  passes the human screen, whatever its ``poly_status``, in ``tr-loci.fa``'s order.
 
-Every sequence in ``--out`` is uppercase ``ACGT`` only, and so is each anchor column of
+Every sequence in ``--gate-out`` is uppercase ``ACGT`` only, and so is each anchor column of
 ``--table``; a record or row with any other base is an error, not dropped.
 
 A screen that names a locus the table lacks is from a different ``tr-loci.tsv``, and is an
@@ -58,6 +62,7 @@ SEQUENCE_COLUMNS = ("left_anchor", "right_anchor")
 SCREEN_COLUMNS = ("human_fragments", "mock_fragments")
 TAXON_COLUMNS = ("genera", "role", "shared")
 POLY_COLUMN = "poly_status"
+SELECTED_STATUSES = ("polymorphic", "ineligible")
 SUMMARY_COLUMNS = (
     "species",
     "genomes",
@@ -72,7 +77,8 @@ GROUP_SEPARATOR = ";"
 
 def add_parser(commands: argparse._SubParsersAction) -> None:
     parser = commands.add_parser(
-        "panel", help="drop loci the human screen hit and annotate with the mock screen"
+        "panel",
+        help="drop loci the human screen hit, annotate with the mock screen, label polymorphism",
     )
     parser.add_argument("loci", type=Path, metavar="TR_LOCI_TSV", help="from `loci --table`")
     parser.add_argument("fasta", type=Path, metavar="TR_LOCI_FA", help="from `loci --out`")
@@ -99,7 +105,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     )
     parser.add_argument("--species-summary", type=Path, help="write the per-species summary here")
     parser.add_argument("--table", type=Path, default=Path("tr-panel.tsv"))
-    parser.add_argument("--out", type=Path, default=Path("tr-panel.fa"))
+    parser.add_argument("--gate-out", type=Path, default=Path("tr-gate.fa"))
     parser.set_defaults(handler=run)
 
 
@@ -117,7 +123,7 @@ def run(args: argparse.Namespace) -> None:
             args.mock,
             args.taxa,
             table=args.table,
-            out=args.out,
+            out=args.gate_out,
             min_genomes=args.min_genomes,
             min_presence=args.min_presence,
             min_alleles=args.min_alleles,
@@ -126,10 +132,9 @@ def run(args: argparse.Namespace) -> None:
     except ValueError as error:
         raise SystemExit(str(error)) from None
     print(
-        f"{summary['groups']} groups: {summary['poly_dropped']} member rows dropped by the "
-        f"polymorphism filter, {summary['excluded']} excluded by the human screen, "
-        f"{summary['kept']} kept ({summary['annotated']} hit by the mock screen) "
-        f"-> {args.table}, {args.out}"
+        f"{summary['groups']} groups: {summary['excluded']} excluded by the human screen, "
+        f"{summary['kept']} kept ({summary['annotated']} hit by the mock screen, "
+        f"{summary['selected']} polymorphic or ineligible) -> {args.table}, {args.gate_out}"
     )
 
 
@@ -166,10 +171,12 @@ def polymorphism(
     min_genomes: int,
     min_presence: float,
     min_alleles: int,
+    excluded: set[str],
 ) -> tuple[list[str], list[dict[str, str | int]]]:
     """Each row's ``poly_status`` and one summary row per species.
 
-    The rule is the same for every species: it never looks at a genome's role.
+    The rule is the same for every species: it never looks at a genome's role. A locus in
+    ``excluded`` has a status but is not counted as ``kept``.
     """
     genomes: dict[str, set[str]] = {}
     for genome, taxon in taxa.items():
@@ -197,6 +204,9 @@ def polymorphism(
     summary = []
     for species in sorted(genomes):
         found = [s for (_, sp), s in statuses.items() if sp == species]
+        passing = [
+            s for (locus, sp), s in statuses.items() if sp == species and locus not in excluded
+        ]
         eligible = len(genomes[species]) >= min_genomes
         polymorphic = found.count("polymorphic")
         core = polymorphic + found.count("monomorphic")
@@ -208,7 +218,7 @@ def polymorphism(
                 "loci_seen": len(found),
                 "core_loci": core,
                 "polymorphic_core_loci": polymorphic,
-                "kept": polymorphic if eligible else len(found),
+                "kept": passing.count("polymorphic") if eligible else len(passing),
             }
         )
     return [statuses[row["locus_id"], taxa[row["genome"]]["species"]] for row in rows], summary
@@ -228,8 +238,9 @@ def build_panel(
     min_alleles: int = 2,
     species_summary: Path | None = None,
 ) -> dict[str, int]:
-    """Write the panel's table and FASTA, and return counts of groups in, excluded, kept
-    and kept with a mock hit, and of member rows the polymorphism filter dropped.
+    """Write the panel's table and the gate's FASTA, and return counts of groups in,
+    excluded by the human screen, kept, kept with a mock hit and kept with a ``polymorphic``
+    or ``ineligible`` member row.
     """
     genome_taxa = read_taxa(taxa)
     with loci.open(newline="") as f:
@@ -237,42 +248,40 @@ def build_panel(
         columns = list(reader.fieldnames or [])
         rows = list(reader)
     known = {row["locus_id"] for row in rows}
+    screens = {"human": read_screen(human), "mock": read_screen(mock)}
+    for name, counts in screens.items():
+        unknown = sorted(counts.keys() - known)
+        if unknown:
+            raise ValueError(f"the {name} screen names loci not in {loci}, e.g. {unknown[0]}")
+    human_hits, mock_hits = screens["human"], screens["mock"]
+    excluded = {locus for locus in known if human_hits.get(locus, 0) > 0}
     poly, summary = polymorphism(
         rows,
         genome_taxa,
         min_genomes=min_genomes,
         min_presence=min_presence,
         min_alleles=min_alleles,
+        excluded=excluded,
     )
     for row, status in zip(rows, poly, strict=True):
         row[POLY_COLUMN] = status
-    poly_dropped = sum(1 for status in poly if status in ("rare", "monomorphic"))
-    rows = [row for row in rows if row[POLY_COLUMN] in ("polymorphic", "ineligible")]
     if species_summary is not None:
         species_summary.parent.mkdir(parents=True, exist_ok=True)
         with species_summary.open("w", newline="") as f:
             writer = csv.DictWriter(f, SUMMARY_COLUMNS, delimiter="\t", lineterminator="\n")
             writer.writeheader()
             writer.writerows(summary)
-    screens = {"human": read_screen(human), "mock": read_screen(mock)}
-    for name, counts in screens.items():
-        unknown = sorted(counts.keys() - known)
-        if unknown:
-            raise ValueError(f"the {name} screen names loci not in {loci}, e.g. {unknown[0]}")
 
-    human_hits, mock_hits = screens["human"], screens["mock"]
-    surviving = {row["locus_id"] for row in rows}
-    excluded = {locus for locus in surviving if human_hits.get(locus, 0) > 0}
-    kept = surviving - excluded
+    kept = known - excluded
+    rows = [row for row in rows if row["locus_id"] in kept]
     labels = group_taxa(rows, genome_taxa)
     for row in rows:
-        if row["locus_id"] in kept:
-            for column in SEQUENCE_COLUMNS:
-                if column in row and NON_ACGT.search(row[column]):
-                    raise ValueError(
-                        f"{row['locus_id']} {row['genome']}: {column} has non-ACGT bases "
-                        f"{sorted(set(''.join(NON_ACGT.findall(row[column]))))}"
-                    )
+        for column in SEQUENCE_COLUMNS:
+            if column in row and NON_ACGT.search(row[column]):
+                raise ValueError(
+                    f"{row['locus_id']} {row['genome']}: {column} has non-ACGT bases "
+                    f"{sorted(set(''.join(NON_ACGT.findall(row[column]))))}"
+                )
 
     table.parent.mkdir(parents=True, exist_ok=True)
     partial = table.with_name(f".{table.name}.part")
@@ -281,16 +290,15 @@ def build_panel(
         writer.writerow([*columns, *SCREEN_COLUMNS, *TAXON_COLUMNS, POLY_COLUMN])
         for row in rows:
             locus = row["locus_id"]
-            if locus in kept:
-                writer.writerow(
-                    [
-                        *(row[c] for c in columns),
-                        human_hits.get(locus, 0),
-                        mock_hits.get(locus, 0),
-                        *labels[locus],
-                        row[POLY_COLUMN],
-                    ]
-                )
+            writer.writerow(
+                [
+                    *(row[c] for c in columns),
+                    human_hits.get(locus, 0),
+                    mock_hits.get(locus, 0),
+                    *labels[locus],
+                    row[POLY_COLUMN],
+                ]
+            )
     partial.replace(table)
 
     write_kept_records(fasta, kept, out)
@@ -298,7 +306,7 @@ def build_panel(
         "groups": len(known),
         "excluded": len(excluded),
         "kept": len(kept),
-        "poly_dropped": poly_dropped,
+        "selected": len({r["locus_id"] for r in rows if r[POLY_COLUMN] in SELECTED_STATUSES}),
         "annotated": sum(1 for locus in kept if mock_hits.get(locus, 0) > 0),
     }
 
