@@ -9,7 +9,10 @@ def write(path, header, rows):
 
 
 def test_samples_command(tmp_path):
-    for site, keys in {"tongue-dorsum-discovery": ["SRS1", "SRS2"], "stool-confirmation": ["SRS3"]}.items():
+    for site, keys in {
+        "tongue-dorsum-discovery": ["SRS1", "SRS2"],
+        "stool-confirmation": ["SRS3"],
+    }.items():
         lock = {
             "spec": f"hmp/{site}.json",
             "files": [{"key": f"HHS/HMASM/WGS/x/{k}.tar.bz2"} for k in keys],

@@ -110,3 +110,23 @@ its group.
 `pass_pending_controls` / `fail_pending_controls`. `q` is Benjamini-Hochberg over the evaluable
 genuine cohorts, and over the evaluable diverse groups for those; the clonal group reports its
 raw one-sided `p`. `p` is `(1 + permuted statistics at least the observed) / (1 + 10,000)`.
+
+### Discovery samples
+
+`hmp_project split manifests/hmp/<site>.lock.json` prints the discovery and confirmation
+sample IDs by the rule above. The specs `hmp/stool-discovery`, `hmp/stool-confirmation`,
+`hmp/tongue-dorsum-discovery` and `hmp/tongue-dorsum-confirmation` list exactly those samples
+(stool 42 / 97 of 139, tongue dorsum 38 / 90 of 128; subgingival plaque, 7 samples, is all
+discovery). The `filter` part takes body sites as lockfile names, so a run over the discovery
+samples never opens a confirmation lockfile:
+
+```sh
+sbatch -p shared -c 1 --mem=4G -t 2-00:00:00 -J nf-filter -o nf-filter-%j.log \
+  --wrap "~/.pixi/bin/pixi run pipeline --stage pipeline --pipeline filter,alleles,entropy \
+          --filter_body_sites subgingival-plaque,stool-discovery,tongue-dorsum-discovery \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
+```
+
+`entropy/samples.tsv` records the site without the `-discovery` / `-confirmation` suffix, so
+the cohorts are `<species>@stool` and `<species>@tongue-dorsum`. The `premise` part then runs
+as above.
