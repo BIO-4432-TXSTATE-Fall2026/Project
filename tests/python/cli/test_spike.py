@@ -34,6 +34,13 @@ ALLELES = (
 STATS = "sample\treads_in\n" + "".join(f"{s}\t1\n" for s in ("g1@10", "g1@1000", "g2@10"))
 
 
+@pytest.fixture(autouse=True)
+def _in_tmp_path(tmp_path, monkeypatch):
+    """Run each test in its own directory, so an output left at its default path, such as
+    ``spike-recruitment.tsv``, never lands in the repository."""
+    monkeypatch.chdir(tmp_path)
+
+
 def write(tmp_path, name: str, text: str):
     path = tmp_path / name
     path.write_text(text)
