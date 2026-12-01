@@ -17,8 +17,9 @@ could be assigned to unambiguously:
   ``--min-presence`` of its genomes and *polymorphic* when they carry at least
   ``--min-alleles`` distinct ``rep_length`` values. It is the same rule for every species
   and role. A species is the taxa table's ``species_cluster`` (an ANI cluster, see
-  ``species``), not the name-based ``species``. Each member row's ``poly_status`` is ``polymorphic``, ``monomorphic`` (core, too
-  few alleles), ``rare`` (not core) or ``ineligible`` (species not eligible). The status
+  ``species``), not the name-based ``species``. Each member row's ``poly_status`` is
+  ``polymorphic``, ``monomorphic`` (core, too few alleles), ``rare`` (not core) or
+  ``ineligible`` (species not eligible). The status
   selects nothing here: every member row stays in ``--table`` and every locus stays in the
   gate, so the gate does not change with the polymorphism rule. Analyses select the
   ``polymorphic`` (and ``ineligible``) rows from ``--table``.
