@@ -16,7 +16,8 @@ For each genome the command:
   shipped as both contigs and scaffolds, is an error: the spec has to choose one.
 
 The list comes from the lock rather than the directory, so it holds exactly the files
-that were synced. A file the lock lists but the disk lacks is an error.
+that were synced. A file the lock lists but the disk lacks is an error, unless an earlier
+listing already left its readable form (the decompressed or converted file) in its place.
 """
 
 from __future__ import annotations
@@ -112,10 +113,15 @@ def list_genomes(
         path = dataset.local_path(record["key"], root)
         if _sequence_kind(path.name) is None:
             continue
+        name = genome_name(path, name_from)
         if not path.is_file():
-            missing.append(record["key"])
-            continue
-        files[genome_name(path, name_from)].append(path)
+            # An earlier listing of the same directory may have made it readable already.
+            if (ready := readable_name(path)) != path and ready.is_file():
+                path = ready
+            else:
+                missing.append(record["key"])
+                continue
+        files[name].append(path)
     if missing:
         raise ValueError(f"{len(missing)} listed files not downloaded, e.g. {missing[0]}")
     if not files:
@@ -129,6 +135,15 @@ def list_genomes(
             "narrow the spec so each genome is one file"
         )
     return {name: readable_fasta(paths[0]) for name, paths in sorted(files.items())}
+
+
+def readable_name(path: Path) -> Path:
+    """The file :func:`readable_fasta` leaves for the genome at ``path``."""
+    if path.name.lower().endswith(".bz2"):
+        path = path.with_name(path.name[: -len(".bz2")])
+    if _sequence_kind(path.name) == "genbank":
+        path = path.with_name(f"{path.name}.fa")
+    return path
 
 
 def readable_fasta(path: Path) -> Path:

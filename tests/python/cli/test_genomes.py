@@ -59,6 +59,17 @@ def test_genomes_are_named_by_directory_and_made_readable(synced):
     assert genomes["333"].read_text() == ">ACIK02000001.1\nACGTACGTACGT\n>ACIK02000002\nTTAA\n"
 
 
+def test_a_second_listing_reuses_the_converted_files(synced):
+    listing = synced(
+        {
+            "reference_genomes/222/222.BBBB01000001.nuc.fsa.bz2": bz2.compress(b">c2\nTTTT\n"),
+            "reference_genomes/333/333.ACIK02000001.nuc.gbk": GENBANK,
+        }
+    )
+    first = listing()
+    assert listing() == first
+
+
 def test_two_files_for_one_genome_are_refused(synced):
     # HMP's draft layout: contigs and scaffolds of one assembly in one directory.
     listing = synced(
