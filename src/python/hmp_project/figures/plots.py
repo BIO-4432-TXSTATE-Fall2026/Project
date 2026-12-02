@@ -81,7 +81,8 @@ def _figure() -> tuple[Figure, plt.Axes]:
 
 
 def _format(value: float, decimals: int) -> str:
-    return f"{value:.{decimals}f}"
+    """``value`` to ``decimals`` places; a value that rounds to zero prints unsigned."""
+    return f"{round(value, decimals) + 0.0:.{decimals}f}"
 
 
 def hbars(bars: pd.DataFrame, decimals: int, threshold: float | None = None) -> Figure:
@@ -152,7 +153,7 @@ def draw_h1_depth(depth: pd.DataFrame) -> Figure:
             ax.text(
                 x + offset,
                 max(value, hair) + top * 0.015,
-                f"{value:.2f}",
+                _format(value, 2),
                 ha="center",
                 va="bottom",
                 fontsize=10,

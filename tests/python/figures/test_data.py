@@ -122,3 +122,11 @@ def test_classifier_groups_and_orders():
     ]  # fmt: skip
     assert out["value"].tolist() == pytest.approx([0.9, 0.7, 0.3, 0.2])
     assert threshold == 0.9
+
+
+def test_format_prints_negative_zero_unsigned():
+    pytest.importorskip("matplotlib")
+    from hmp_project.figures.plots import _format
+
+    assert _format(-1.9e-06, 3) == "0.000"
+    assert _format(0.126, 3) == "0.126"
