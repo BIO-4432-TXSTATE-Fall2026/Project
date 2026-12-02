@@ -35,9 +35,9 @@ process GENOME_SPECIES {
 
     script:
     def spec_list = specs instanceof Collection ? specs : [specs]
-    def sync = spec_list.collect { spec -> "${params.cli} sync ${spec} --data-dir ." }.join('\n    ')
-    def list = spec_list.collect { spec ->
-        "${params.cli} genomes ${spec} --data-dir . --name-from auto --out genomes.${spec.simpleName}.tsv"
+    def sync = spec_list.collect { spec ->
+        "${params.cli} sync ${spec} --data-dir .\n" +
+        "    ${params.cli} genomes ${spec} --data-dir . --name-from auto --out genomes.${spec.simpleName}.tsv"
     }.join('\n    ')
     def cleanup = spec_list.collect { spec -> "./${spec.simpleName}" }.join(' ')
     """
@@ -48,14 +48,10 @@ process GENOME_SPECIES {
     ${params.cli} sync ${hmp_list} --data-dir .
     ${sync}
 
-    # Names first: `taxa` lists each spec's files as the lock names them, and `genomes`
-    # below converts GenBank to FASTA in place, removing the .gbk files it would look for.
-    ${params.cli} taxa ${specs} --hmp-list ${hmp_list} --data-dir . --out names.tsv
-
-    ${list}
-
     cat genomes.*.tsv > genomes.tsv
     cut -f2 genomes.tsv > genome-files.txt
+
+    ${params.cli} taxa ${specs} --hmp-list ${hmp_list} --data-dir . --out names.tsv
 
     skani triangle -l genome-files.txt -E -t ${task.cpus} -s 80 --min-af 20 -o ani.tsv
 
