@@ -28,8 +28,6 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-import numpy as np
-
 SEED = 1
 FRACTION = 0.3
 SUBJECT_TABLE = Path("data/hmp/subjects/inst/curated/HMP_2012/HMP_2012_sample.tsv")
@@ -76,6 +74,10 @@ def split_subjects(
         counts = Counter(subject_of[sample] for sample in ids)
         repeated |= {subject for subject, n in counts.items() if n >= 2}
     everyone = set(subject_of.values())
+    # numpy is imported here, not at module level: every command shares the CLI, and the
+    # stage images that run the others (filter) do not carry it.
+    import numpy as np
+
     generator = np.random.default_rng(SEED)
     drawn: set[str] = set()
     for stratum in (sorted(repeated), sorted(everyone - repeated)):
