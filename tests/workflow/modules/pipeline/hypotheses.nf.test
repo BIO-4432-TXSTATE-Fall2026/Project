@@ -37,7 +37,7 @@ nextflow_process {
 
         then {
             assert process.success
-            assert path(process.out.h1[0]).text.startsWith('analysis\tmetric\tother\tbinned')
+            assert path(process.out.h1[0]).text.startsWith('analysis\tloci\tmetric\tother\tbinned')
             assert path(process.out.h2[0]).text.startsWith('test\tn\tn_groups')
             assert path(process.out.sensitivity[0]).text.startsWith('min_reads\tmin_samples')
         }

@@ -13,7 +13,8 @@ Inputs:
   dilution``) and ``filter-summary.tsv``, whose ``reads_seen`` is a sample's depth.
 
 A sample can belong to several cohorts: ``hmp:<site>``, ``salter:<kit>`` and
-``salter:all`` for Salter runs, ``water`` for the Salter blanks, ``spike:<batch>@<depth>`` for a
+``salter:all`` for Salter runs, ``water`` for the Salter blanks, ``clone:<site>`` for the deep
+runs of one isolate strain (``site`` is the clone label), ``spike:<batch>@<depth>`` for a
 spiked sample. In a spike cohort only the loci the spike contributed to count, and the
 locus table's ``tier`` column holds the tier of the genome that contributed each locus (blank
 outside spike cohorts).
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import math
+import zlib
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
@@ -42,6 +44,7 @@ LOCUS_COLUMNS = (
     "shared",
     "motif_length",
     "tier",
+    "poly_status",
     "median_depth",
     *METRIC_COLUMNS,
     "binned",
@@ -63,6 +66,10 @@ SAMPLE_COLUMNS = ("sample", "source", "site", "center", "kit", "dilution")
 
 Loci = dict[str, dict[int, int]]
 
+_STATUS_RANK = {"polymorphic": 2, "ineligible": 1}
+POLYMORPHIC = "polymorphic"
+SELECTED_STATUSES = (POLYMORPHIC, "ineligible")
+
 #: Offsets from the modal allele, in motif units, that stay separate alleles in
 #: :func:`unit_counts`.
 UNIT_OFFSETS = (-2, -1, 0, 1, 2)
@@ -75,6 +82,7 @@ class PanelLocus:
     shared: bool
     motif_length: int
     selected: bool = True
+    poly_status: str = POLYMORPHIC
 
     @property
     def genus(self) -> str:
@@ -101,20 +109,24 @@ def _rows(path: Path) -> Iterable[dict[str, str]]:
         yield from csv.DictReader(f, delimiter="\t")
 
 
-SELECTED_STATUSES = ("polymorphic", "ineligible")
-
-
 def read_panel(path: Path) -> dict[str, PanelLocus]:
     """Every locus of ``tr-panel.tsv``. A locus is ``selected`` when one of its member rows
     has a ``poly_status`` of ``polymorphic`` or ``ineligible``; a table without the column
-    selects every locus. Analyses use :func:`selected_loci` and :func:`restrict`.
+    selects every locus. A locus's ``poly_status`` is ``polymorphic`` when any member row is,
+    else ``ineligible`` when any is, else its first member's; a table without the column
+    reads as ``polymorphic``. Analyses use :func:`selected_loci` and :func:`restrict`.
     """
     panel: dict[str, PanelLocus] = {}
     for row in _rows(path):
-        chosen = row.get("poly_status", "polymorphic") in SELECTED_STATUSES
+        status = row.get("poly_status", POLYMORPHIC)
+        chosen = status in SELECTED_STATUSES
         if row["locus_id"] in panel:
-            if chosen and not panel[row["locus_id"]].selected:
-                panel[row["locus_id"]] = replace(panel[row["locus_id"]], selected=True)
+            known = panel[row["locus_id"]]
+            if _STATUS_RANK.get(status, 0) > _STATUS_RANK.get(known.poly_status, 0):
+                known = replace(known, poly_status=status)
+            if chosen and not known.selected:
+                known = replace(known, selected=True)
+            panel[row["locus_id"]] = known
             continue
         panel[row["locus_id"]] = PanelLocus(
             row["genera"],
@@ -122,6 +134,7 @@ def read_panel(path: Path) -> dict[str, PanelLocus]:
             row["shared"].strip().lower() == "true",
             int(row["motif_length"]),
             chosen,
+            status,
         )
     return panel
 
@@ -190,6 +203,8 @@ def cohorts_of(meta: Mapping[str, str]) -> tuple[str, ...]:
     """Cohorts of a ``samples.tsv`` row."""
     if meta["source"] == "hmp":
         return (f"hmp:{meta['site']}",)
+    if meta["source"] == "clone":
+        return (f"clone:{meta['site']}",)
     if not meta["kit"]:
         return ("water",)
     return (f"salter:{meta['kit']}", "salter:all")
@@ -280,6 +295,7 @@ def locus_table(
                     "shared": str(info.shared).lower(),
                     "motif_length": info.motif_length,
                     "tier": _tier(cohort, locus, by_sample, tiers_of),
+                    "poly_status": info.poly_status,
                     "median_depth": float(np.median([depth_of[n] for n in by_sample])),
                     **metrics,
                     "binned": str(bin_stutter).lower(),
@@ -364,6 +380,86 @@ def thinned(samples: Iterable[Sample], fraction: float, rng: np.random.Generator
         )
         for s in samples
     ]
+
+
+DEPTH_MATCH_COLUMNS = (
+    "sample",
+    "cohort",
+    "median_fragments_before",
+    "target",
+    "fraction",
+    "median_fragments_after",
+)
+
+
+def _median_fragments(loci: Mapping[str, Mapping[int, int]], min_reads: int) -> float:
+    """Median fragment count over the loci holding at least ``min_reads`` fragments."""
+    totals = [n for counts in loci.values() if (n := sum(counts.values())) >= min_reads]
+    return float(np.median(totals)) if totals else math.nan
+
+
+def depth_match(
+    samples: Iterable[Sample],
+    panel: Mapping[str, PanelLocus],
+    *,
+    min_reads: int,
+    seed: int,
+) -> tuple[list[Sample], list[dict]]:
+    """Thin each ``clone:`` sample to the fragment depth of the HMP samples.
+
+    Isolate runs are far deeper than HMP samples and the diversity metrics depend on depth,
+    so a clone sample's fragments are thinned (independent per-fragment binomial thinning,
+    :func:`hmp_project.entropy.depth.thin_many`) by ``f = min(1, T / m)``. ``m`` is the median
+    fragment count over the sample's loci holding at least ``min_reads`` fragments and ``T``
+    the median fragment count over HMP sample-locus pairs at non-shared ``target`` loci of
+    ``panel`` holding at least ``min_reads`` fragments. Other samples are returned unchanged.
+    Each sample's generator is seeded from ``seed`` and the sample name, so the result does
+    not depend on the order of samples. A sample with no locus at ``min_reads`` is not
+    thinned. Returns the samples and one :data:`DEPTH_MATCH_COLUMNS` row per clone sample.
+    Without clone samples nothing happens; clone samples with no HMP reference raise
+    ``ValueError``.
+    """
+    samples = list(samples)
+    clones = {s.name for s in samples if any(c.startswith("clone:") for c in s.cohorts)}
+    if not clones:
+        return samples, []
+    target_loci = {k for k, v in panel.items() if v.role == "target" and not v.shared}
+    reference = [
+        n
+        for s in samples
+        if any(c.startswith("hmp:") for c in s.cohorts)
+        for k, counts in s.loci.items()
+        if k in target_loci and (n := sum(counts.values())) >= min_reads
+    ]
+    if not reference:
+        raise ValueError("no HMP fragments at target loci to depth-match the clone samples to")
+    target = float(np.median(reference))
+    out, rows = [], []
+    for sample in samples:
+        if sample.name not in clones:
+            out.append(sample)
+            continue
+        before = _median_fragments(sample.loci, min_reads)
+        fraction = min(1.0, target / before) if math.isfinite(before) else 1.0
+        if fraction < 1.0:
+            rng = np.random.default_rng([seed, zlib.crc32(sample.name.encode())])
+            sample = replace(
+                sample,
+                depth=max(1, round(sample.depth * fraction)),
+                loci=depth.thin_many(sample.loci, fraction, rng),
+            )
+        out.append(sample)
+        rows.append(
+            {
+                "sample": sample.name,
+                "cohort": ";".join(sample.cohorts),
+                "median_fragments_before": before,
+                "target": target,
+                "fraction": fraction,
+                "median_fragments_after": _median_fragments(sample.loci, min_reads),
+            }
+        )
+    return out, rows
 
 
 def write_tsv(path: Path, columns: tuple[str, ...], rows: Iterable[Mapping]) -> int:

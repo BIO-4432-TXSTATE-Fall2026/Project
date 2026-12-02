@@ -78,13 +78,36 @@ def shard(rows):
     return gzip.compress(b"".join(json.dumps(row).encode() + b"\n" for row in rows))
 
 
+# Runs of single strains: one naming its strain, one only in the organism name, and one
+# whose strain is spelled with different case and punctuation.
+CLONES = [
+    {
+        "acc": acc,
+        "sample_acc": sample,
+        "sra_study": "SRP1",
+        "center_name": "NCGM",
+        "releasedate": "2014-01-01",
+        "platform": "ILLUMINA",
+        "librarylayout": "PAIRED",
+        "assay_type": "WGS",
+        "organism": organism,
+        "jattr": json.dumps({"strain_sam": [strain]} if strain else {}),
+    }
+    for acc, sample, organism, strain in [
+        ("DRR1", "DRS1", "Streptococcus pyogenes", "SF370"),
+        ("ERR1", "ERS1", "Porphyromonas gingivalis W50", ""),
+        ("SRR1", "SRS1", "Streptococcus pneumoniae", "Tigr-4"),
+    ]
+]
+
+
 @pytest.fixture
 def freeze(tmp_path, make_provider):
     """An ``sra-metadata`` spec over two synced JSON Lines shards."""
     provider = make_provider(
         {
             "sra/metadata_json/sra.metadata.000.json.gz": shard(ROWS[:2]),
-            "sra/metadata_json/sra.metadata.001.json.gz": shard(ROWS[2:] + SALTER),
+            "sra/metadata_json/sra.metadata.001.json.gz": shard(ROWS[2:] + SALTER + CLONES),
         }
     )
     path = tmp_path / "manifests" / "freeze.json"
@@ -230,3 +253,32 @@ def test_accessions_in_lock_reads_the_samples_a_spec_already_covers(tmp_path, ma
     sync(spec, tmp_path / "data", download=False, provider=provider)
 
     assert accessions_in_lock(spec.lock_path) == {"SRS011084", "SRS011239"}
+
+
+def test_extract_matches_a_run_accession(tmp_path, freeze):
+    spec, provider = freeze
+
+    result = extract(spec, tmp_path / "data", accessions={"SRR999999"}, provider=provider)
+
+    assert [row["run"] for row in read_tsv(result.output)] == ["SRR999999"]
+
+
+def test_extract_clone_profile_names_the_strain_and_its_cohort(tmp_path, freeze):
+    spec, provider = freeze
+
+    result = extract(
+        spec,
+        tmp_path / "data",
+        accessions={"DRR1", "ERR1", "SRR1"},
+        profile="clone",
+        provider=provider,
+    )
+
+    rows = read_tsv(result.output)
+    assert [(row["run"], row["strain"], row["clone"]) for row in rows] == [
+        ("DRR1", "SF370", "Spyogenes-SF370"),
+        # No strain attribute: the strain is what follows the binomial in the organism.
+        ("ERR1", "W50", "Pgingivalis-W50"),
+        ("SRR1", "Tigr-4", "Spneumoniae-TIGR4"),
+    ]
+    assert rows[1]["organism"] == "Porphyromonas gingivalis W50"

@@ -22,6 +22,7 @@ def synthetic_rows(n_genera=6, loci=12, seed=0, signal=3.0):
                     "locus_id": f"{prefix}{g}_{i}",
                     "genus": f"{prefix}{g}",
                     "role": role,
+                    "poly_status": "polymorphic",
                     "split": "train",
                     "label": label,
                 }
@@ -46,6 +47,7 @@ def synthetic_rows(n_genera=6, loci=12, seed=0, signal=3.0):
                     "locus_id": f"{genus}{i}",
                     "genus": genus,
                     "role": role,
+                    "poly_status": "polymorphic",
                     "split": split,
                     "label": None,
                 }
@@ -54,7 +56,7 @@ def synthetic_rows(n_genera=6, loci=12, seed=0, signal=3.0):
 
 
 def test_planted_clones_separate_from_populations():
-    result = model.train(synthetic_rows(), n_boot=50)
+    result = model.train(synthetic_rows(), n_boot=50, loci="all")
     pooled = {r["model"]: r for r in result.cv if r["unit"] == "pooled"}
     assert pooled["gb"]["auroc"] > 0.95
     assert pooled["gb"]["auroc_lo"] <= pooled["gb"]["auroc"] <= pooled["gb"]["auroc_hi"]
@@ -108,7 +110,7 @@ def test_leave_one_genus_out_never_shares_a_genus(monkeypatch):
 
 def test_one_positive_genus_falls_back_to_the_isolation_forest():
     rows = [r for r in synthetic_rows() if r["label"] != 1 or r["genus"] == "K0"]
-    result = model.train(rows, n_boot=10)
+    result = model.train(rows, n_boot=10, loci="all")
     assert result.headline == "isolation_forest"
     pooled = {r["model"]: r for r in result.cv if r["unit"] == "pooled"}
     assert "isolation forest is the headline" in pooled["isolation_forest"]["note"]
@@ -122,7 +124,7 @@ def test_one_positive_genus_falls_back_to_the_isolation_forest():
 
 def test_no_positive_rows_still_scores_with_the_isolation_forest():
     rows = [r for r in synthetic_rows() if r["label"] != 1]
-    result = model.train(rows, n_boot=10)
+    result = model.train(rows, n_boot=10, loci="all")
     assert result.headline == "isolation_forest"
     assert {r["flagged"] for r in result.genus_calls} == {"NA"}
     assert all(np.isfinite(r["score"]) for r in result.scores)
@@ -131,18 +133,94 @@ def test_no_positive_rows_still_scores_with_the_isolation_forest():
 def test_missing_label_zero_rows_are_rejected():
     rows = [r for r in synthetic_rows() if r["label"] != 0]
     with pytest.raises(ValueError, match="label-0"):
-        model.train(rows)
+        model.train(rows, loci="all")
 
 
 def test_all_missing_feature_column_is_filled_without_a_warning(recwarn):
     rows = synthetic_rows()
     for r in rows:
         r["p_perm"] = float("nan")
-    model.train(rows, n_boot=5)
+    model.train(rows, n_boot=5, loci="all")
     assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
 
 
 def test_same_seed_gives_identical_results():
-    a = model.train(synthetic_rows(), seed=3, n_boot=20)
-    b = model.train(synthetic_rows(), seed=3, n_boot=20)
+    a = model.train(synthetic_rows(), seed=3, n_boot=20, loci="all")
+    b = model.train(synthetic_rows(), seed=3, n_boot=20, loci="all")
     assert a.scores == b.scores and a.cv == b.cv and a.shap == b.shap
+
+
+def with_isolates(rows, signal=3.0, genera=4, loci=10, seed=5):
+    """Add ``clone:`` label-1 rows, and put half the spike rows at unverified loci."""
+    rng = np.random.default_rng(seed)
+    out = [dict(r) for r in rows]
+    for g in range(genera):
+        for i in range(loci):
+            row = {k: float(rng.normal()) for k in ("log_fragments", *features.HEADLINE)}
+            row.update({k: float(rng.normal()) for k in features.INTRINSIC})
+            row["jsd_excess"] -= signal
+            out.append(
+                {
+                    **row,
+                    "cohort": f"clone:C{g}",
+                    "locus_id": f"I{g}_{i}",
+                    "genus": f"I{g}",
+                    "role": "target",
+                    "poly_status": "polymorphic",
+                    "split": "train",
+                    "label": 1,
+                }
+            )
+    for r in out:
+        if r["cohort"].startswith("spike:") and r["locus_id"].endswith("_0"):
+            r["poly_status"] = "ineligible"
+    return out
+
+
+def pooled(result, unit="pooled"):
+    return {(r["model"], r["source"]): r for r in result.cv if r["unit"] == unit}
+
+
+def test_source_rows_score_genuine_against_each_label_one_source():
+    result = model.train(with_isolates(synthetic_rows()), n_boot=30, loci="all")
+    by_source = pooled(result, "source")
+    assert {s for _, s in by_source} == {"spike", "isolate"}
+    for (name, source), r in by_source.items():
+        assert r["label"] == 1 and r["auroc_lo"] <= r["auroc"] <= r["auroc_hi"]
+        if name == "gb":
+            assert r["auroc"] > 0.9, source
+    assert by_source[("gb", "isolate")]["n_genera"] == 6 + 4
+    assert by_source[("gb", "spike")]["n_genera"] == 6 + 6
+
+
+def test_isolate_rows_are_trained_as_label_one():
+    result = model.train(with_isolates(synthetic_rows()), n_boot=10, loci="all")
+    clone = [r for r in result.scores if r["cohort"].startswith("clone:")]
+    assert clone and {r["score_kind"] for r in clone} == {"oof"}
+    assert pooled(result)[("gb", "")]["n_genera"] == 6 + 6 + 4
+
+
+def test_loci_filter_limits_every_row_and_adds_bongori_as_label_one():
+    rows = with_isolates(synthetic_rows())
+    everything = model.train(rows, n_boot=10, loci="all")
+    verified = model.train(rows, n_boot=10, loci="polymorphic")
+    assert len(everything.scores) == len(rows)
+    assert len(verified.scores) == sum(r["poly_status"] == "polymorphic" for r in rows)
+    assert all(
+        r["locus_id"].split("_")[-1] != "0"
+        for r in verified.scores
+        if r["cohort"].startswith("spike:")
+    )
+    assert {s for _, s in pooled(verified, "source")} == {"spike", "isolate", "salter_bongori"}
+    assert {s for _, s in pooled(everything, "source")} == {"spike", "isolate"}
+    bongori = [r for r in verified.scores if r["split"] == "salter_bongori"]
+    assert {r["score_kind"] for r in bongori} == {"oof"}
+    assert {r["score_kind"] for r in everything.scores if r["split"] == "salter_bongori"} == {
+        "final"
+    }
+    assert pooled(verified)[("gb", "")]["n_genera"] == 6 + 6 + 4 + 1
+
+
+def test_unknown_loci_setting_is_an_error():
+    with pytest.raises(ValueError, match="loci"):
+        model.train(synthetic_rows(), loci="some")

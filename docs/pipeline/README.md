@@ -16,7 +16,10 @@ they produced.
 The pilot is one head job over a small data set: the 7 subgingival-plaque samples, the 38
 tongue-dorsum discovery samples (about 230 GB streamed), the 35 Salter runs, and the
 simulated kit spike-ins mixed into the 7 plaque hosts at 1e4, 1e5 and 1e6 read pairs. Stool
-is left out because none of the six target genera is a stool genus. After pushing, rebuild
+is left out because none of the six target genera is a stool genus. A third sample source,
+the 41 runs of four single strains in `reference/isolate-clones`, is filtered with
+`--filter_sra_specs contaminants/salter-reads,reference/isolate-clones` and listed in the
+sample table by `--samples_clone_spec reference/isolate-clones`. After pushing, rebuild
 the images (below) and delete every cached `project-*-latest` image, since the catalog,
 filter, entropy and classify code all changed. Then:
 

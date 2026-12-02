@@ -9,6 +9,9 @@ One row per sample, ``sample, source, site, center, kit, dilution``:
   (the alphabetically first on a tie), blank when it has none.
 - **Salter** (``--salter-lock``): the sample is the run accession, with ``kit`` and
   ``dilution`` from ``--salter-runs``. Runs with no kit are the blanks.
+- **Clone** (``--clone-lock``): repeated runs of one bacterial strain. The sample is the run
+  accession, ``site`` holds the clone label (``Spyogenes-SF370``) from ``--clone-runs`` so
+  the runs of a strain form one cohort, and ``kit`` and ``dilution`` are blank.
 """
 
 from __future__ import annotations
@@ -33,6 +36,8 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--hmp-runs", type=Path, metavar="TSV", help="hmp-sra-runs.tsv")
     parser.add_argument("--salter-lock", type=Path, metavar="LOCK")
     parser.add_argument("--salter-runs", type=Path, metavar="TSV", help="salter-runs.tsv")
+    parser.add_argument("--clone-lock", type=Path, metavar="LOCK")
+    parser.add_argument("--clone-runs", type=Path, metavar="TSV", help="clone-runs.tsv")
     parser.add_argument("--out", type=Path, default=Path("samples.tsv"))
     parser.set_defaults(handler=run)
 
@@ -43,9 +48,13 @@ def run(args: argparse.Namespace) -> None:
             raise ValueError("--hmp-lock needs --hmp-runs")
         if args.salter_lock and args.salter_runs is None:
             raise ValueError("--salter-lock needs --salter-runs")
+        if bool(args.clone_lock) != bool(args.clone_runs):
+            raise ValueError("--clone-lock and --clone-runs go together")
         rows = hmp_rows(args.hmp_lock, args.hmp_runs) if args.hmp_lock else []
         if args.salter_lock:
             rows += salter_rows(args.salter_lock, args.salter_runs)
+        if args.clone_lock:
+            rows += clone_rows(args.clone_lock, args.clone_runs)
     except ValueError as error:
         raise SystemExit(str(error)) from None
     with args.out.open("w", newline="") as f:
@@ -102,4 +111,15 @@ def salter_rows(lock: Path, runs: Path) -> list[list[str]]:
         rows.append(
             [run, "salter", "", by_run[run]["center"], by_run[run]["kit"], by_run[run]["dilution"]]
         )
+    return rows
+
+
+def clone_rows(lock: Path, runs: Path) -> list[list[str]]:
+    by_run = {row["run"]: row for row in _tsv(runs)}
+    rows = []
+    for key in _lock(lock)[1]:
+        run = Path(key).name
+        if run not in by_run:
+            raise ValueError(f"{run} is in {lock} but not in {runs}")
+        rows.append([run, "clone", by_run[run]["clone"], by_run[run]["center"], "", ""])
     return rows

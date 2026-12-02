@@ -16,6 +16,12 @@ MIN_ROWS_PER_CLASS = 50
 #: Fewest genera in each class for the gradient-boosting model to be the headline. Below it
 #: the isolation forest is.
 MIN_GENERA_PER_CLASS = 3
+#: The locus set the classifier trains, cross-validates and calls on: ``polymorphic`` (loci
+#: whose panel ``poly_status`` is ``polymorphic``) or ``all``. Loci never tested for
+#: polymorphism cannot show host-to-host diversity in either class. ``polymorphic`` also
+#: trains on the *S. bongori* clone rows as label 1.
+LOCI = "polymorphic"
+LOCI_CHOICES = ("polymorphic", "all")
 #: Bootstrap resamples of genera for the cross-validated AUROC and AUPRC intervals.
 N_BOOT = 1000
 #: Clones per stutter-null cell when ``within_excess`` is computed (the entropy default).

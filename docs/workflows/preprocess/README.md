@@ -23,7 +23,7 @@ long, and belongs on a compute node. One job per table, resources and retries fr
 
 | Process            | Builds                          | From                             |
 | ------------------ | ------------------------------- | -------------------------------- |
-| `SRA_RUN_METADATA` | `data/derived/hmp-sra-runs.tsv`, `data/derived/salter-runs.tsv` | `manifests/sra-metadata-freeze.json` |
+| `SRA_RUN_METADATA` | `data/derived/hmp-sra-runs.tsv`, `data/derived/salter-runs.tsv`, `data/derived/clone-runs.tsv` | `manifests/sra-metadata-freeze.json` |
 
 ### `SRA_RUN_METADATA`
 
@@ -35,6 +35,8 @@ only reason to do the first:
 <cli> extract sra-metadata-freeze.json --data-dir . --from-lock ... --out hmp-sra-runs.tsv
 <cli> extract sra-metadata-freeze.json --data-dir . --accession ERP006808 \
       --profile salter --out salter-runs.tsv
+<cli> extract sra-metadata-freeze.json --data-dir . --from-lock isolate-clones.lock.json \
+      --profile clone --out clone-runs.tsv
 rm -rf ./sra-metadata-freeze
 ```
 
@@ -56,7 +58,9 @@ reads the accessions out of their keys. The specs that define what was synced al
 what is extracted, so the two cannot drift. The Salter rows are selected by study
 accession instead — nothing has been synced from `ERP006808` yet, so there is no lock to
 read them out of — and `--profile salter` adds the kit and dilution columns that the
-study wrote into a free-text sample alias rather than into any SRA field.
+study wrote into a free-text sample alias rather than into any SRA field. The clone rows
+are selected by the run accessions in `reference/isolate-clones`' lock, and `--profile clone`
+adds the organism, strain and per-strain cohort label.
 
 ## Parameters
 
@@ -68,6 +72,8 @@ study wrote into a free-text sample alias rather than into any SRA field.
 | `hmp_sra_runs_table` | `hmp-sra-runs.tsv`                            |
 | `salter_study`       | `ERP006808`                                   |
 | `salter_runs_table`  | `salter-runs.tsv`                             |
+| `clone_spec`         | `reference/isolate-clones`                    |
+| `clone_runs_table`   | `clone-runs.tsv`                              |
 
 ## Two traps
 

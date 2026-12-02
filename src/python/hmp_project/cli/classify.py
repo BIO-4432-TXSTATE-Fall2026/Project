@@ -51,6 +51,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p.add_argument("--n-boot", type=int, default=params.N_BOOT)
     p.add_argument("--min-rows-per-class", type=int, default=params.MIN_ROWS_PER_CLASS)
     p.add_argument("--min-genera-per-class", type=int, default=params.MIN_GENERA_PER_CLASS)
+    p.add_argument("--loci", choices=params.LOCI_CHOICES, default=params.LOCI)
     _seed(p)
     p.add_argument("--out-dir", type=Path, default=Path("."))
     p.set_defaults(handler=run_train)
@@ -116,6 +117,7 @@ def run_train(args: argparse.Namespace) -> None:
             n_boot=args.n_boot,
             min_rows_per_class=args.min_rows_per_class,
             min_genera_per_class=args.min_genera_per_class,
+            loci=args.loci,
         )
     except ValueError as error:
         raise SystemExit(str(error)) from None

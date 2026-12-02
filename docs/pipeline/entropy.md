@@ -106,12 +106,12 @@ Commit: `e674e21df4e4041c227628a8312d89d06454ef8c`
 `hmp_project entropy` wraps the library. Its subcommands share these inputs: `--alleles`
 (`alleles.tsv`), optionally `--spiked` and `--labels` together (`alleles-spiked.tsv` and
 `spike-labels.tsv`), `--panel` (`tr-panel.tsv`), `--samples` (`samples.tsv`, from
-`hmp_project samples`) and `--filter-summary` (`filter-summary.tsv`, whose `reads_seen` is
+`hmp_project samples`, whose rows have a `source` of `hmp`, `salter` or `clone`) and `--filter-summary` (`filter-summary.tsv`, whose `reads_seen` is
 each sample's depth). Each takes `--seed`.
 
 | Subcommand    | Writes                                                  | Does                                                    |
 | ------------- | ------------------------------------------------------- | ------------------------------------------------------- |
-| `tables`      | `locus-entropy.tsv`, `sample-locus-entropy.tsv`         | One row per cohort and locus (and again with stutter binning), and one per sample and locus |
+| `tables`      | `locus-entropy.tsv`, `sample-locus-entropy.tsv`, `depth-match.tsv` | One row per cohort and locus (and again with stutter binning), one per sample and locus, and one per depth-matched clone sample |
 | `stutter`     | `stutter-profile.tsv`                                   | The offset-from-mode profile of a clone                 |
 | `hypotheses`  | `h1.tsv`, `h2.tsv`                                      | The H1 and H2 tests                                     |
 | `sensitivity` | `sensitivity.tsv`                                       | The H1 headline across the `min_reads` by `min_samples` grid |
@@ -135,16 +135,32 @@ pixi run -e entropy python -m hmp_project entropy tables \
   --samples results/entropy/samples.tsv --filter-summary results/filter/filter-summary.tsv
 ```
 
-- **Cohorts.** `hmp:<site>`, `salter:<kit>`, `salter:all`, `water` (Salter runs with no kit)
-  and `spike:<batch>@<depth>`. In a spike cohort only the loci the spike contributed to count.
+- **Cohorts.** `hmp:<site>`, `salter:<kit>`, `salter:all`, `water` (Salter runs with no kit),
+  `clone:<site>` (a `source` of `clone` in `samples.tsv`, where `site` is the clone label such
+  as `Spyogenes-SF370`; a clone sample is in that cohort only) and `spike:<batch>@<depth>`.
+  In a spike cohort only the loci the spike contributed to count.
+- <a id="depth-matching"></a>**Depth matching.** Isolate runs are 100 to 300 times covered
+  while an HMP sample gives about 5 to 40 fragments per locus, and the diversity metrics
+  depend on depth, so every subcommand except `stutter` first thins each `clone` sample, once,
+  before any table is built. Each fragment is kept independently (binomial thinning) with a
+  per-sample fraction `f = min(1, T / m)`. `m` is the median fragment count over the sample's
+  loci with at least `entropy_min_reads` fragments, and `T` is the median fragment count over
+  HMP-source sample-locus pairs at non-shared `target` loci with at least
+  `entropy_min_reads` fragments, taken from the same allele table. The thinning is seeded from
+  `entropy_seed` and the sample name, so it is deterministic and does not depend on sample
+  order. Only `clone` samples are thinned; a clone that is already shallower than `T` keeps
+  all its fragments. With no HMP fragments at target loci there is nothing to match to, which
+  is an error. `depth-match.tsv` has one row per clone sample: `sample`, `cohort`,
+  `median_fragments_before`, `target` (`T`), `fraction` and `median_fragments_after`.
 - <a id="classes"></a>**Classes.** `hypotheses.classify` gives each locus-table row one class,
   and shared loci are excluded. `genuine` is an `hmp:*` cohort with role `target`.
   `contaminant` is a `spike:*` cohort with role `kit`, or a per-kit `salter:<kit>` cohort with
-  role `kit`. `control` is `salter:all` with role `bongori` only. Everything else (the
-  `salter:all` kit rows, the per-kit *S. bongori* rows) has no class, so no locus is counted
-  twice.
+  role `kit`. `control` is `salter:all` with role `bongori` only. `isolate` is a `clone:*` cohort with role `target`: a real clone of
+  a panel species, never `genuine`. Everything else (the `salter:all` kit rows, the per-kit
+  *S. bongori* rows) has no class, so no locus is counted twice.
 - **`locus-entropy.tsv`.** Per cohort and locus: the panel's genera, role, motif length, the
-  median depth, the number of eligible samples, `within_mean` and `within_median` (Chao-Shen
+  `poly_status` (`polymorphic` when any member genome of the locus is, else `ineligible`
+  when any is), the median depth, the number of eligible samples, `within_mean` and `within_median` (Chao-Shen
   entropy in nats), and for loci with enough samples the between-sample metrics `jsd_obs`,
   `jsd_null_mean`, `jsd_excess`, `p_perm` and `modal_entropy`. `binned` marks the rows computed
   with alleles within one motif unit of a sample's mode merged into it.
@@ -160,7 +176,11 @@ pixi run -e entropy python -m hmp_project entropy tables \
   `source` is `bongori`, or `spike` with `stutter_unmeasured` true when *S. bongori* in the
   Salter high-template runs gives fewer informative locus-samples than
   `entropy_stutter_min_locus_samples`.
-- **`h1.tsv`.** Rows by `analysis`.
+- **`h1.tsv`.** Rows by `analysis`. The `loci` column gives the locus set: `all` (every
+  panel locus the stage keeps) or `polymorphic` (only loci whose panel `poly_status` is
+  `polymorphic`, where host-to-host diversity can show). Every analysis below is run for both
+  sets; `measurable` and `tier_measurable` describe the panel and the spike design, not a
+  locus set, and appear once, with `loci` `all`.
   - `clone_by_genus` is the primary H1 test on real data. For each `hmp:<site>` cohort and
     genuine genus, a one-sided locus-level Mann-Whitney (genuine greater than control; normal
     approximation with tie correction) of the genuine loci of that genus against every
@@ -171,14 +191,24 @@ pixi run -e entropy python -m hmp_project entropy tables \
     of each side, so that a depth gap is visible. *S. bongori* is the only real clone with
     measurable data, so a result reads "genuine genus X is more diverse than the *S. bongori*
     clone", not as a general law about clones.
-  - `headline` is the genus-median comparison of genuine against `contaminant` and against the
-    `control`, per metric (`jsd_excess`, `modal_entropy`, `within_median`, and
+  - `isolate_clone_by_genus` is the same test with real isolate clones in place of the
+    control. For each `hmp:<site>` cohort and genus that has genuine rows and `isolate` rows
+    (every `clone:*` cohort) in that genus, the genuine loci of the genus are compared with
+    the isolate loci of the same genus (`other` is `isolate`), with the one-sided
+    Mann-Whitney, `auc`, `q` and `log_fragments_*` of `clone_by_genus`. A `pooled` row per
+    HMP cohort (`genus` is `pooled`) compares its genuine loci over those genera with all the
+    isolate loci of them. `q` is adjusted across the rows of one metric, pooled rows included.
+    The isolate rows are depth-matched (see Depth matching), so the comparison is not a depth
+    gap.
+  - `headline` is the genus-median comparison of genuine against `contaminant`, against the
+    `control` and against `isolate`, per metric (`jsd_excess`, `modal_entropy`, `within_median`, and
     `within_excess`), with the permutation (exact when enumerable) `p`, the `auc` and its
     bootstrap interval over genera; `u`, `p` and the interval are NA with fewer than two
     genera on a side. `within_excess` against the control is reported but not primary: the
     stutter profile is measured on the same *S. bongori* runs, so the null is fitted to the
     control and the comparison is circular.
-  - `mixed_model` is `metric ~ class + log(fragments) + motif_length + (1 | genus)` over loci
+  - `mixed_model` compares genuine with contaminant only; isolates are not in it. It is
+    `metric ~ class + log(fragments) + motif_length + (1 | genus)` over loci
     collapsed to one row per class and locus (median metric and median `log(reads /
     n_samples)` over the locus's cohort rows), since a locus recurs across spike batches and
     depths and across body sites; `n_loci` counts the collapsed rows.

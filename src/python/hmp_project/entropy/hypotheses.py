@@ -4,8 +4,9 @@
 survives falling depth. The unit is the genus, because loci within a genus are not
 independent. Classes come from :func:`classify`: ``genuine`` is a ``role=target`` locus in
 an HMP cohort, ``contaminant`` is a ``role=kit`` locus in a spike cohort or a per-kit Salter
-cohort, and ``control`` is a ``role=bongori`` locus in ``salter:all`` (so no locus is
-counted twice). Groups that span genera (``shared``) are left out.
+cohort, ``control`` is a ``role=bongori`` locus in ``salter:all`` (so no locus is
+counted twice), and ``isolate`` is a ``role=target`` locus in a ``clone:<site>`` cohort, a
+real clone of a panel species. Groups that span genera (``shared``) are left out.
 
 - :func:`headline`: genus medians of one metric, compared by an exact or permutation
   Mann-Whitney (the normal approximation is invalid with ties and few genera), with the AUC
@@ -46,7 +47,8 @@ NAN = float("nan")
 
 
 def classify(row: Mapping) -> str | None:
-    """``genuine``, ``contaminant`` or ``control`` for a locus-table row; ``None`` if unused."""
+    """``genuine``, ``contaminant``, ``control`` or ``isolate`` for a locus-table row; ``None``
+    if unused."""
     if str(row["shared"]).lower() == "true" or not row["genus"]:
         return None
     cohort, role = str(row["cohort"]), row["role"]
@@ -58,6 +60,8 @@ def classify(row: Mapping) -> str | None:
         return "contaminant"
     if cohort == "salter:all" and role == "bongori":
         return "control"
+    if cohort.startswith("clone:") and role == "target":
+        return "isolate"
     return None
 
 
@@ -96,7 +100,8 @@ def headline(
     n_boot: int = 2000,
     rng: np.random.Generator | None = None,
 ) -> dict[str, float]:
-    """Genus-median comparison of genuine against ``other`` (``contaminant`` or ``control``).
+    """Genus-median comparison of genuine against ``other`` (``contaminant``, ``control`` or
+    ``isolate``).
 
     ``p`` is a two-sided permutation p-value (exact when the label permutations can be
     enumerated). With fewer than two genera on either side, or when every value is the same,

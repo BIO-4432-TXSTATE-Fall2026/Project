@@ -5,9 +5,9 @@ nextflow_process {
     process "ENTROPY"
 
     // Stubbed: the estimators and the tables are tested in tests/python/entropy and
-    // tests/python/cli/test_entropy.py. This checks that every input is staged and both
+    // tests/python/cli/test_entropy.py. This checks that every input is staged and all
     // tables come back with their columns.
-    test("emits the locus and sample-locus tables") {
+    test("emits the locus, sample-locus and depth-match tables") {
         options "-stub"
 
         when {
@@ -34,6 +34,7 @@ nextflow_process {
             assert path(process.out.locus[0]).text.startsWith('cohort\tlocus_id\tgenera')
             assert path(process.out.locus[0]).text.contains('jsd_excess')
             assert path(process.out.sample[0]).text.startsWith('sample\tlocus_id\tdepth\treads')
+            assert path(process.out.depth_match[0]).text.startsWith('sample\tcohort\tmedian_fragments_before')
         }
     }
 }

@@ -6,7 +6,7 @@ nextflow_process {
 
     // Stubbed: the real script syncs a 2.3 GB catalog from S3. This checks the wiring,
     // that every manifest the extract needs is staged and both tables come back named.
-    test("emits both named tables") {
+    test("emits the three named tables") {
         options "-stub"
 
         when {
@@ -18,6 +18,8 @@ nextflow_process {
                 input[3] = 'hmp-sra-runs.tsv'
                 input[4] = 'ERP006808'
                 input[5] = 'salter-runs.tsv'
+                input[6] = file("${projectDir}/manifests/reference/isolate-clones.lock.json")
+                input[7] = 'clone-runs.tsv'
                 """
             }
         }
@@ -29,6 +31,8 @@ nextflow_process {
             assert process.out.salter[0].endsWith('salter-runs.tsv')
             // The kit and dilution columns are what the Salter table exists for.
             assert path(process.out.salter[0]).text.contains('kit\tdilution')
+            assert process.out.clone[0].endsWith('clone-runs.tsv')
+            assert path(process.out.clone[0]).text.contains('strain\tclone')
         }
     }
 }

@@ -4,8 +4,10 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
 ``--spiked`` and ``--labels`` for the spike-in mixes), the panel, ``samples.tsv`` (see
 ``hmp_project samples``) and ``filter-summary.tsv``:
 
-- ``tables``: ``locus-entropy.tsv`` (per cohort and locus, with the stutter-binned rows too)
-  and ``sample-locus-entropy.tsv``.
+- ``tables``: ``locus-entropy.tsv`` (per cohort and locus, with the stutter-binned rows too),
+  ``sample-locus-entropy.tsv`` and ``depth-match.tsv``. Every subcommand but ``stutter``
+  first thins the ``clone`` samples to the HMP fragment depth (see
+  :func:`hmp_project.entropy.tables.depth_match`).
 - ``stutter``: ``stutter-profile.tsv``, from *S. bongori* in the Salter high-template runs;
   too few informative locus-samples is an error. ``spike-mix`` reads it, so it comes before
   the spike-ins.
@@ -64,6 +66,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     _thresholds(p)
     p.add_argument("--out-locus", type=Path, default=Path("locus-entropy.tsv"))
     p.add_argument("--out-sample", type=Path, default=Path("sample-locus-entropy.tsv"))
+    p.add_argument("--out-depth-match", type=Path, default=Path("depth-match.tsv"))
     p.set_defaults(handler=run_tables)
 
     p = sub.add_parser("stutter", help="the stutter profile")
@@ -133,7 +136,10 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p.set_defaults(handler=run_premise)
 
 
-def _load(args: argparse.Namespace):
+def _load(args: argparse.Namespace, *, match_depth: bool = True):
+    """The samples and the panel's selected loci. With ``match_depth`` the ``clone:`` samples
+    are thinned to the HMP fragment depth once here, so every table sees the thinned data;
+    the depth-match rows are returned as the third value."""
     from hmp_project.entropy import tables
 
     spiked, labels = getattr(args, "spiked", None), getattr(args, "labels", None)
@@ -144,9 +150,14 @@ def _load(args: argparse.Namespace):
             args.alleles, args.samples, args.filter_summary, spiked, labels
         )
         everything = tables.read_panel(args.panel)
+        matching: list[dict] = []
+        if match_depth:
+            samples, matching = tables.depth_match(
+                samples, everything, min_reads=args.min_reads, seed=args.seed
+            )
     except ValueError as error:
         raise SystemExit(str(error)) from None
-    return tables.restrict(samples, everything), tables.selected_loci(everything)
+    return tables.restrict(samples, everything), tables.selected_loci(everything), matching
 
 
 def _options(args: argparse.Namespace) -> dict:
@@ -164,7 +175,7 @@ def run_tables(args: argparse.Namespace) -> None:
 
     from hmp_project.entropy import tables
 
-    samples, panel = _load(args)
+    samples, panel, matching = _load(args)
     rng = np.random.default_rng(args.seed)
     options = _options(args)
     rows = tables.locus_table(samples, panel, rng=rng, **options)
@@ -176,13 +187,17 @@ def run_tables(args: argparse.Namespace) -> None:
         tables.SAMPLE_LOCUS_COLUMNS,
         tables.sample_locus_table(samples, motifs),
     )
-    print(f"{n} locus rows -> {args.out_locus}; {m} sample-locus rows -> {args.out_sample}")
+    k = tables.write_tsv(args.out_depth_match, tables.DEPTH_MATCH_COLUMNS, matching)
+    print(
+        f"{n} locus rows -> {args.out_locus}; {m} sample-locus rows -> {args.out_sample}; "
+        f"{k} depth-matched clone samples -> {args.out_depth_match}"
+    )
 
 
 def run_stutter(args: argparse.Namespace) -> None:
     from hmp_project.entropy import stutter, tables
 
-    samples, panel = _load(args)
+    samples, panel, _ = _load(args, match_depth=False)
     try:
         profile = stutter.build_stutter_profile(
             {s.name: s.loci for s in samples},
@@ -207,7 +222,7 @@ def run_hypotheses(args: argparse.Namespace) -> None:
 
     from hmp_project.entropy import analysis, stutter, tables
 
-    samples, panel = _load(args)
+    samples, panel, _ = _load(args)
     meta = tables.read_sample_table(args.samples)
     profile = stutter.read_profile(args.stutter_profile)
     rng = np.random.default_rng(args.seed)
@@ -236,7 +251,7 @@ def run_sensitivity(args: argparse.Namespace) -> None:
 
     from hmp_project.entropy import analysis
 
-    samples, panel = _load(args)
+    samples, panel, _ = _load(args)
     rows = analysis.sensitivity_rows(
         samples,
         panel,

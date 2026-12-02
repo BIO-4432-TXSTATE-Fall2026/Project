@@ -90,7 +90,8 @@ def common(d, spike=False):
 def run_all(d, seed=1):
     base = ["entropy"]
     main([*base, "tables", *common(d), *FAST, "--seed", str(seed),
-          "--out-locus", str(d / "locus.tsv"), "--out-sample", str(d / "sample.tsv")])  # fmt: skip
+          "--out-locus", str(d / "locus.tsv"), "--out-sample", str(d / "sample.tsv"),
+          "--out-depth-match", str(d / "depth-match.tsv")])  # fmt: skip
     main([*base, "stutter", *common(d), "--min-locus-samples", "5", "--seed", str(seed),
           "--out", str(d / "stutter.tsv")])  # fmt: skip
     main([*base, "hypotheses", *common(d), *FAST, "--seed", str(seed),
@@ -131,6 +132,8 @@ def test_hypotheses_and_sensitivity_commands(inputs):
     assert {"headline", "titration", "measurable", "clone_by_genus"} <= analyses
     headline = [r for r in h1 if r["analysis"] == "headline" and r["metric"] == "jsd_excess"]
     assert {r["binned"] for r in headline} == {"false", "true"}
+    assert {r["loci"] for r in h1} == {"all", "polymorphic"}
+    assert {r["loci"] for r in h1 if r["analysis"] == "measurable"} == {"all"}
     assert {r["fraction"] for r in h1 if r["analysis"] == "titration"} == {"1", "0.5"}
     assert {r["other"] for r in h1 if r["analysis"] == "titration"} == {"contaminant", "control"}
     clone = [r for r in h1 if r["analysis"] == "clone_by_genus"]
@@ -151,10 +154,39 @@ def test_hypotheses_and_sensitivity_commands(inputs):
     }  # fmt: skip
 
 
+def add_clones(d):
+    """Two deep isolate samples of genus G1 added to the inputs."""
+    with (d / "samples.tsv").open("a") as f:
+        f.write("CL1\tclone\tSpyo-A\tX\t\t\nCL2\tclone\tSpyo-A\tX\t\t\n")
+    with (d / "summary.tsv").open("a") as f:
+        f.write("CL1\t90000\nCL2\t90000\n")
+    with (d / "alleles.tsv").open("a") as f:
+        for name in ("CL1", "CL2"):
+            for i in range(2):
+                f.write(f"{name}\tTG1{i}\t30\t400\n{name}\tTG1{i}\t36\t100\n")
+
+
+def test_clone_samples_are_depth_matched_before_every_table(inputs):
+    add_clones(inputs)
+    run_all(inputs)
+    matched = read(inputs / "depth-match.tsv")
+    assert [r["sample"] for r in matched] == ["CL1", "CL2"]
+    assert {r["cohort"] for r in matched} == {"clone:Spyo-A"}
+    assert all(float(r["fraction"]) < 0.1 for r in matched)
+    assert all(float(r["median_fragments_after"]) < 40 for r in matched)
+    locus = read(inputs / "locus.tsv")
+    clone = [r for r in locus if r["cohort"] == "clone:Spyo-A"]
+    assert clone and {r["role"] for r in clone} == {"target"}
+    sample = [r for r in read(inputs / "sample.tsv") if r["sample"] == "CL1"]
+    assert sample and all(int(r["reads"]) < 100 for r in sample)
+    assert {r["analysis"] for r in read(inputs / "h1.tsv")} >= {"isolate_clone_by_genus"}
+
+
 def test_spike_cohorts_enter_the_tables_and_h2(inputs):
     d = inputs
     main(["entropy", "tables", *common(d, spike=True), *FAST,
-          "--out-locus", str(d / "locus.tsv"), "--out-sample", str(d / "sample.tsv")])  # fmt: skip
+          "--out-locus", str(d / "locus.tsv"), "--out-sample", str(d / "sample.tsv"),
+          "--out-depth-match", str(d / "depth-match.tsv")])  # fmt: skip
     cohorts = {r["cohort"] for r in read(d / "locus.tsv")}
     assert {"spike:b1@1000", "spike:b2@1000"} <= cohorts
     main(["entropy", "stutter", *common(d), "--min-locus-samples", "5",
@@ -187,6 +219,11 @@ def test_spike_cohorts_enter_the_tables_and_h2(inputs):
     spike = {r["test"]: r for r in read(d / "h2.tsv")}["spike_by_batch"]
     assert spike["n"] == "12" and spike["n_groups"] == "2"
     assert float(spike["r2"]) > 0.9 and float(spike["p"]) < 0.2
+
+
+def test_depth_match_is_empty_without_clones(inputs):
+    run_all(inputs)
+    assert read(inputs / "depth-match.tsv") == []
 
 
 def test_seed_makes_the_tables_reproducible(inputs):

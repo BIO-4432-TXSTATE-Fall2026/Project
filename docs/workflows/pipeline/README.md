@@ -114,7 +114,9 @@ decompressed FASTQ parks ~25 GB per sample in `work/`.
 ### The entropy part
 
 `SAMPLE_TABLE` joins the body-site lockfiles, Salter's lockfile and the derived run tables
-(`data/derived/{hmp-sra-runs,salter-runs}.tsv`) into `samples.tsv`. `ENTROPY` and `STUTTER` read
+(`data/derived/{hmp-sra-runs,salter-runs}.tsv`) into `samples.tsv`. With
+`samples_clone_spec` set it adds the clone runs from that spec's lockfile and
+`data/derived/clone-runs.tsv`, one `clone` row per run labelled with its strain. `ENTROPY` and `STUTTER` read
 it with the published alleles, spike mixes, panel and `filter-summary.tsv` (whose
 `reads_seen` is each sample's depth); `HYPOTHESES` reads their tables and
 `data/derived/salter-concentration.tsv`. All four run in the `entropy` image, which is the
@@ -503,6 +505,7 @@ reads to the caller directly.
 | `spike_hosts`          | null                 | Comma-separated samples to mix into; null is the samples matching `spike_host_pattern` |
 | `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 | `samples_salter_spec`  | `contaminants/salter-reads` | The spec whose lockfile lists Salter's runs for `SAMPLE_TABLE`; the HMP samples are `hmp_sample_locks` |
+| `samples_clone_spec`   | `null` | The spec whose lockfile lists the clone runs for `SAMPLE_TABLE`, e.g. `reference/isolate-clones`; `null` adds none |
 | `entropy_*`            | pre-registered       | The entropy thresholds and seed; each is described in `docs/pipeline/entropy.md` |
 | `premise_*`            | pre-registered       | The premise gate's thresholds and seed, described in `docs/pipeline/premise.md`; `premise_control_alleles` and `premise_control_groups` (null) name the method controls' files |
 | `gihawi_labels_table`  | `gihawi-labels.tsv`  | The file of `data/derived/` holding Gihawi's inflated and other genera, for the transfer test |

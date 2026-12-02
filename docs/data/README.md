@@ -17,6 +17,7 @@ gives, so the file always matches what the code produces.
 | ----- | ------ | ---- |
 | `hmp-sra-runs.tsv` | SRA run metadata freeze | [`hmp-sra-runs.md`](derived/hmp-sra-runs.md) |
 | `salter-runs.tsv` | SRA run metadata freeze | [`salter-runs.md`](derived/salter-runs.md) |
+| `clone-runs.tsv` | SRA run metadata freeze | [`clone-runs.md`](derived/clone-runs.md) |
 | `salter-concentration.tsv` | Salter et al. (2014) additional file | [`salter-concentration.md`](derived/salter-concentration.md) |
 | `gihawi-labels.tsv` | Gihawi et al. (2023) supplement | [`gihawi-labels.md`](derived/gihawi-labels.md) |
 

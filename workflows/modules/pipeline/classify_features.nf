@@ -1,7 +1,7 @@
 // Pipeline: the classifier's feature table, one row per cohort and locus. The headline
 // features are the entropy tables' diversity and batch metrics, labelled by the spike-in
-// truth, with a stutter-simulated null; the intrinsic ones come from the panel. See
-// `hmp_project classify features` and docs/pipeline/classify.md.
+// and isolate-clone truth, with a stutter-simulated null; the intrinsic ones come from the
+// panel. See `hmp_project classify features` and docs/pipeline/classify.md.
 process CLASSIFY_FEATURES {
     label 'classify'
 
@@ -27,6 +27,6 @@ process CLASSIFY_FEATURES {
 
     stub:
     """
-    printf 'cohort\\tlocus_id\\tgenus\\trole\\tsplit\\tlabel\\tlog_fragments\\twithin_excess\\tjsd_excess\\tp_perm\\tmodal_entropy\\tpurity\\trep_over_motif\\tmotif_gc\\tmotif_length\\n' > features.tsv
+    printf 'cohort\\tlocus_id\\tgenus\\trole\\tpoly_status\\tsplit\\tlabel\\tlog_fragments\\twithin_excess\\tjsd_excess\\tp_perm\\tmodal_entropy\\tpurity\\trep_over_motif\\tmotif_gc\\tmotif_length\\n' > features.tsv
     """
 }

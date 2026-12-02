@@ -91,7 +91,8 @@ def inputs(tmp_path):
         "--filter-summary", str(tmp_path / "summary.tsv"),
     ]  # fmt: skip
     main(["entropy", "tables", *entropy, *FAST, "--out-locus", str(tmp_path / "locus.tsv"),
-          "--out-sample", str(tmp_path / "sample.tsv")])  # fmt: skip
+          "--out-sample", str(tmp_path / "sample.tsv"),
+          "--out-depth-match", str(tmp_path / "depth-match.tsv")])  # fmt: skip
     main(["entropy", "stutter", *entropy[:2], *entropy[6:], "--min-locus-samples", "5",
           "--out", str(tmp_path / "stutter.tsv")])  # fmt: skip
     return tmp_path
@@ -154,11 +155,25 @@ def test_train_command_writes_every_table(inputs):
     names = {"cv", "scores", "shap", "shap-summary", "genus-calls", "ablation"}
     assert {p.stem for p in out.glob("*.tsv")} == names
     cv = read(out / "cv.tsv")
-    assert {r["unit"] for r in cv} == {"genus", "pooled"}
+    assert {r["unit"] for r in cv} == {"genus", "pooled", "source"}
+    assert {r["source"] for r in cv if r["unit"] == "source"} == {"spike", "salter_bongori"}
     assert {r["genus"] for r in cv if r["unit"] == "genus"} >= {"G1", "K1", "K2"}
     assert len(read(out / "scores.tsv")) == len(read(inputs / "features.tsv"))
     assert {r["feature"] for r in read(out / "shap-summary.tsv")} == set(features.HEADLINE)
     assert {r["model"] for r in read(out / "genus-calls.tsv")} == {"isolation_forest"}
+
+
+def test_train_loci_all_keeps_the_bongori_clone_out_of_training(inputs):
+    run_features(inputs, inputs / "features.tsv")
+    for loci in ("all", "polymorphic"):
+        main(["classify", "train", "--features", str(inputs / "features.tsv"), "--n-boot", "10",
+              "--loci", loci, "--out-dir", str(inputs / loci)])  # fmt: skip
+    kinds = {
+        loci: {r["score_kind"] for r in read(inputs / loci / "scores.tsv")
+               if r["split"] == "salter_bongori"}
+        for loci in ("all", "polymorphic")
+    }  # fmt: skip
+    assert kinds["all"] == {"final"} and "oof" in kinds["polymorphic"]
 
 
 def test_seed_makes_every_table_byte_identical(inputs):

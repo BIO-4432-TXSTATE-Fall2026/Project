@@ -20,6 +20,7 @@ rules are those of the library and CLI as committed at the SHA recorded at the e
 | `N_BOOT` | `classify_n_boot` | 1000 | bootstrap resamples of genera for the AUROC and AUPRC intervals |
 | `N_SIM` | `classify_n_sim` | 200 | clones per stutter-null cell for `within_excess` |
 | `DECONTAM_THRESHOLD` | `classify_decontam_threshold` | 0.1 | `decontam::isContaminant` threshold (its default) |
+| `LOCI` | `classify_loci` | `polymorphic` | locus set the model trains, cross-validates and calls on: `polymorphic` or `all` (see [Locus set](#locus-set)) |
 
 `GB_PARAMS` are the LightGBM settings: shallow trees and few rounds because there are few
 genera, with no tuning. They are in `params.py` only, not in `nextflow.config`.
@@ -43,17 +44,34 @@ genera, with no tuning. They are in `params.py` only, not in `nextflow.config`.
 The classes are those of `entropy.hypotheses.classify`, so the H1 tests and the classifier
 agree. Shared loci are excluded.
 
-| Label | Cohort | Locus role |
-|---|---|---|
-| 1 | `spike:<batch>@<depth>` | `kit` |
-| 0 | `hmp:*` | `target` |
+| Label | Source | Cohort | Locus role | Used when |
+|---|---|---|---|---|
+| 1 | `spike` | `spike:<batch>@<depth>` | `kit` | always |
+| 1 | `isolate` | `clone:<site>` | `target` | always |
+| 1 | `salter_bongori` | `salter:all` | `bongori` | `LOCI = polymorphic` only |
+| 0 | | `hmp:*` | `target` | always |
 
-Every other row is not trained on. Each feature row has a `split`: `train` (the labelled rows
-above), `salter_kit` (a `salter:<kit>` cohort at a `kit` locus, the real contaminants; the
+The `isolate` rows are real clones of panel species (deep runs of one strain, depth-matched to
+HMP by the entropy stage, see `docs/pipeline/entropy.md`), at the `target` loci of genera that
+also have genuine HMP rows. `salter_bongori` is a real clone too. Every other row is not
+trained on. Each feature row has a `split`: `train` (the labelled rows above, except
+`salter_bongori`), `salter_kit` (a `salter:<kit>` cohort at a `kit` locus, the real contaminants; the
 `salter:all` cohort is not one), `salter_bongori` (the `salter:all` cohort at a `bongori`
-locus: *S. bongori* across all Salter runs, the one real clone with measurable data) and
+locus: *S. bongori* across all Salter runs, a real clone; trained on as label 1 with
+`LOCI = polymorphic`, otherwise only scored) and
 `hmp_other` (an HMP cohort at any other non-shared role, scored for the transfer test).
 `water` is skipped, and no (cohort, locus) row appears twice.
+
+### Locus set
+
+<a id="locus-set"></a>`features.tsv` carries each locus's panel `poly_status`. `LOCI`
+(`classify train --loci`) restricts every row `train` sees to one locus set before anything is
+trained: `polymorphic` keeps the rows whose `poly_status` is `polymorphic`, `all` keeps every
+row. The restriction covers the training rows, the cross-validation, the threshold and the
+genus calls, and the held-out splits are scored on the same locus set. With `polymorphic` the
+`salter_bongori` rows are trained on as label 1, so the clone class can reach 3 genera;
+leave-one-genus-out still scores *Salmonella* out of fold. With `all` they are only scored.
+`log_fragments` stays out of the model.
 
 ### Measurability
 
@@ -79,10 +97,11 @@ to show how much the score is inflated by genus identity.
 
 ### Validation
 
-- **Held-out sets.** `salter_kit` (real kit contaminants), `salter_bongori` (the real clone)
-  and `hmp_other` are never trained on. Each is scored by the model fitted on every training
-  row. Per-kit Salter rows are largely unmeasurable, so `salter_bongori` is the out-of-sample
-  check: a model that learned the clone signature should score it contaminant-like, and its
+- **Held-out sets.** `salter_kit` (real kit contaminants) and `hmp_other` are never trained
+  on, and `salter_bongori` is not under `LOCI = all`. Each is scored by the model fitted on
+  every training row. Per-kit Salter rows are largely unmeasurable, so the real clones
+  (`isolate` and `salter_bongori`) are the out-of-sample check through their per-source AUROC
+  rows: a model that learned the clone signature should score them contaminant-like. Their
   rows are in `scores.tsv` and `genus-calls.tsv`.
 - **Cross-validation.** Leave one genus out, so no genus is in both the training and the test
   fold. Kit and target genera are disjoint, so a held-out genus has a single class; the
@@ -93,6 +112,11 @@ to show how much the score is inflated by genus identity.
   fitted on the label-0 rows only, with missing values filled by their medians, and is also
   cross-validated by genus. SHAP values come from the boosting model fitted on all training
   rows.
+
+- **Per-source AUROC.** The out-of-fold AUROC and AUPRC of the label-0 rows against each
+  label-1 source on its own (`spike`, `isolate`, `salter_bongori`, those present), with the
+  same bootstrap intervals over genera. They are the `source` rows of `cv.tsv` and show
+  whether the model separates real clones and not only simulated ones.
 
 ### Headline and fallback
 
@@ -181,6 +205,19 @@ these changes were made, so they are deviations from the registered rules, not p
   its counts; its Salter genus calls include `salter:all`.
 - The transfer test is read as a should-not-flag check.
 
+### Amendment after the pilot's all-loci result
+
+`LOCI = polymorphic` and the clone labels (`isolate` and, under `polymorphic`,
+`salter_bongori`) were set after the pilot's all-loci result had been seen. In that result the
+all-loci headline was flat. At loci with `poly_status` `polymorphic`, HMP genuine rows had a
+median `jsd_excess` of 0.24 (76% above 0, 146 rows) against 0 for the *S. bongori* clone (0%
+above 0, 102 rows); at `ineligible` loci, which belong to species with too few genomes to test
+polymorphism, genuine rows had a median of 0 (15% above 0, 1,510 rows). TR loci untested for
+polymorphism cannot show host-to-host diversity in either class, so keeping them dilutes the
+genuine class with rows that look clonal for lack of a test, not of diversity. The restriction
+and the added real-clone labels are therefore an amendment to the registered rules and are
+reported as one; `LOCI = all` reproduces the registered behaviour.
+
 ### Fix after freezing
 
 The first classify run stopped in `DECONTAM`: five Salter runs (CAMBIO 4 to 6, QIAGEN 5 and
@@ -227,14 +264,16 @@ pixi run -e classify python -m hmp_project classify train \
   --features results/classify/features.tsv --out-dir results/classify
 ```
 
-- **`features.tsv`.** `cohort`, `locus_id`, `genus`, `role`, `split`, `label`,
+- **`features.tsv`.** `cohort`, `locus_id`, `genus`, `role`, `poly_status`, `split`, `label`,
   `log_fragments`, the four headline features and the four intrinsic ones. `label` is empty
   outside the `train` split.
-- **`cv.tsv`.** Per model, a row per held-out genus (`mean_score`, `n_rows`) and a `pooled`
-  row with `auroc`, `auprc` and their intervals. `headline` marks the headline model's rows
+- **`cv.tsv`.** Per model, a row per held-out genus (`mean_score`, `n_rows`), a `pooled`
+  row with `auroc`, `auprc` and their intervals, and a `source` row per label-1 source
+  (`source` is `spike`, `isolate` or `salter_bongori`; `n_rows` and `n_genera` count the
+  label-0 rows and that source's rows, `mean_score` is the source's). `headline` marks the headline model's rows
   and `note` gives the reason when the fallback applied.
 - **`scores.tsv`.** Per row, `score_gb`, `score_if` and the headline `score`. `score_kind` is
-  `oof` for training rows and `final` for every other row.
+  `oof` for training rows (the `salter_bongori` rows too under `LOCI = polymorphic`) and `final` for every other row.
 - **`shap.tsv`, `shap-summary.tsv`.** The SHAP value of each headline feature for each row,
   and the mean absolute value per feature, ranked.
 - **`genus-calls.tsv`.** Per cohort and genus: the median score, the threshold and `flagged`.
@@ -260,6 +299,7 @@ the command option of the same meaning.
 | `classify_seed` | `--seed` on every subcommand |
 | `classify_min_rows_per_class`, `classify_min_genera_per_class` | `--min-rows-per-class`, `--min-genera-per-class` (`train`) |
 | `classify_n_boot` | `--n-boot` (`train`) |
+| `classify_loci` | `--loci` (`train`) |
 | `classify_n_sim` | `--n-sim` (`features`) |
 | `classify_decontam_threshold` | `--threshold` (`frequency.R`) |
 | `gihawi_labels_table` | the file of `data/derived/` given to `transfer --gihawi` |

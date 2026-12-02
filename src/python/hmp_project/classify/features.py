@@ -4,13 +4,18 @@ Inputs are ``locus-entropy.tsv`` (the rows with ``binned`` false), ``sample-locu
 ``stutter-profile.tsv``, the panel, ``samples.tsv`` and ``spike-labels.tsv``. Only non-shared
 loci are used. Each row gets a ``split``, which says how the model treats it:
 
-- ``train``: a spike cohort at a ``kit`` locus (``label`` 1) or an HMP cohort at a ``target``
-  locus (``label`` 0); the classes are those of :func:`hmp_project.entropy.hypotheses.classify`,
-  so H1 and the classifier agree.
+- ``train``: a spike cohort at a ``kit`` locus (``label`` 1), a ``clone:<site>`` cohort at a
+  ``target`` locus (``label`` 1, a real isolate clone) or an HMP cohort at a ``target`` locus
+  (``label`` 0); the classes are those of :func:`hmp_project.entropy.hypotheses.classify`, so
+  H1 and the classifier agree.
 - ``salter_kit``: a ``salter:<kit>`` cohort at a ``kit`` locus, the real contaminants.
-- ``salter_bongori``: the ``salter:all`` cohort at a ``bongori`` locus, the one real clone with
-  measurable data; a model that learned the clone signature should score it contaminant-like.
+- ``salter_bongori``: the ``salter:all`` cohort at a ``bongori`` locus, a real clone. It is
+  scored, and :func:`hmp_project.classify.model.train` also trains on it as label 1 when the
+  ``polymorphic`` locus set is used.
 - ``hmp_other``: an HMP cohort at any other role, scored for the transfer test.
+
+``poly_status`` is the locus's panel status; ``model.train`` restricts its rows to the
+``LOCI`` setting with it.
 
 Only measurable rows are kept: a cohort and locus with at least ``entropy.params.MIN_SAMPLES``
 eligible samples, the condition under which ``locus-entropy.tsv`` has between-sample metrics
@@ -55,12 +60,16 @@ COLUMNS = (
     "locus_id",
     "genus",
     "role",
+    "poly_status",
     "split",
     "label",
     "log_fragments",
     *HEADLINE,
     *INTRINSIC,
 )
+
+#: The sources of label-1 rows, as :func:`source_of` names them.
+SOURCES = ("spike", "isolate", "salter_bongori")
 
 #: Blanks have no class.
 SKIPPED_COHORTS = ("water",)
@@ -114,6 +123,8 @@ def _split(row: Mapping) -> tuple[str, int | None] | None:
     kind = hypotheses.classify(row)
     if kind == "genuine":
         return "train", 0
+    if kind == "isolate":
+        return "train", 1
     if kind == "contaminant":
         return ("train", 1) if cohort.startswith("spike:") else ("salter_kit", None)
     if kind == "control":
@@ -121,6 +132,17 @@ def _split(row: Mapping) -> tuple[str, int | None] | None:
     if cohort.startswith("hmp:") and str(row["shared"]).lower() != "true" and row["genus"]:
         return "hmp_other", None
     return None
+
+
+def source_of(row: Mapping) -> str | None:
+    """Where a label-1 candidate row comes from (:data:`SOURCES`): a ``spike:`` cohort, a
+    ``clone:`` cohort (``isolate``) or the ``salter_bongori`` split; ``None`` for the rest."""
+    cohort = str(row["cohort"])
+    if cohort.startswith("spike:"):
+        return "spike"
+    if cohort.startswith("clone:"):
+        return "isolate"
+    return "salter_bongori" if row["split"] == "salter_bongori" else None
 
 
 def build_features(
@@ -176,6 +198,7 @@ def build_features(
                 "locus_id": locus,
                 "genus": row["genus"],
                 "role": row["role"],
+                "poly_status": row["poly_status"],
                 "split": assigned[0],
                 "label": "" if assigned[1] is None else assigned[1],
                 "log_fragments": math.log(fragments) if fragments > 0 else NAN,

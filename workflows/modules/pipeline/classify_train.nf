@@ -12,6 +12,7 @@ process CLASSIFY_TRAIN {
     val min_rows_per_class
     val min_genera_per_class
     val n_boot
+    val loci               // polymorphic or all
     val seed
 
     output:
@@ -28,14 +29,14 @@ process CLASSIFY_TRAIN {
     ${params.cli} classify train --features ${features} \\
         --min-rows-per-class ${min_rows_per_class} \\
         --min-genera-per-class ${min_genera_per_class} --n-boot ${n_boot} \\
-        --seed ${seed} --out-dir .
+        --loci ${loci} --seed ${seed} --out-dir .
     ${params.cli} classify transfer --genus-calls genus-calls.tsv --gihawi ${gihawi} \\
         --seed ${seed} --out transfer.tsv
     """
 
     stub:
     """
-    printf 'model\\tunit\\tgenus\\tlabel\\tn_rows\\tn_genera\\tmean_score\\tauroc\\tauroc_lo\\tauroc_hi\\tauprc\\tauprc_lo\\tauprc_hi\\theadline\\tnote\\n' > cv.tsv
+    printf 'model\\tunit\\tsource\\tgenus\\tlabel\\tn_rows\\tn_genera\\tmean_score\\tauroc\\tauroc_lo\\tauroc_hi\\tauprc\\tauprc_lo\\tauprc_hi\\theadline\\tnote\\n' > cv.tsv
     printf 'cohort\\tlocus_id\\tgenus\\trole\\tsplit\\tlabel\\tscore_gb\\tscore_if\\tscore\\tscore_kind\\n' > scores.tsv
     printf 'cohort\\tlocus_id\\tshap_within_excess\\tshap_jsd_excess\\tshap_p_perm\\tshap_modal_entropy\\n' > shap.tsv
     printf 'feature\\tmean_abs_shap\\trank\\n' > shap-summary.tsv

@@ -9,10 +9,11 @@ from typing import Any, ClassVar
 
 from hmp_project.datasets.base import FileProfile, Profile, S3Dataset
 
-# The identifying accessions of a row, searched without parsing it. Rows that match
-# neither are the overwhelming majority, and parsing all of them is the slow part.
+# The identifying accessions of a row (run, sample, study), searched without parsing it.
+# Rows that match none are the overwhelming majority, and parsing all of them is the slow part.
 SAMPLE = re.compile(rb'"sample_acc"\s*:\s*"([^"]+)"')
 STUDY = re.compile(rb'"sra_study"\s*:\s*"([^"]+)"')
+RUN = re.compile(rb'"acc"\s*:\s*"([^"]+)"')
 
 # Source field -> column name. Renamed where the source name says less than it could.
 FIELDS = {
@@ -66,6 +67,23 @@ def _salter(row: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def _clone(row: dict[str, Any]) -> dict[str, str]:
+    """The organism, strain and cohort label of a run of one bacterial strain.
+
+    ``strain`` is the sample's ``strain_sam`` attribute, or the words of ``organism`` after
+    the binomial when the submitter left it out ("Porphyromonas gingivalis W50" gives W50).
+    ``clone`` is ``<Genus initial><species epithet>-<strain>``, safe in a file name and as
+    a cohort label: ``Spyogenes-SF370``. The strain keeps its letters and digits, upper-cased,
+    so the submitters' spellings "M3-b" and "Tigr4" meet the strains' names M3B and TIGR4.
+    """
+    organism = str(row.get("organism") or "")
+    words = organism.split()
+    strain = _attribute(row, "strain_sam") or " ".join(words[2:])
+    label = re.sub(r"[^A-Za-z0-9]", "", strain).upper()
+    clone = f"{words[0][0]}{words[1]}-{label}" if len(words) >= 2 and label else ""
+    return {"organism": organism, "strain": strain, "clone": clone}
+
+
 class SRAMetadataDataset(S3Dataset):
     """NCBI Sequence Read Archive metadata from the AWS Open Data bucket.
 
@@ -89,7 +107,8 @@ class SRAMetadataDataset(S3Dataset):
     BUCKETS: ClassVar[dict[str, str]] = {"us-east-1": "sra-pub-metadata-us-east-1"}
     EXTRACT_COLUMNS: ClassVar[tuple[str, ...]] = tuple(FIELDS.values())
     EXTRACT_PROFILES: ClassVar[dict[str, Profile]] = {
-        "salter": Profile(("alias", "kit", "dilution"), _salter)
+        "salter": Profile(("alias", "kit", "dilution"), _salter),
+        "clone": Profile(("organism", "strain", "clone"), _clone),
     }
 
     def extract(
@@ -99,21 +118,20 @@ class SRAMetadataDataset(S3Dataset):
         *,
         profile: Profile | FileProfile | None = None,
     ) -> Iterator[dict[str, str]]:
-        """Yield the rows of the JSON Lines file at ``path`` whose sample or study is in
+        """Yield the rows of the JSON Lines file at ``path`` whose run, sample or study is in
         ``accessions``, with ``profile``'s columns appended if it is given.
 
         A sample's rows are not all alike: an HMP sample carries its 16S amplicon runs
         alongside its WGS runs, so ``platform`` and ``assay_type`` are kept for callers to
-        filter on. Rows naming neither a sample nor a study are skipped rather than parsed.
+        filter on. Rows naming none of a run, a sample and a study are skipped rather than parsed.
         """
         if isinstance(profile, FileProfile):
             raise ValueError("this catalog has no file-table profiles; its profiles add columns")
         with gzip.open(path, "rb") as f:
             for line in f:
-                sample, study = SAMPLE.search(line), STUDY.search(line)
-                if not (
-                    (sample and sample.group(1).decode() in accessions)
-                    or (study and study.group(1).decode() in accessions)
+                if not any(
+                    (found := pattern.search(line)) and found.group(1).decode() in accessions
+                    for pattern in (RUN, SAMPLE, STUDY)
                 ):
                     continue
                 row = json.loads(line)

@@ -46,6 +46,11 @@ def test_classify():
     assert hypotheses.classify(row("hmp:stool", "S", "bongori", 0)) is None
     assert hypotheses.classify(row("hmp:stool", "G", "target", 0, shared="true")) is None
     assert hypotheses.classify(row("hmp:stool", "G", "kit", 0)) is None
+    assert hypotheses.classify(row("clone:Spyogenes-SF370", "G", "target", 0)) == "isolate"
+    assert (
+        hypotheses.classify(row("clone:Spyogenes-SF370", "G", "target", 0, shared="true")) is None
+    )
+    assert hypotheses.classify(row("clone:Spyogenes-SF370", "G", "kit", 0)) is None
 
 
 def test_headline_separates_clear_gap_and_not_a_null():

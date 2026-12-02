@@ -1,0 +1,400 @@
+{
+  "spec": "reference/isolate-clones.json",
+  "dataset": "sra",
+  "source": "s3://sra-pub-run-odp/sra/",
+  "files": [
+    {
+      "key": "sra/DRR035018/DRR035018",
+      "size": 159856398,
+      "etag": "8075ce3e5b7427daf1c8989918de7178-20",
+      "last_modified": "2021-03-06T07:59:22Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035020/DRR035020",
+      "size": 165587098,
+      "etag": "aeeeea20e9a290683c92f915454a2d40-20",
+      "last_modified": "2021-02-27T10:54:14Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035022/DRR035022",
+      "size": 218305113,
+      "etag": "1ac9070db5a46329e23c2268632e30ac-27",
+      "last_modified": "2021-02-15T23:37:48Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035023/DRR035023",
+      "size": 112696400,
+      "etag": "55516646b99781359b497d77fc089883-14",
+      "last_modified": "2021-03-22T21:33:17Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035025/DRR035025",
+      "size": 108436783,
+      "etag": "c6206673f0d3ad7dc02ff105751d39ec-13",
+      "last_modified": "2021-02-28T07:20:13Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035028/DRR035028",
+      "size": 186613447,
+      "etag": "0628f0e96527a667783888c061b20074-23",
+      "last_modified": "2021-03-11T02:53:45Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035030/DRR035030",
+      "size": 117462468,
+      "etag": "e2a68dd35bf88a317a575bc80ad31034-15",
+      "last_modified": "2021-02-16T11:26:08Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035038/DRR035038",
+      "size": 134727545,
+      "etag": "f25f1148c0ad427b0adee6ca1df9c81c-17",
+      "last_modified": "2021-03-06T07:49:57Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035043/DRR035043",
+      "size": 101654074,
+      "etag": "c5d805e89ce85a62277b49be0b4d0342-13",
+      "last_modified": "2021-02-13T00:20:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035045/DRR035045",
+      "size": 117449588,
+      "etag": "bde04feb92fcac1024f0574bf9017129-15",
+      "last_modified": "2021-02-19T00:44:23Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035049/DRR035049",
+      "size": 146916722,
+      "etag": "89823fd08e086166b6935b334fae833d-18",
+      "last_modified": "2021-02-12T00:31:43Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035050/DRR035050",
+      "size": 293034072,
+      "etag": "6366ed0f3c8c4cdbdd8c115b17ac5bab-35",
+      "last_modified": "2021-03-24T10:44:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035076/DRR035076",
+      "size": 122703062,
+      "etag": "bf09b3b3a22b17d99fb86e73ef8691da-15",
+      "last_modified": "2021-02-27T12:24:35Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035081/DRR035081",
+      "size": 95097825,
+      "etag": "37175be563c4e1960bdfac4db1a6aff2-12",
+      "last_modified": "2021-03-21T21:47:10Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035085/DRR035085",
+      "size": 124194413,
+      "etag": "52e080630a863142254e83e052292bbd-15",
+      "last_modified": "2021-02-17T04:35:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035087/DRR035087",
+      "size": 105539606,
+      "etag": "24a0904451ff0e33a49cf661e817ad42-13",
+      "last_modified": "2021-02-11T23:50:14Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035090/DRR035090",
+      "size": 94907828,
+      "etag": "e907db28923183070105b46c33f70fae-12",
+      "last_modified": "2021-02-12T22:02:48Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035091/DRR035091",
+      "size": 132296535,
+      "etag": "12f6dfd6baf85464490fe230f88e1e62-16",
+      "last_modified": "2021-02-06T21:58:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035092/DRR035092",
+      "size": 96657067,
+      "etag": "21565bc4e3963c9c17d351245a033267-12",
+      "last_modified": "2021-02-14T12:01:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035094/DRR035094",
+      "size": 94058029,
+      "etag": "9ad82b48504ac7e18ba03fbe498c6af8-12",
+      "last_modified": "2021-03-29T18:14:28Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035096/DRR035096",
+      "size": 111741861,
+      "etag": "39e8177022a2e3f28bc2efa6cf788079-14",
+      "last_modified": "2021-03-14T23:28:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035098/DRR035098",
+      "size": 103690994,
+      "etag": "d355dd9ddc6e40b44272616741bc6c01-13",
+      "last_modified": "2021-02-10T16:27:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035101/DRR035101",
+      "size": 95238568,
+      "etag": "2c3d41ac02dca923b26211ddc18e8ad7-12",
+      "last_modified": "2021-02-25T07:14:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/DRR035104/DRR035104",
+      "size": 153358305,
+      "etag": "cf99aab6cbf302307e4ce0ccd5cd8db1-19",
+      "last_modified": "2021-03-13T10:29:16Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR985473/ERR985473",
+      "size": 1406793828,
+      "etag": "1cbe9e3f0abf37290ceefd125675d48c-168",
+      "last_modified": "2021-02-05T10:05:31Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR985474/ERR985474",
+      "size": 1114091099,
+      "etag": "28f4c0457a8968d4a035b58419c255e4-133",
+      "last_modified": "2021-03-25T17:43:38Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR985475/ERR985475",
+      "size": 1014943187,
+      "etag": "9b59af328a92cf7d5920bc5d214ec7a2-121",
+      "last_modified": "2021-03-15T01:42:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR985476/ERR985476",
+      "size": 1176549314,
+      "etag": "4ab8814277b9b46e05c79911e8dc3547-141",
+      "last_modified": "2021-03-12T21:38:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR364151/SRR364151",
+      "size": 479135041,
+      "etag": "9c8a11d534e30ba0f564c619da1fa065-58",
+      "last_modified": "2021-03-25T13:54:49Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR364152/SRR364152",
+      "size": 312354573,
+      "etag": "d1cc06b0203b6e293a7e6ee2adaa2cc9-38",
+      "last_modified": "2021-03-20T18:59:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR364153/SRR364153",
+      "size": 307619565,
+      "etag": "9782644febe7c04126d7718049aba778-37",
+      "last_modified": "2021-03-11T14:38:39Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR364157/SRR364157",
+      "size": 530420461,
+      "etag": "d88766c2769273418303fa5ba71a2fb3-64",
+      "last_modified": "2021-03-05T16:33:04Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR364158/SRR364158",
+      "size": 200953517,
+      "etag": "17513a4e2982bd05f74549c8e45cfeb1-24",
+      "last_modified": "2021-04-01T05:31:14Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR392829/SRR392829",
+      "size": 616796889,
+      "etag": "ba5b6f749567994e184cdf9b7cd8d7cc-74",
+      "last_modified": "2021-04-04T15:50:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR413299/SRR413299",
+      "size": 638328197,
+      "etag": "a119ab456cf79250d958da7aca984e4d-77",
+      "last_modified": "2021-03-22T18:07:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR6041261/SRR6041261",
+      "size": 319313511,
+      "etag": "d856aacc9d6390efceda5e82bb5d218c-39",
+      "last_modified": "2021-03-23T16:56:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR6041503/SRR6041503",
+      "size": 351924841,
+      "etag": "bd4cd0703295ac47bf32194477e36f8e-42",
+      "last_modified": "2021-02-24T12:04:45Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR6293560/SRR6293560",
+      "size": 243426868,
+      "etag": "d313e2a1a73cc77c854b016c9cf3d33d-30",
+      "last_modified": "2021-03-10T16:35:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR6293740/SRR6293740",
+      "size": 179729158,
+      "etag": "0d6eaf8af1de5c04859146237a1301c0-22",
+      "last_modified": "2021-03-23T02:37:58Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR8130456/SRR8130456",
+      "size": 297886108,
+      "etag": "566737bc6f88e6d5e2efd126e3e8a2a7-36",
+      "last_modified": "2021-03-28T21:06:38Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR8130497/SRR8130497",
+      "size": 411276381,
+      "etag": "060b8ed8ce0cc210c9f7c27ee00cdcf5-50",
+      "last_modified": "2021-02-13T23:49:49Z",
+      "sha256": null,
+      "downloaded_at": null
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-12-02T07:17:55.740066Z",
+      "spec_sha256": "0c10db7af470f8ab8ed4e0258b6c1765c54c92bea58fe6cf33250a7d9d7afd74",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "s3",
+          "bucket": "sra-pub-run-odp",
+          "region": "us-east-1",
+          "anonymous": true,
+          "boto3": "1.43.92"
+        }
+      },
+      "files": 41,
+      "bytes": 12793766339,
+      "added": [
+        "sra/DRR035018/DRR035018",
+        "sra/DRR035020/DRR035020",
+        "sra/DRR035022/DRR035022",
+        "sra/DRR035023/DRR035023",
+        "sra/DRR035025/DRR035025",
+        "sra/DRR035028/DRR035028",
+        "sra/DRR035030/DRR035030",
+        "sra/DRR035038/DRR035038",
+        "sra/DRR035043/DRR035043",
+        "sra/DRR035045/DRR035045",
+        "sra/DRR035049/DRR035049",
+        "sra/DRR035050/DRR035050",
+        "sra/DRR035076/DRR035076",
+        "sra/DRR035081/DRR035081",
+        "sra/DRR035085/DRR035085",
+        "sra/DRR035087/DRR035087",
+        "sra/DRR035090/DRR035090",
+        "sra/DRR035091/DRR035091",
+        "sra/DRR035092/DRR035092",
+        "sra/DRR035094/DRR035094",
+        "sra/DRR035096/DRR035096",
+        "sra/DRR035098/DRR035098",
+        "sra/DRR035101/DRR035101",
+        "sra/DRR035104/DRR035104",
+        "sra/ERR985473/ERR985473",
+        "sra/ERR985474/ERR985474",
+        "sra/ERR985475/ERR985475",
+        "sra/ERR985476/ERR985476",
+        "sra/SRR364151/SRR364151",
+        "sra/SRR364152/SRR364152",
+        "sra/SRR364153/SRR364153",
+        "sra/SRR364157/SRR364157",
+        "sra/SRR364158/SRR364158",
+        "sra/SRR392829/SRR392829",
+        "sra/SRR413299/SRR413299",
+        "sra/SRR6041261/SRR6041261",
+        "sra/SRR6041503/SRR6041503",
+        "sra/SRR6293560/SRR6293560",
+        "sra/SRR6293740/SRR6293740",
+        "sra/SRR8130456/SRR8130456",
+        "sra/SRR8130497/SRR8130497"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": []
+    }
+  ]
+}

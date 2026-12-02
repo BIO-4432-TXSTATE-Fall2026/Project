@@ -16,13 +16,15 @@ EXPECTED = {
     "classify_n_boot": params.N_BOOT,
     "classify_n_sim": params.N_SIM,
     "classify_decontam_threshold": params.DECONTAM_THRESHOLD,
+    "classify_loci": params.LOCI,
 }
 
 
-def config_value(name: str) -> float:
+def config_value(name: str) -> float | str:
     match = re.search(rf"^\s*{name}\s*=\s*(.+?)\s*$", CONFIG.read_text(), re.MULTILINE)
     assert match, f"{name} is not set in nextflow.config"
-    return float(match.group(1))
+    text = match.group(1)
+    return text[1:-1] if text[0] == "'" else float(text)
 
 
 @pytest.mark.parametrize("name", EXPECTED)

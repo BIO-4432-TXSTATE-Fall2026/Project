@@ -76,9 +76,13 @@ workflow PREPROCESS {
         // tapped; the phase has one task either way.
         SRA_RUN_METADATA(announceStart(channel.of(spec), 'SRA run metadata'),
                          lock, sample_locks, params.hmp_sra_runs_table,
-                         params.salter_study, params.salter_runs_table)
+                         params.salter_study, params.salter_runs_table,
+                         file("${projectDir}/../manifests/${params.clone_spec}.lock.json",
+                              checkIfExists: true),
+                         params.clone_runs_table)
 
-        tables = announceDone(SRA_RUN_METADATA.out.hmp.mix(SRA_RUN_METADATA.out.salter),
+        tables = announceDone(SRA_RUN_METADATA.out.hmp.mix(SRA_RUN_METADATA.out.salter,
+                                                     SRA_RUN_METADATA.out.clone),
                               'SRA run metadata')
     }
 
@@ -432,9 +436,9 @@ workflow CONTROLS {
 }
 
 // The sample table and the stutter profile, which the spike-ins and the entropy stage both
-// read. The sample table comes from the body-site and Salter lockfiles and the derived run
-// tables, so it covers samples that have no alleles yet. The profile is measured on
-// S. bongori in the Salter high-template runs of the hosts' allele table.
+// read. The sample table comes from the body-site, Salter and (if set) clone lockfiles and
+// the derived run tables, so it covers samples that have no alleles yet. The profile is
+// measured on S. bongori in the Salter high-template runs of the hosts' allele table.
 workflow STUTTER_PROFILE {
     take:
     alleles
@@ -444,11 +448,16 @@ workflow STUTTER_PROFILE {
     main:
     derived = "${projectDir}/../data/derived"
     salter_spec = manifestSpec(params.samples_salter_spec)
+    clone_spec = params.samples_clone_spec ? manifestSpec(params.samples_clone_spec) : null
     SAMPLE_TABLE(files(params.hmp_sample_locks, checkIfExists: true),
                  file("${derived}/${params.hmp_sra_runs_table}", checkIfExists: true),
                  file("${salter_spec.parent}/${salter_spec.simpleName}.lock.json",
                       checkIfExists: true),
-                 file("${derived}/${params.salter_runs_table}", checkIfExists: true))
+                 file("${derived}/${params.salter_runs_table}", checkIfExists: true),
+                 clone_spec ? file("${clone_spec.parent}/${clone_spec.simpleName}.lock.json",
+                                   checkIfExists: true) : [],
+                 clone_spec ? file("${derived}/${params.clone_runs_table}",
+                                   checkIfExists: true) : [])
 
     STUTTER(alleles.first(), panel_table.first(), SAMPLE_TABLE.out.samples,
             filter_summary.first(), params.entropy_min_reads,
@@ -493,7 +502,7 @@ workflow ENTROPY_STAGE {
     emit:
     locus = ENTROPY.out.locus
     sample = ENTROPY.out.sample
-    tables = ENTROPY.out.locus.mix(ENTROPY.out.sample)
+    tables = ENTROPY.out.locus.mix(ENTROPY.out.sample, ENTROPY.out.depth_match)
     tests = announceDone(HYPOTHESES.out.h1.mix(HYPOTHESES.out.h2, HYPOTHESES.out.sensitivity),
                          'Entropy')
 }
@@ -550,7 +559,7 @@ workflow CLASSIFY_STAGE {
     CLASSIFY_TRAIN(CLASSIFY_FEATURES.out.features,
                    file("${derived}/${params.gihawi_labels_table}", checkIfExists: true),
                    params.classify_min_rows_per_class, params.classify_min_genera_per_class,
-                   params.classify_n_boot, params.classify_seed)
+                   params.classify_n_boot, params.classify_loci, params.classify_seed)
 
     SALTER_ABUNDANCE(alleles.first(), panel_table.first(), samples.first(),
                      file("${derived}/${params.salter_concentration_table}",

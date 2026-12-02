@@ -16,6 +16,8 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/workflow/fixtures/entropy/hmp-sra-runs.tsv")
                 input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-reads.lock.json")
                 input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-runs.tsv")
+                input[4] = []
+                input[5] = []
                 """
             }
         }
@@ -25,6 +27,28 @@ nextflow_process {
             assert process.out.samples[0].endsWith('samples.tsv')
             assert path(process.out.samples[0]).text.startsWith(
                 'sample\tsource\tsite\tcenter\tkit\tdilution')
+        }
+    }
+
+    test("stages the clone lockfile and run table when given") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [file("${projectDir}/tests/workflow/fixtures/entropy/stool.lock.json")]
+                input[1] = file("${projectDir}/tests/workflow/fixtures/entropy/hmp-sra-runs.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-reads.lock.json")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/salter-runs.tsv")
+                input[4] = file("${projectDir}/manifests/reference/isolate-clones.lock.json")
+                input[5] = file("${projectDir}/data/derived/clone-runs.tsv")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.samples[0].endsWith('samples.tsv')
         }
     }
 }

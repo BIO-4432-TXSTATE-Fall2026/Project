@@ -262,3 +262,100 @@ def test_unit_counts_merge_off_unit_alleles_and_lump_far_ones_by_sign():
     from hmp_project.entropy.estimators import chao_shen
 
     assert chao_shen(tables.unit_counts({30: 9, 31: 1}, 3)) == 0.0
+
+
+def test_clone_samples_belong_to_their_clone_cohort_only():
+    meta = {"sample": "C1", "source": "clone", "site": "Spyogenes-SF370", "center": "X"}
+    assert tables.cohorts_of({**meta, "kit": "", "dilution": ""}) == ("clone:Spyogenes-SF370",)
+
+
+def test_panel_poly_status_prefers_polymorphic_then_ineligible(tmp_path):
+    header = ["locus_id", "genome", "motif_length", "genera", "role", "shared", "poly_status"]
+    write(
+        tmp_path / "panel.tsv",
+        header,
+        [
+            ["L1", "g1", 6, "A", "target", "false", "monomorphic"],
+            ["L1", "g2", 6, "A", "target", "false", "polymorphic"],
+            ["L2", "g1", 6, "A", "target", "false", "rare"],
+            ["L2", "g2", 6, "A", "target", "false", "ineligible"],
+        ],
+    )
+    panel = tables.read_panel(tmp_path / "panel.tsv")
+    assert {k: v.poly_status for k, v in panel.items()} == {
+        "L1": "polymorphic",
+        "L2": "ineligible",
+    }
+
+
+def test_locus_table_carries_poly_status():
+    panel = {"L1": tables.PanelLocus("A", "target", False, 6, poly_status="ineligible")}
+    sample = tables.Sample("S", ("hmp:x",), 10, {"L1": {12: 3}})
+    (row,) = tables.locus_table([sample], panel, min_reads=1, min_samples=1, n_match=1, n_rep=1)
+    assert row["poly_status"] == "ineligible"
+
+
+def depth_panel():
+    return {
+        "T1": tables.PanelLocus("A", "target", False, 6),
+        "T2": tables.PanelLocus("A", "target", False, 6),
+        "T3": tables.PanelLocus("A", "target", True, 6),
+        "K1": tables.PanelLocus("B", "kit", False, 6),
+    }
+
+
+def depth_samples():
+    hmp = [
+        tables.Sample(f"H{i}", ("hmp:x",), 100, {"T1": {12: 10}, "T2": {12: 20}, "T3": {12: 500}})
+        for i in range(3)
+    ]
+    clone = tables.Sample(
+        "C1", ("clone:A-x",), 5000, {"T1": {12: 150, 18: 50}, "T2": {12: 400}, "T3": {12: 2}}
+    )
+    return [*hmp, clone, tables.Sample("W", ("water",), 5, {"K1": {12: 400}})]
+
+
+def test_depth_match_fraction_is_target_over_clone_median():
+    out, rows = tables.depth_match(depth_samples(), depth_panel(), min_reads=3, seed=1)
+    (row,) = rows
+    # The HMP median over non-shared target pairs is 15; the clone's loci at 3+ are 200 and 400.
+    assert row["target"] == 15
+    assert row["median_fragments_before"] == 300
+    assert row["fraction"] == pytest.approx(15 / 300)
+    assert row["cohort"] == "clone:A-x"
+    assert row["median_fragments_after"] == pytest.approx(
+        np.median([sum(c.values()) for c in out[3].loci.values() if sum(c.values()) >= 3])
+    )
+    assert out[3].depth == 250
+
+
+def test_depth_match_changes_only_clone_samples_and_is_deterministic():
+    samples = depth_samples()
+    first, _ = tables.depth_match(samples, depth_panel(), min_reads=3, seed=1)
+    again, _ = tables.depth_match(list(reversed(samples)), depth_panel(), min_reads=3, seed=1)
+    other, _ = tables.depth_match(samples, depth_panel(), min_reads=3, seed=2)
+    for before, after in zip(samples, first, strict=True):
+        if before.name != "C1":
+            assert after is before
+    clone = next(s for s in first if s.name == "C1")
+    assert clone.loci == next(s for s in again if s.name == "C1").loci
+    assert clone.loci != next(s for s in other if s.name == "C1").loci
+    assert sum(sum(c.values()) for c in clone.loci.values()) < 600
+
+
+def test_depth_match_leaves_a_shallow_clone_alone():
+    shallow = tables.Sample("C2", ("clone:A-y",), 40, {"T1": {12: 6}, "T2": {12: 8}})
+    out, rows = tables.depth_match([*depth_samples(), shallow], depth_panel(), min_reads=3, seed=1)
+    row = next(r for r in rows if r["sample"] == "C2")
+    assert row["fraction"] == 1
+    assert row["median_fragments_after"] == row["median_fragments_before"] == 7
+    assert next(s for s in out if s.name == "C2") is shallow
+
+
+def test_depth_match_without_clones_is_a_no_op_and_without_hmp_is_an_error():
+    hmp_only = [s for s in depth_samples() if s.name != "C1"]
+    out, rows = tables.depth_match(hmp_only, depth_panel(), min_reads=3, seed=1)
+    assert rows == [] and out == hmp_only
+    clone = [s for s in depth_samples() if s.name == "C1"]
+    with pytest.raises(ValueError, match="HMP"):
+        tables.depth_match(clone, depth_panel(), min_reads=3, seed=1)

@@ -1,10 +1,14 @@
 """Gradient boosting and an isolation forest over the feature table, validated by genus.
 
 Training rows are the ``split == "train"`` rows of :mod:`hmp_project.classify.features`:
-``label`` 1 for spike-in kit loci and 0 for HMP target loci. Scores run from genuine (low) to
-contaminant-like (high). Every other row, including the real clone (``salter_bongori``) and
-the real kit contaminants (``salter_kit``), is scored by the final model and appears in
-``scores.tsv`` and ``genus-calls.tsv``.
+``label`` 1 for spike-in kit loci and ``clone:*`` isolate target loci, 0 for HMP target
+loci. With the ``polymorphic`` locus set the ``salter_bongori`` rows (a real clone) are
+trained on as label 1 too. Scores run from genuine (low) to contaminant-like (high). Every
+other row, including the real kit contaminants (``salter_kit``), is scored by the final model
+and appears in ``scores.tsv`` and ``genus-calls.tsv``.
+
+``LOCI`` (:data:`params.LOCI_CHOICES`) restricts every row, trained or only scored, to the
+loci whose panel ``poly_status`` is ``polymorphic``, or keeps them all.
 
 - Gradient boosting (LightGBM, :data:`params.GB_PARAMS`) on the allele-diversity
   features, cross-validated leaving one genus out so no genus is in both training and test.
@@ -14,6 +18,9 @@ the real kit contaminants (``salter_kit``), is scored by the final model and app
 - An isolation forest fitted on the label-0 rows only (missing values filled with their
   medians), also cross-validated by genus. It is the headline model when a class has fewer than
   ``MIN_ROWS_PER_CLASS`` rows or ``MIN_GENERA_PER_CLASS`` genera.
+- Per-source AUROC: the out-of-fold AUROC of the genuine rows against each label-1 source
+  (``spike``, ``isolate``, ``salter_bongori``, see :func:`features.source_of`) on its own,
+  as ``unit == "source"`` rows of ``cv.tsv``, so real clones can be told from simulated ones.
 - An ablation: the same boosting cross-validation with the intrinsic features added, which
   shows how much genus identity inflates the score.
 
@@ -43,6 +50,7 @@ STAT_COLUMNS = ("auroc", "auroc_lo", "auroc_hi", "auprc", "auprc_lo", "auprc_hi"
 CV_COLUMNS = (
     "model",
     "unit",
+    "source",
     "genus",
     "label",
     "n_rows",
@@ -185,6 +193,7 @@ def _cv_rows(
             {
                 "model": model,
                 "unit": "genus",
+                "source": "",
                 "genus": genus,
                 "label": int(y[keep][0]),
                 "n_rows": int(keep.sum()),
@@ -199,6 +208,7 @@ def _cv_rows(
         {
             "model": model,
             "unit": "pooled",
+            "source": "",
             "genus": "",
             "label": "",
             "n_rows": len(y),
@@ -209,6 +219,42 @@ def _cv_rows(
             "note": note,
         }
     )
+    return rows
+
+
+def _source_rows(
+    model: str,
+    y: np.ndarray,
+    score: np.ndarray,
+    genera: np.ndarray,
+    sources: np.ndarray,
+    headline: bool,
+    n_boot: int,
+    rng: np.random.Generator,
+) -> list[dict]:
+    """One ``source`` row per label-1 source present: the AUROC and AUPRC of all label-0 rows
+    against that source's rows, with the intervals of :func:`_stats`. ``mean_score`` is the
+    source's mean score and ``n_rows`` and ``n_genera`` count both sides."""
+    rows = []
+    for source in features.SOURCES:
+        mine = (y == 0) | (sources == source)
+        if not (sources == source).any():
+            continue
+        rows.append(
+            {
+                "model": model,
+                "unit": "source",
+                "source": source,
+                "genus": "",
+                "label": 1,
+                "n_rows": int(mine.sum()),
+                "n_genera": len(set(genera[mine])),
+                "mean_score": float(score[sources == source].mean()),
+                **_stats(y[mine], score[mine], genera[mine], n_boot, rng),
+                "headline": str(headline).lower(),
+                "note": "",
+            }
+        )
     return rows
 
 
@@ -264,8 +310,13 @@ def train(
     n_boot: int = params.N_BOOT,
     min_rows_per_class: int = params.MIN_ROWS_PER_CLASS,
     min_genera_per_class: int = params.MIN_GENERA_PER_CLASS,
+    loci: str = params.LOCI,
 ) -> Result:
     """Fit, cross-validate and score ``rows`` (:func:`features.read_features`).
+
+    ``rows`` are first limited to ``loci``: ``polymorphic`` keeps the rows whose
+    ``poly_status`` is ``polymorphic`` and trains on the ``salter_bongori`` rows as label 1;
+    ``all`` keeps every row and leaves them scored only.
 
     The counts behind the headline rule are those of the rows given, which
     :func:`features.build_features` has already limited to measurable ones. A class with too
@@ -276,8 +327,16 @@ def train(
     missing label-0 class raises.
     """
     columns = features.HEADLINE
-    train_rows = [r for r in rows if r["split"] == "train"]
-    y = np.array([r["label"] for r in train_rows], dtype=int)
+    if loci not in params.LOCI_CHOICES:
+        raise ValueError(f"loci must be one of {params.LOCI_CHOICES}, got {loci!r}")
+    if loci == "polymorphic":
+        rows = [r for r in rows if r["poly_status"] == "polymorphic"]
+    clone_splits = ("train", "salter_bongori") if loci == "polymorphic" else ("train",)
+    train_rows = [r for r in rows if r["split"] in clone_splits]
+    y = np.array([1 if r["label"] is None else r["label"] for r in train_rows], dtype=int)
+    sources = np.array(
+        [features.source_of(r) if lab else "" for r, lab in zip(train_rows, y, strict=True)]
+    )
     genera = np.array([r["genus"] for r in train_rows])
     if not (y == 0).any():
         raise ValueError("no label-0 training rows: need measurable HMP target loci")
@@ -304,6 +363,7 @@ def train(
                 {
                     "model": GB,
                     "unit": "pooled",
+                    "source": "",
                     "genus": "",
                     "label": "",
                     "n_rows": len(y),
@@ -316,6 +376,7 @@ def train(
             )
             continue
         cv += _cv_rows(name, y, oof[name], genera, name == headline, note, n_boot, rng)
+        cv += _source_rows(name, y, oof[name], genera, sources, name == headline, n_boot, rng)
 
     ablation: list[dict] = []
     if can_boost:

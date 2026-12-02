@@ -26,7 +26,7 @@ nextflow_process {
 
         then {
             assert process.success
-            assert path(process.out.features[0]).text.startsWith('cohort\tlocus_id\tgenus\trole\tsplit\tlabel')
+            assert path(process.out.features[0]).text.startsWith('cohort\tlocus_id\tgenus\trole\tpoly_status\tsplit\tlabel')
         }
     }
 }

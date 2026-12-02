@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from hmp_project.cli import main
 from hmp_project.cli.samples import COLUMNS
 
@@ -47,6 +49,22 @@ def test_samples_command(tmp_path):
             ["ERR2", "ERS2", "ERP", "UBP", "ILLUMINA", "WGS", "", ""],
         ],
     )
+    (tmp_path / "clones.lock.json").write_text(
+        json.dumps(
+            {
+                "spec": "reference/isolate-clones.json",
+                "files": [{"key": "sra/DRR1/DRR1"}, {"key": "sra/SRR2/SRR2"}],
+            }
+        )
+    )
+    write(
+        tmp_path / "clone-runs.tsv",
+        [*cols, "clone"],
+        [
+            ["DRR1", "DRS1", "DRP", "NCGM", "ILLUMINA", "WGS", "", "", "Spyogenes-SF370"],
+            ["SRR2", "SRS2", "SRP", "Broad", "ILLUMINA", "WGS", "", "", "Spneumoniae-TIGR4"],
+        ],
+    )
     out = tmp_path / "samples.tsv"
     main(
         [
@@ -60,6 +78,10 @@ def test_samples_command(tmp_path):
             str(tmp_path / "salter.lock.json"),
             "--salter-runs",
             str(tmp_path / "salter-runs.tsv"),
+            "--clone-lock",
+            str(tmp_path / "clones.lock.json"),
+            "--clone-runs",
+            str(tmp_path / "clone-runs.tsv"),
             "--out",
             str(out),
         ]
@@ -72,4 +94,11 @@ def test_samples_command(tmp_path):
         ["SRS3", "hmp", "stool", "BI", "", ""],
         ["ERR1", "salter", "", "UBP", "QIAGEN", "3"],
         ["ERR2", "salter", "", "UBP", "", ""],
+        ["DRR1", "clone", "Spyogenes-SF370", "NCGM", "", ""],
+        ["SRR2", "clone", "Spneumoniae-TIGR4", "Broad", "", ""],
     ]
+
+
+def test_samples_command_needs_the_clone_lock_and_runs_together(tmp_path):
+    with pytest.raises(SystemExit, match="go together"):
+        main(["samples", "--clone-lock", str(tmp_path / "x.lock.json")])
