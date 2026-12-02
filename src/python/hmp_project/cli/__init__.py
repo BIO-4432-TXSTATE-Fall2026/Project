@@ -15,6 +15,7 @@ from hmp_project.cli import (
     convert,
     entropy,
     extract,
+    figures,
     filter,
     genomes,
     genotype,
@@ -54,6 +55,7 @@ SUBCOMMANDS = (
     split,
     entropy,
     classify,
+    figures,
 )
 
 

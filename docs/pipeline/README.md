@@ -112,6 +112,21 @@ Published results go to `results/<part>/`, copied out of `work/`. The pipeline n
 stores bulk sequence there: genomes are synced inside a task and deleted at its end, and
 reads are streamed.
 
+## Figures
+
+`hmp_project figures` builds the pilot presentation's five figures (`h1-clone`,
+`h1-isolates`, `h1-depth`, `simulated`, `classifier`) from the published tables:
+
+```
+~/.pixi/bin/pixi run -e figures python -m hmp_project figures --results results --out results/figures
+```
+
+- Inputs under `--results`: `entropy/h1.tsv`, `entropy/locus-entropy.tsv` and
+  `classify/scores.tsv`. A figure whose inputs are missing or empty is skipped with a
+  printed reason. `--min-samples` defaults to the entropy stage's `MIN_SAMPLES`.
+- Outputs in `--out`, per figure: `<name>.png` (300 dpi) and `<name>.svg`, both with a
+  transparent background, and `<name>.tsv`, the plotted values.
+
 ## Clean up
 
 `work/` holds every task's directory and the `-resume` cache. Remove old runs with

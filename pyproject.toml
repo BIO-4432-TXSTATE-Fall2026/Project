@@ -179,6 +179,16 @@ ipykernel = ">=6.31,<7"
 pandas = ">=3.0.5,<4"  # the floor intruder declares
 matplotlib = ">=3.10,<4"
 
+# The presentation figures (`hmp_project figures`): pandas for the table reductions and
+# matplotlib for the drawing. Kept out of `default`, whose only runtime dependency is boto3.
+[tool.pixi.feature.figures.tasks]
+figures = "python -m hmp_project figures"
+
+[tool.pixi.feature.figures.dependencies]
+numpy = "*"
+pandas = "*"
+matplotlib = ">=3.10,<4"
+
 [tool.pixi.environments]
 default = { features = ["test", "lint"], solve-group = "default" }
 r = { features = ["r"] }
@@ -201,6 +211,9 @@ entropy = { features = ["entropy"], solve-group = "default" }
 # The classifiers get their own solve group on Python 3.13, so they never constrain `default`.
 classify = { features = ["classify"], solve-group = "classify" }
 test-classify = { features = ["test", "classify"], solve-group = "classify" }
+# The figures share the default solve group, so they plot with the versions the tests ran on.
+figures = { features = ["figures"], solve-group = "default" }
+test-figures = { features = ["test", "figures"], solve-group = "default" }
 # The contaminant screen is R only, so it takes no default feature.
 decontam = { features = ["decontam"], no-default-feature = true }
 
