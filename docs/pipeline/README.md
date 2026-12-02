@@ -114,15 +114,17 @@ reads are streamed.
 
 ## Figures
 
-`hmp_project figures` builds the pilot presentation's five figures (`h1-clone`,
-`h1-isolates`, `h1-depth`, `simulated`, `classifier`) from the published tables:
+`hmp_project figures` builds the pilot presentation's six figures (`h1-clone`,
+`h1-isolates`, `h1-depth`, `simulated`, `classifier`, `h2-pcoa`) from the published tables:
 
 ```
 ~/.pixi/bin/pixi run -e figures python -m hmp_project figures --results results --out results/figures
 ```
 
-- Inputs under `--results`: `entropy/h1.tsv`, `entropy/locus-entropy.tsv` and
-  `classify/scores.tsv`. A figure whose inputs are missing or empty is skipped with a
+- Inputs under `--results`: `entropy/h1.tsv`, `entropy/locus-entropy.tsv`,
+  `entropy/h2.tsv`, `entropy/h2-pcoa.tsv` and `classify/scores.tsv`. `h2-pcoa` plots the
+  `hmp_target_by_center` ordination: samples coloured by center, shaped by body site, with
+  the PERMANOVA R², p and sample count. A figure whose inputs are missing or empty is skipped with a
   printed reason. `--min-samples` defaults to the entropy stage's `MIN_SAMPLES`.
 - Outputs in `--out`, per figure: `<name>.png` (300 dpi) and `<name>.svg`, both with a
   transparent background, and `<name>.tsv`, the plotted values.

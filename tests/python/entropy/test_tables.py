@@ -209,7 +209,7 @@ def test_crossed_spike_cohorts_split_by_batch_and_depth_and_hold_every_host(inpu
     cohorts = [r for r in rows if r["cohort"].startswith("spike:")]
     assert len(cohorts) == 4 and {r["n_samples"] for r in cohorts} == {7}
     assert {hypotheses.classify(r) for r in cohorts} == {"contaminant"}
-    h2 = analysis.h2_rows(
+    h2, h2_pcoa = analysis.h2_rows(
         samples,
         panel,
         tables.read_sample_table(inputs / "samples.tsv"),
@@ -218,6 +218,8 @@ def test_crossed_spike_cohorts_split_by_batch_and_depth_and_hold_every_host(inpu
     )
     spike_h2 = next(r for r in h2 if r["test"] == "spike_by_batch")
     assert spike_h2["n"] == 28 and spike_h2["n_groups"] == 2
+    spike_pcoa = [r for r in h2_pcoa if r["test"] == "spike_by_batch"]
+    assert len(spike_pcoa) == 28 and set(spike_pcoa[0]) == set(analysis.H2_PCOA_COLUMNS)
 
 
 def test_a_locus_is_selected_by_a_polymorphic_or_ineligible_member(tmp_path):

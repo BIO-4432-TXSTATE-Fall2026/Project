@@ -182,3 +182,30 @@ def classifier(scores: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     grouped = grouped.sort_values(["order", "score_gb"], ascending=[True, False], kind="stable")
     out = grouped.rename(columns={"score_gb": "value"})[["label", "value", "kind"]]
     return out.reset_index(drop=True), threshold
+
+
+def site_name(site: str) -> str:
+    """``tongue_dorsum`` or ``tongue-dorsum`` as ``Tongue dorsum``."""
+    text = str(site).replace("_", " ").replace("-", " ").strip()
+    return text[:1].upper() + text[1:]
+
+
+def h2_pcoa(pcoa: pd.DataFrame, h2: pd.DataFrame, test: str) -> pd.DataFrame:
+    """The ordination rows of ``test`` with its PERMANOVA ``r2``, ``p`` and ``n`` on every row.
+
+    Columns: ``sample``, ``group``, ``stratum`` (a prettified body site), ``pc1``, ``pc2``,
+    ``pc1_share``, ``pc2_share``, ``r2``, ``p``, ``n``. Samples without coordinates are dropped.
+    """
+    rows = pcoa[pcoa["test"] == test].dropna(subset=["pc1", "pc2"])
+    stats = h2[h2["test"] == test]
+    if rows.empty or stats.empty:
+        return pd.DataFrame(
+            columns=[
+                "sample", "group", "stratum", "pc1", "pc2", "pc1_share", "pc2_share",
+                "r2", "p", "n",
+            ]
+        )  # fmt: skip
+    stat = stats.iloc[0]
+    out = rows[["sample", "group", "stratum", "pc1", "pc2", "pc1_share", "pc2_share"]].copy()
+    out["stratum"] = out["stratum"].map(site_name)
+    return out.assign(r2=stat["r2"], p=stat["p"], n=stat["n"]).reset_index(drop=True)

@@ -177,6 +177,59 @@ def draw_h1_depth(depth: pd.DataFrame) -> Figure:
     return fig
 
 
+CENTER_COLORS = [PURPLE, PINK, "#6BA5A0", "#E0B25C", "#7A9CC6", "#B58A6E", "#8C8C8C"]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X"]
+
+
+def draw_pcoa(points: pd.DataFrame) -> Figure:
+    """PCoA scatter: colour by group, marker by stratum, with R\u00b2 and p annotated.
+
+    The legends sit right of the axes inside the slide-sized canvas; the axes are not forced
+    to equal aspect.
+    """
+    fig, ax = _figure()
+    groups = sorted(points["group"].unique())
+    strata = sorted(points["stratum"].unique())
+    color = {g: CENTER_COLORS[i % len(CENTER_COLORS)] for i, g in enumerate(groups)}
+    marker = {s: MARKERS[i % len(MARKERS)] for i, s in enumerate(strata)}
+    for (g, s), part in points.groupby(["group", "stratum"]):
+        ax.scatter(
+            part["pc1"], part["pc2"], c=color[g], marker=marker[s], s=28, alpha=0.8,
+            linewidths=0,
+        )  # fmt: skip
+    first = points.iloc[0]
+    ax.set_xlabel(f"PCo1 ({first['pc1_share'] * 100:.0f}%)", fontsize=LABEL_SIZE)
+    ax.set_ylabel(f"PCo2 ({first['pc2_share'] * 100:.0f}%)", fontsize=LABEL_SIZE)
+    ax.tick_params(length=0, labelsize=9)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(AXIS)
+        ax.spines[side].set_linewidth(0.8)
+    p = first["p"]
+    ax.set_title(
+        f"R\u00b2 {first['r2']:.2f}, p = {p:.2g}, {int(first['n'])} samples",
+        fontsize=10,
+        loc="left",
+        color=TEXT,
+    )
+    blank = plt.Line2D([], [], linestyle="none")
+    handles = [blank] + [
+        plt.Line2D([], [], marker="o", linestyle="none", color=color[g], markersize=6)
+        for g in groups
+    ]
+    labels = ["Center", *list(groups)]
+    if len(strata) > 1:
+        handles += [blank] + [
+            plt.Line2D([], [], marker=marker[s], linestyle="none", color=MUTED, markersize=6)
+            for s in strata
+        ]
+        labels += ["Body site", *list(strata)]
+    legend = fig.legend(handles, labels, loc="outside right center", frameon=False, fontsize=9)
+    for text in legend.get_texts():
+        if text.get_text() in ("Center", "Body site"):
+            text.set_fontweight("bold")
+    return fig
+
+
 def save(fig: Figure, out_dir: Path, name: str) -> list[Path]:
     """Write ``name``.png (300 dpi) and ``name``.svg, transparent, and close the figure."""
     out_dir.mkdir(parents=True, exist_ok=True)

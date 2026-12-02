@@ -69,7 +69,7 @@ Two properties of the tarballs shape the pipe:
 | `SAMPLE_TABLE`   | `entropy` | Each sample's source, site or kit, dilution and center       | `results/entropy/samples.tsv`               |
 | `ENTROPY`        | `entropy` | Per-cohort locus entropy and per-sample-locus entropy        | `results/entropy/{locus-entropy.tsv,sample-locus-entropy.tsv}` |
 | `STUTTER`        | `entropy` | The clone's offset-from-mode profile, the null for within-sample entropy | `results/entropy/stutter-profile.tsv` |
-| `HYPOTHESES`     | `entropy` | H1, H2 and the sensitivity grid                              | `results/entropy/{h1.tsv,h2.tsv,sensitivity.tsv}` |
+| `HYPOTHESES`     | `entropy` | H1, H2 and the sensitivity grid                              | `results/entropy/{h1.tsv,h2.tsv,h2-pcoa.tsv,sensitivity.tsv}` |
 | `CONTROL_GROUPS` | `filter`  | Each pseudo-sample's control group (`clonal`, `diverse:<species>`) | `results/controls/control-groups.tsv`       |
 | `PREMISE`        | `entropy` | The premise gate: per-sample discordance, per-cohort tests and the G2 verdict | `results/premise/{premise-samples,premise-cohorts,premise-gate}.tsv` |
 | `CLASSIFY_FEATURES` | `classify` | The per-cohort, per-locus feature table                   | `results/classify/features.tsv`             |

@@ -246,7 +246,8 @@ def test_permanova_without_data_is_nan():
 
 def test_h2_without_loci_is_nan():
     samples = {"a1": {}, "a2": {}, "b1": {}, "b2": {}}
-    out = hypotheses.h2(samples, dict(zip(samples, "AABB", strict=True)), n_perm=9)
+    out, rows = hypotheses.h2(samples, dict(zip(samples, "AABB", strict=True)), n_perm=9)
+    assert rows == [] or all(np.isnan(r["pc1"]) for r in rows)
     assert out["loci"] == 0 and np.isnan(out["pseudo_f"]) and np.isnan(out["p"])
 
 
@@ -288,9 +289,12 @@ def test_h2_separates_kits_but_not_duplicate_kit_batches():
         for k in ("A", "A2"):
             name = f"{k}d{i}"
             dup[name] = make_loci(rng, lambda locus: 12 + int(rng.integers(0, 2)))
-    kit_result = hypotheses.h2(samples, kit, n_perm=99, rng=rng)
+    kit_result, kit_rows = hypotheses.h2(samples, kit, n_perm=99, rng=rng)
     assert kit_result["p"] <= 0.02 and kit_result["r2"] > 0.9
-    dup_result = hypotheses.h2(dup, {n: n[:-2] for n in dup}, n_perm=99, rng=rng)
+    assert {r["group"] for r in kit_rows} == {"A", "B"} and len(kit_rows) == 10
+    pc1 = {k: [r["pc1"] for r in kit_rows if r["group"] == k] for k in "AB"}
+    assert (min(pc1["A"]) > max(pc1["B"])) or (min(pc1["B"]) > max(pc1["A"]))
+    dup_result, _ = hypotheses.h2(dup, {n: n[:-2] for n in dup}, n_perm=99, rng=rng)
     assert abs(dup_result["gap"]) < 0.05 * kit_result["gap"] and dup_result["p"] > 0.05
 
 
@@ -346,6 +350,32 @@ def test_h2_reports_samples_tested_and_dropped():
             groups[f"{k}{i}"] = k
     samples["Z0"] = {"other": {12: 30}}
     groups["Z0"] = "A"
-    out = hypotheses.h2(samples, groups, n_perm=99, rng=rng)
+    out, _ = hypotheses.h2(samples, groups, n_perm=99, rng=rng)
     assert out["n"] == 8 and out["n_dropped"] == 1
     assert out["pseudo_f"] > 0 and out["r2"] > 0.9
+
+
+def test_pcoa_recovers_planar_distances():
+    pts = np.random.default_rng(1).normal(size=(8, 2)) * [5, 2]
+    d = np.linalg.norm(pts[:, None] - pts[None, :], axis=2)
+    coords, share = hypotheses.pcoa(d)
+    back = np.linalg.norm(coords[:, None] - coords[None, :], axis=2)
+    assert np.allclose(back, d)
+    assert (share > 0).all() and share.sum() == pytest.approx(1.0) and share[0] > share[1]
+
+
+def test_pcoa_non_euclidean_drops_negative_eigenvalues():
+    d = np.array([[0, 1, 1, 3], [1, 0, 1, 1], [1, 1, 0, 1], [3, 1, 1, 0]], dtype=float)
+    coords, share = hypotheses.pcoa(d, n_axes=3)
+    assert (share[np.isfinite(share)] > 0).all() and np.nansum(share) <= 1.0 + 1e-12
+    assert coords.shape == (4, 3)
+
+
+def test_pcoa_pads_missing_axes_and_fixes_signs():
+    pts = np.array([0.0, 1.0, 3.0, 7.0])
+    d = np.abs(pts[:, None] - pts[None, :])
+    coords, share = hypotheses.pcoa(d)
+    assert share[0] == pytest.approx(1.0) and np.isnan(share[1]) and np.isnan(coords[:, 1]).all()
+    assert coords[np.abs(coords[:, 0]).argmax(), 0] > 0
+    again, _ = hypotheses.pcoa(d[::-1, ::-1])
+    assert np.allclose(again[::-1, 0], coords[:, 0])

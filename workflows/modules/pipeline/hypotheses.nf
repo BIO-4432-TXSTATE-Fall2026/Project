@@ -1,8 +1,9 @@
 // Pipeline: the two hypotheses and the sensitivity grid. H1 asks whether genuine taxa have
 // higher entropy than contaminants (genus-median headline, mixed model, depth titration, with
 // and without stutter binning, and the Salter measurability table); H2 asks whether
-// contaminants cluster by kit or batch and genuine taxa by center (PERMANOVA). The
-// sensitivity grid reruns the H1 headline over every pair of `min_reads` and `min_samples`.
+// contaminants cluster by kit or batch and genuine taxa by center (PERMANOVA, with a PCoA of
+// each distance matrix). The sensitivity grid reruns the H1 headline over every pair of
+// `min_reads` and `min_samples`.
 // The thresholds are the pre-registered ones: see docs/pipeline/entropy.md. The table and
 // the profile come from ENTROPY and STUTTER; the alleles are read again for the titration,
 // the grid and H2.
@@ -32,6 +33,7 @@ process HYPOTHESES {
     output:
     path 'h1.tsv', emit: h1
     path 'h2.tsv', emit: h2
+    path 'h2-pcoa.tsv', emit: h2_pcoa
     path 'sensitivity.tsv', emit: sensitivity
 
     script:
@@ -42,7 +44,8 @@ process HYPOTHESES {
     """
     ${params.cli} entropy hypotheses ${common} --locus-table ${locus_table} \\
         --stutter-profile ${profile} --concentration ${concentration} \\
-        --thin-fractions '${thin_fractions}' --out-h1 h1.tsv --out-h2 h2.tsv
+        --thin-fractions '${thin_fractions}' --out-h1 h1.tsv --out-h2 h2.tsv \\
+        --out-h2-pcoa h2-pcoa.tsv
 
     ${params.cli} entropy sensitivity ${common} --grid-min-reads '${grid_min_reads}' \\
         --grid-min-samples '${grid_min_samples}' --out sensitivity.tsv
@@ -52,6 +55,7 @@ process HYPOTHESES {
     """
     printf 'analysis\\tloci\\tmetric\\tother\\tbinned\\tfraction\\tmedian_depth\\tn_genuine\\tn_other\\tmedian_genuine\\tmedian_other\\tu\\tp\\tauc\\tauc_lo\\tauc_hi\\tn_loci\\tcoef_intercept\\tcoef_contaminant\\tp_contaminant\\tcoef_log_fragments\\tp_log_fragments\\tcoef_motif_length\\tp_motif_length\\tstatus\\tkit\\tgenus\\ttier\\tspike_depth\\tn_cohort_loci\\tn_measurable\\tn_genera_measurable\\tn_runs\\tn_runs_measurable\\tmeasurable\\tmin_input_cells\\tcohort\\tq\\tlog_fragments_genuine\\tlog_fragments_other\\n' > h1.tsv
     printf 'test\\tn\\tn_groups\\tloci\\tn_dropped\\tpseudo_f\\tr2\\tp\\twithin_mean\\tbetween_mean\\tgap\\tnote\\n' > h2.tsv
+    printf 'test\\tsample\\tgroup\\tstratum\\tpc1\\tpc2\\tpc1_share\\tpc2_share\\n' > h2-pcoa.tsv
     printf 'min_reads\\tmin_samples\\tn_loci\\tmetric\\tother\\tn_genuine\\tn_other\\tmedian_genuine\\tmedian_other\\tu\\tp\\tauc\\tauc_lo\\tauc_hi\\n' > sensitivity.tsv
     """
 }

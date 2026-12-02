@@ -25,7 +25,9 @@ real clone of a panel species. Groups that span genera (``shared``) are left out
 Jensen-Shannon distance (the square root of the JSD, a metric) between two samples' allele
 distributions over the loci they share, using only loci seen in at least two groups so
 presence or absence cannot decide the result. Pairs sharing no locus are not imputed:
-samples are dropped until every pair has a distance.
+samples are dropped until every pair has a distance. :func:`pcoa` ordinates the same matrix
+(classical metric MDS) so the grouping can be drawn: the mean over pairwise-shared loci need
+not be Euclidean, so only the axes with positive eigenvalues are kept.
 
 Limits: Salter has a single center, and WUGSC and BI make up 91% of HMP runs, so the
 center test has little power to separate sequencing sites.
@@ -350,6 +352,38 @@ def sample_distances(
     return names, d, {"loci": used, "n_dropped": dropped}
 
 
+def pcoa(distances: np.ndarray, n_axes: int = 2) -> tuple[np.ndarray, np.ndarray]:
+    """``(coordinates, share)`` of a principal coordinates analysis of a distance matrix.
+
+    The matrix ``-d**2 / 2`` is double-centred and eigendecomposed. Only positive eigenvalues
+    are kept (the matrix need not be Euclidean); ``coordinates`` are the eigenvectors scaled
+    by the root of their eigenvalue, one column per axis, and ``share`` each axis's eigenvalue
+    over the sum of the positive ones. Each axis's sign is fixed so its largest-magnitude
+    coordinate is positive. Axes missing because fewer than ``n_axes`` eigenvalues are
+    positive are NaN columns.
+    """
+    d = np.asarray(distances, dtype=float)
+    n = len(d)
+    coords = np.full((n, n_axes), NAN)
+    share = np.full(n_axes, NAN)
+    if n == 0:
+        return coords, share
+    centre = np.eye(n) - 1.0 / n
+    values, vectors = np.linalg.eigh(centre @ (-0.5 * d**2) @ centre)
+    order = np.argsort(values)[::-1]
+    values, vectors = values[order], vectors[:, order]
+    positive = values > 1e-12 * max(values[0], 1e-300)
+    values, vectors = values[positive], vectors[:, positive]
+    k = min(n_axes, len(values))
+    for axis in range(k):
+        vector = vectors[:, axis]
+        if vector[np.abs(vector).argmax()] < 0:
+            vector = -vector
+        coords[:, axis] = vector * math.sqrt(values[axis])
+    share[:k] = values[:k] / values.sum()
+    return coords, share
+
+
 def h2(
     samples: Mapping[str, Mapping[str, Mapping[int, int]]],
     groups: Mapping[str, str],
@@ -358,11 +392,14 @@ def h2(
     min_reads: int = params.MIN_READS,
     n_perm: int = 999,
     rng: np.random.Generator | None = None,
-) -> dict[str, float]:
-    """PERMANOVA of ``groups`` over :func:`sample_distances`, permuting within ``strata``.
+) -> tuple[dict[str, float], list[dict]]:
+    """``(stats, ordination)``: PERMANOVA of ``groups`` over :func:`sample_distances`,
+    permuting within ``strata``, and the :func:`pcoa` of the same matrix.
 
     ``n`` is the number of samples tested and ``n_dropped`` the samples removed to complete
-    the distance matrix.
+    the distance matrix. The ordination has one row per sample kept: ``sample``, ``group``,
+    ``stratum`` (empty without strata), ``pc1``, ``pc2`` and the axes' ``pc1_share`` and
+    ``pc2_share``.
     """
     names, d, info = sample_distances(samples, groups, min_reads=min_reads)
     result = permanova(
@@ -372,4 +409,17 @@ def h2(
         n_perm=n_perm,
         rng=rng,
     )
-    return {**result, "loci": info["loci"], "n_dropped": info["n_dropped"]}
+    coords, share = pcoa(d)
+    rows = [
+        {
+            "sample": name,
+            "group": groups[name],
+            "stratum": "" if strata is None else strata[name],
+            "pc1": float(coords[i, 0]),
+            "pc2": float(coords[i, 1]),
+            "pc1_share": float(share[0]),
+            "pc2_share": float(share[1]),
+        }
+        for i, name in enumerate(names)
+    ]
+    return {**result, "loci": info["loci"], "n_dropped": info["n_dropped"]}, rows

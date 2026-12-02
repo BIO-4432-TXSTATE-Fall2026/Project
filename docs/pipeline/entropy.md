@@ -113,7 +113,7 @@ each sample's depth). Each takes `--seed`.
 | ------------- | ------------------------------------------------------- | ------------------------------------------------------- |
 | `tables`      | `locus-entropy.tsv`, `sample-locus-entropy.tsv`, `depth-match.tsv` | One row per cohort and locus (and again with stutter binning), one per sample and locus, and one per depth-matched clone sample |
 | `stutter`     | `stutter-profile.tsv`                                   | The offset-from-mode profile of a clone                 |
-| `hypotheses`  | `h1.tsv`, `h2.tsv`                                      | The H1 and H2 tests                                     |
+| `hypotheses`  | `h1.tsv`, `h2.tsv`, `h2-pcoa.tsv`                       | The H1 and H2 tests, and the H2 sample ordinations      |
 | `sensitivity` | `sensitivity.tsv`                                       | The H1 headline across the `min_reads` by `min_samples` grid |
 
 `hypotheses` also takes `--locus-table` and `--stutter-profile`, the outputs of the first two,
@@ -224,6 +224,12 @@ pixi run -e entropy python -m hmp_project entropy tables \
   site), each with `pseudo_f`, `r2`, `p` and the within and between distance gap. The
   distance uses only loci seen in at least two groups. The center test carries the limit
   that Salter has a single center and WUGSC and BI make up 91% of HMP runs.
+- **`h2-pcoa.tsv`.** The principal coordinates analysis (classical metric MDS) of each H2
+  distance matrix: one row per sample tested, with its `test`, `group`, `stratum` (the
+  permutation stratum, empty if none), the first two coordinates `pc1` and `pc2`, and the
+  share of the positive eigenvalues each axis carries (`pc1_share`, `pc2_share`). The matrix
+  need not be Euclidean, so negative eigenvalues are dropped; axes that do not exist are
+  NA. Written by `--out-h2-pcoa`.
 - **`sensitivity.tsv`.** The `jsd_excess` and `modal_entropy` headlines, against contaminant
   and control, at every pair of `entropy_sensitivity_min_reads` and
   `entropy_sensitivity_min_samples`.

@@ -11,7 +11,8 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
 - ``stutter``: ``stutter-profile.tsv``, from *S. bongori* in the Salter high-template runs;
   too few informative locus-samples is an error. ``spike-mix`` reads it, so it comes before
   the spike-ins.
-- ``hypotheses``: ``h1.tsv`` and ``h2.tsv``, from ``locus-entropy.tsv`` and
+- ``hypotheses``: ``h1.tsv``, ``h2.tsv`` and ``h2-pcoa.tsv`` (the per-sample PCoA of each H2
+  distance matrix), from ``locus-entropy.tsv`` and
   ``stutter-profile.tsv``.
 - ``sensitivity``: ``sensitivity.tsv``, the H1 headline across the ``min_reads`` by
   ``min_samples`` grid.
@@ -91,6 +92,7 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p.add_argument("--n-sim", type=int, default=200, help="clones per stutter-null cell")
     p.add_argument("--out-h1", type=Path, default=Path("h1.tsv"))
     p.add_argument("--out-h2", type=Path, default=Path("h2.tsv"))
+    p.add_argument("--out-h2-pcoa", type=Path, default=Path("h2-pcoa.tsv"))
     p.set_defaults(handler=run_hypotheses)
 
     p = sub.add_parser("sensitivity", help="the H1 headline across the sensitivity grid")
@@ -238,12 +240,16 @@ def run_hypotheses(args: argparse.Namespace) -> None:
         n_sim=args.n_sim,
         rng=rng,
     )
-    h2 = analysis.h2_rows(
+    h2, h2_pcoa = analysis.h2_rows(
         samples, panel, meta, min_reads=args.min_reads, n_perm=args.n_perm, rng=rng
     )
     n1 = analysis.write_rows(args.out_h1, analysis.H1_COLUMNS, h1)
     n2 = analysis.write_rows(args.out_h2, analysis.H2_COLUMNS, h2)
-    print(f"{n1} H1 rows -> {args.out_h1}; {n2} H2 rows -> {args.out_h2}")
+    n3 = analysis.write_rows(args.out_h2_pcoa, analysis.H2_PCOA_COLUMNS, h2_pcoa)
+    print(
+        f"{n1} H1 rows -> {args.out_h1}; {n2} H2 rows -> {args.out_h2}; "
+        f"{n3} H2 PCoA rows -> {args.out_h2_pcoa}"
+    )
 
 
 def run_sensitivity(args: argparse.Namespace) -> None:

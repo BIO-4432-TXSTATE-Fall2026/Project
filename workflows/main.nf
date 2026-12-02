@@ -503,7 +503,8 @@ workflow ENTROPY_STAGE {
     locus = ENTROPY.out.locus
     sample = ENTROPY.out.sample
     tables = ENTROPY.out.locus.mix(ENTROPY.out.sample, ENTROPY.out.depth_match)
-    tests = announceDone(HYPOTHESES.out.h1.mix(HYPOTHESES.out.h2, HYPOTHESES.out.sensitivity),
+    tests = announceDone(HYPOTHESES.out.h1.mix(HYPOTHESES.out.h2, HYPOTHESES.out.h2_pcoa,
+                                              HYPOTHESES.out.sensitivity),
                          'Entropy')
 }
 

@@ -98,7 +98,7 @@ def run_all(d, seed=1):
           "--locus-table", str(d / "locus.tsv"), "--stutter-profile", str(d / "stutter.tsv"),
           "--concentration", str(d / "concentration.tsv"), "--thin-fractions", "1 0.5",
           "--n-sim", "20", "--out-h1", str(d / "h1.tsv"),
-          "--out-h2", str(d / "h2.tsv")])  # fmt: skip
+          "--out-h2", str(d / "h2.tsv"), "--out-h2-pcoa", str(d / "h2-pcoa.tsv")])  # fmt: skip
     main([*base, "sensitivity", *common(d), *FAST, "--seed", str(seed),
           "--grid-min-reads", "2 3", "--grid-min-samples", "3 5",
           "--out", str(d / "sensitivity.tsv")])  # fmt: skip
@@ -146,6 +146,9 @@ def test_hypotheses_and_sensitivity_commands(inputs):
     assert h2["salter_kit_by_kit"]["n"] == "12"
     assert h2["hmp_target_by_center"]["n_groups"] == "2"
     assert "single center" in h2["hmp_target_by_center"]["note"]
+    pcoa = read(inputs / "h2-pcoa.tsv")
+    assert {r["test"] for r in pcoa} >= {"salter_kit_by_kit", "hmp_target_by_center"}
+    assert sum(r["test"] == "salter_kit_by_kit" for r in pcoa) == 12
     assert h2["spike_by_batch"]["pseudo_f"] == "NA"
     assert "n_dropped" in h2["spike_by_batch"] and "pairs_filled" not in h2["spike_by_batch"]
     grid = read(inputs / "sensitivity.tsv")
@@ -195,7 +198,7 @@ def test_spike_cohorts_enter_the_tables_and_h2(inputs):
           "--locus-table", str(d / "locus.tsv"), "--stutter-profile", str(d / "stutter.tsv"),
           "--concentration", str(d / "concentration.tsv"), "--thin-fractions", "1",
           "--n-sim", "20", "--out-h1", str(d / "h1.tsv"),
-          "--out-h2", str(d / "h2.tsv")])  # fmt: skip
+          "--out-h2", str(d / "h2.tsv"), "--out-h2-pcoa", str(d / "h2-pcoa.tsv")])  # fmt: skip
     locus_tier = {
         r["cohort"]: r["tier"] for r in read(d / "locus.tsv") if r["cohort"][:5] == "spike"
     }

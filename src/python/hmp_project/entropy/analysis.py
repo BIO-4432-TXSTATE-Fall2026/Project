@@ -99,6 +99,16 @@ H1_COLUMNS = (
     "log_fragments_genuine",
     "log_fragments_other",
 )
+H2_PCOA_COLUMNS = (
+    "test",
+    "sample",
+    "group",
+    "stratum",
+    "pc1",
+    "pc2",
+    "pc1_share",
+    "pc2_share",
+)
 H2_COLUMNS = (
     "test",
     "n",
@@ -553,18 +563,20 @@ def h2_rows(
     min_reads: int = params.MIN_READS,
     n_perm: int = params.N_PERM,
     rng: np.random.Generator,
-) -> list[dict]:
-    """The three PERMANOVAs: Salter by kit, spike-ins by batch within depth, HMP by center
-    within site."""
+) -> tuple[list[dict], list[dict]]:
+    """``(tests, ordination)``: the three PERMANOVAs (Salter by kit, spike-ins by batch within
+    depth, HMP by center within site) and each one's per-sample PCoA rows, tagged with
+    ``test``."""
     by_role = {
         role: {k for k, v in panel.items() if v.role == role and not v.shared}
         for role in ("kit", "target")
     }
     out = []
+    ordination = []
 
     def test(name: str, data: dict, groups: dict[str, str], strata: dict[str, str] | None = None):
         data = {n: loci for n, loci in data.items() if n in groups}
-        result = (
+        result, rows = (
             hypotheses.h2(
                 data,
                 groups,
@@ -574,8 +586,9 @@ def h2_rows(
                 rng=rng,
             )
             if len(data) > 1
-            else {}
+            else ({}, [])
         )
+        ordination.extend({"test": name, **row} for row in rows)
         out.append(
             {
                 "test": name,
@@ -615,7 +628,7 @@ def h2_rows(
         centers,
         sites,
     )
-    return out
+    return out, ordination
 
 
 def sensitivity_rows(

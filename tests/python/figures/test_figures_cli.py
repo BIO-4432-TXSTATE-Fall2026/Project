@@ -9,7 +9,7 @@ pytest.importorskip("matplotlib")
 
 from hmp_project.cli import main
 
-NAMES = ["h1-clone", "h1-isolates", "h1-depth", "simulated", "classifier"]
+NAMES = ["h1-clone", "h1-isolates", "h1-depth", "simulated", "classifier", "h2-pcoa"]
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -52,6 +52,19 @@ def _fixture(results: Path) -> None:
             {**base, **kit, "jsd_excess": 0.01},
         ],
     )
+    test = "hmp_target_by_center"
+    _write(results / "entropy/h2.tsv", [{"test": test, "n": 4, "r2": 0.22, "p": 0.02}])
+    _write(
+        results / "entropy/h2-pcoa.tsv",
+        [
+            {
+                "test": test, "sample": f"s{i}", "group": "WUGSC" if i % 2 else "BI",
+                "stratum": "tongue_dorsum" if i < 2 else "buccal_mucosa",
+                "pc1": i - 1.5, "pc2": (i % 2) - 0.5, "pc1_share": 0.4, "pc2_share": 0.2,
+            }
+            for i in range(4)
+        ],
+    )  # fmt: skip
     _write(
         results / "classify/scores.tsv",
         [
@@ -74,3 +87,12 @@ def test_skips_when_inputs_missing(tmp_path, capsys):
     main(["figures", "--results", str(tmp_path), "--out", str(tmp_path / "out")])
     printed = capsys.readouterr().out
     assert all(f"skip {name}" in printed for name in NAMES)
+
+
+def test_pcoa_frame_is_prettified_and_annotated(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "figures"
+    _fixture(results)
+    main(["figures", "--results", str(results), "--out", str(out)])
+    frame = pd.read_csv(out / "h2-pcoa.tsv", sep="\t")
+    assert set(frame["stratum"]) == {"Tongue dorsum", "Buccal mucosa"}
+    assert (frame["r2"] == 0.22).all() and (frame["n"] == 4).all()
