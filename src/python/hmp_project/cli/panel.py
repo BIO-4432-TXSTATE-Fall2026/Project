@@ -19,13 +19,27 @@ could be assigned to unambiguously:
   and role. A species is the taxa table's ``species_cluster`` (an ANI cluster, see
   ``species``), not the name-based ``species``. Each member row's ``poly_status`` is
   ``polymorphic``, ``monomorphic`` (core, too few alleles), ``rare`` (not core) or
-  ``ineligible`` (species not eligible). The status
+  ``ineligible`` (species not eligible), unless a genotype override below applies. A genome's
+  extra copies of a locus never count as alleles. The status
   selects nothing here: every member row stays in ``--table`` and every locus stays in the
   gate, so the gate does not change with the polymorphism rule. Analyses select the
   ``polymorphic`` (and ``ineligible``) rows from ``--table``.
   ``--species-summary`` has one row per species: ``species``, ``genomes``, ``eligible``,
   ``loci_seen``, ``core_loci``, ``polymorphic_core_loci`` and ``kept`` (loci that pass the
-  human screen and are polymorphic, or of any status when the species is ineligible).
+  human screen and are polymorphic, or of any status when the species is ineligible, and in
+  either case are neither ``nonspecific`` nor ``multicopy``), and the counts of
+  ``nonspecific_loci`` and ``multicopy_loci`` among the species' loci.
+
+- **Genotype overrides** (``--genotypes``, from ``genotype`` run over every locus in every
+  panel genome, without ``--taxa``): two artifacts inflate allele diversity without any
+  real variation, so a locus carrying either has the same ``poly_status`` on every member
+  row, and neither status is selected. ``nonspecific``: the locus's member genomes span
+  more than one species, or a genome of a species that is not one of its members has a
+  ``single`` or ``multi`` call for it (``edge`` is ignored), so reads of several species
+  would pile onto one locus. ``multicopy`` (when not nonspecific): a genome of the locus's
+  species has a ``multi`` call, or a member genome has more than one member row or
+  ``rep_length`` for it, so one clone yields several alleles. Specificity is checked against
+  the panel's own genomes only, not against genomes outside the panel.
 
 Each group is also labelled from the genome-to-taxon table (``--taxa``, from ``species``): the
 members' genera, roles, and whether the group spans more than one genus. A genome the table
@@ -65,6 +79,9 @@ SCREEN_COLUMNS = ("human_fragments", "mock_fragments")
 TAXON_COLUMNS = ("genera", "role", "shared")
 POLY_COLUMN = "poly_status"
 SELECTED_STATUSES = ("polymorphic", "ineligible")
+NONSPECIFIC = "nonspecific"
+MULTICOPY = "multicopy"
+OVERRIDES = (NONSPECIFIC, MULTICOPY)
 SUMMARY_COLUMNS = (
     "species",
     "genomes",
@@ -72,6 +89,8 @@ SUMMARY_COLUMNS = (
     "loci_seen",
     "core_loci",
     "polymorphic_core_loci",
+    "nonspecific_loci",
+    "multicopy_loci",
     "kept",
 )
 GROUP_SEPARATOR = ";"
@@ -87,6 +106,14 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--human", type=Path, required=True, metavar="TSV")
     parser.add_argument("--mock", type=Path, required=True, metavar="TSV")
     parser.add_argument("--taxa", type=Path, required=True, metavar="TSV", help="from `taxa`")
+    parser.add_argument(
+        "--genotypes",
+        type=Path,
+        nargs="+",
+        required=True,
+        metavar="TSV",
+        help="from `genotype --out` without --taxa, over every panel genome",
+    )
     parser.add_argument(
         "--min-genomes",
         type=int,
@@ -124,6 +151,7 @@ def run(args: argparse.Namespace) -> None:
             args.human,
             args.mock,
             args.taxa,
+            args.genotypes,
             table=args.table,
             out=args.gate_out,
             min_genomes=args.min_genomes,
@@ -166,6 +194,67 @@ def group_taxa(rows: list[dict[str, str]], taxa: dict[str, dict[str, str]]) -> d
     return labels
 
 
+def read_genotypes(paths: list[Path]) -> dict[str, dict[str, set[str]]]:
+    """The genomes with a ``single`` or ``multi`` call, by locus then call kind.
+
+    ``edge`` rows are ignored: an anchor near a contig end is not a copy.
+    """
+    calls: dict[str, dict[str, set[str]]] = {}
+    for path in paths:
+        with path.open(newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                kind = row["call"].split(":", 1)[0]
+                if kind in ("single", "multi"):
+                    calls.setdefault(row["locus_id"], {}).setdefault(kind, set()).add(row["genome"])
+    return calls
+
+
+def locus_overrides(
+    rows: list[dict[str, str]],
+    taxa: dict[str, dict[str, str]],
+    genotypes: dict[str, dict[str, set[str]]],
+) -> dict[str, str]:
+    """``nonspecific`` or ``multicopy`` for each locus that is one, by locus id."""
+    known = {row["locus_id"] for row in rows}
+    unknown = sorted(genotypes.keys() - known)
+    if unknown:
+        raise ValueError(f"the genotypes name loci not in the loci table, e.g. {unknown[0]}")
+    species: dict[str, set[str]] = {}
+    copies: dict[tuple[str, str], set[str]] = {}
+    rows_per_genome: dict[tuple[str, str], int] = {}
+    for row in rows:
+        if row["genome"] not in taxa:
+            raise ValueError(
+                f"genome {row['genome']} of {row['locus_id']} is not in the taxa table"
+            )
+        key = (row["locus_id"], row["genome"])
+        species.setdefault(row["locus_id"], set()).add(taxa[row["genome"]][SPECIES_CLUSTER])
+        copies.setdefault(key, set()).add(row["rep_length"])
+        rows_per_genome[key] = rows_per_genome.get(key, 0) + 1
+    several_copies = {
+        locus
+        for (locus, genome), n in rows_per_genome.items()
+        if n > 1 or len(copies[locus, genome]) > 1
+    }
+
+    def species_of(genome: str) -> str:
+        if genome not in taxa:
+            raise ValueError(f"genotyped genome {genome} is not in the taxa table")
+        return taxa[genome][SPECIES_CLUSTER]
+
+    overrides = {}
+    for locus, own in species.items():
+        calls = genotypes.get(locus, {})
+        called = calls.get("single", set()) | calls.get("multi", set())
+        if len(own) > 1 or any(species_of(genome) not in own for genome in called):
+            overrides[locus] = NONSPECIFIC
+        elif locus in several_copies or any(
+            species_of(genome) in own for genome in calls.get("multi", set())
+        ):
+            overrides[locus] = MULTICOPY
+    return overrides
+
+
 def polymorphism(
     rows: list[dict[str, str]],
     taxa: dict[str, dict[str, str]],
@@ -174,11 +263,13 @@ def polymorphism(
     min_presence: float,
     min_alleles: int,
     excluded: set[str],
+    overrides: dict[str, str],
 ) -> tuple[list[str], list[dict[str, str | int]]]:
     """Each row's ``poly_status`` and one summary row per species.
 
     The rule is the same for every species: it never looks at a genome's role. A locus in
-    ``excluded`` has a status but is not counted as ``kept``.
+    ``overrides`` has that status on every row and in every species, and is never
+    ``kept``. A locus in ``excluded`` has a status but is not counted as ``kept``.
     """
     genomes: dict[str, set[str]] = {}
     for genome, taxon in taxa.items():
@@ -194,6 +285,8 @@ def polymorphism(
         by_genome.setdefault(row["genome"], set()).add(row["rep_length"])
 
     def status(locus: str, species: str) -> str:
+        if locus in overrides:
+            return overrides[locus]
         if len(genomes[species]) < min_genomes:
             return "ineligible"
         by_genome = lengths[locus, species]
@@ -210,6 +303,7 @@ def polymorphism(
             s for (locus, sp), s in statuses.items() if sp == species and locus not in excluded
         ]
         eligible = len(genomes[species]) >= min_genomes
+        nonspecific = found.count(NONSPECIFIC)
         polymorphic = found.count("polymorphic")
         core = polymorphic + found.count("monomorphic")
         summary.append(
@@ -220,7 +314,11 @@ def polymorphism(
                 "loci_seen": len(found),
                 "core_loci": core,
                 "polymorphic_core_loci": polymorphic,
-                "kept": passing.count("polymorphic") if eligible else len(passing),
+                "nonspecific_loci": nonspecific,
+                "multicopy_loci": found.count(MULTICOPY),
+                "kept": passing.count("polymorphic")
+                if eligible
+                else sum(1 for s in passing if s not in OVERRIDES),
             }
         )
     return [
@@ -234,6 +332,7 @@ def build_panel(
     human: Path,
     mock: Path,
     taxa: Path,
+    genotypes: list[Path],
     *,
     table: Path,
     out: Path,
@@ -266,6 +365,7 @@ def build_panel(
         min_presence=min_presence,
         min_alleles=min_alleles,
         excluded=excluded,
+        overrides=locus_overrides(rows, genome_taxa, read_genotypes(genotypes)),
     )
     for row, status in zip(rows, poly, strict=True):
         row[POLY_COLUMN] = status

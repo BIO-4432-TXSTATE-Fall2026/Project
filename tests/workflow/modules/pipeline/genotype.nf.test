@@ -1,0 +1,30 @@
+nextflow_process {
+
+    name "GENOTYPE"
+    script "workflows/modules/pipeline/genotype.nf"
+    process "GENOTYPE"
+
+    // Stubbed: this checks the wiring -- that the spec, its lock and the loci are staged and
+    // the per-spec tables come back named for the spec. What the genotyper finds is
+    // tests/python/cli/test_genotype.py's business.
+    test("emits the spec's genotype table and genome summary") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = tuple(file("${projectDir}/manifests/reference/kit.json"),
+                              file("${projectDir}/manifests/reference/kit.lock.json"))
+                input[1] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[2] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.genotypes[0].endsWith('genotypes.kit.tsv')
+            assert process.out.summary[0].endsWith('genotype-genomes.kit.tsv')
+        }
+    }
+}

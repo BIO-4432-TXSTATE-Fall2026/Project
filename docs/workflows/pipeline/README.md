@@ -55,8 +55,9 @@ Two properties of the tarballs shape the pipe:
 | `TR_CATALOG`     | `catalog` | One task per `--panel_specs` spec: its TR catalog and BED   | `results/catalog/tr-catalog.<spec>.{tsv,bed}` |
 | `TR_LOCI`        | `catalog` | Merge the catalogs into loci; anchors; padded FASTA          | `results/catalog/{tr-loci.tsv,tr-loci.fa,tr-loci-stats.tsv}` |
 | `GENOME_SPECIES` | `catalog` | Each genome's genus, role and 95% ANI species cluster        | `results/catalog/{genome-taxa.tsv,control-taxa.tsv,species-clusters.tsv,species-overlap.tsv}` |
+| `GENOTYPE`       | `catalog` | One task per spec: every locus's anchor pair searched in every genome | `results/catalog/{genotypes,genotype-genomes}.<spec>.tsv` |
 | `TR_SCREEN`      | `filter`  | Screen the loci against a genome spec (run as two aliases)   | `results/catalog/<spec>.screen.tsv`         |
-| `TR_PANEL`       | `filter`  | Drop human-screened loci; annotate with the mock screen and taxa; label polymorphism | `results/catalog/{tr-panel.tsv,tr-gate.fa}` |
+| `TR_PANEL`       | `filter`  | Drop human-screened loci; annotate with the mock screen and taxa; label polymorphism, multicopy and nonspecific loci | `results/catalog/{tr-panel.tsv,tr-gate.fa}` |
 | `TR_FILTER`      | `filter`  | One sample: stream, gate, write                              | `results/filter/{reads,counts}/`            |
 | `FILTER_SUMMARY` | `filter`  | Every sample's counts in one table                           | `results/filter/filter-summary.tsv`         |
 | `TR_ALLELES`     | `filter`  | One sample: anchors in the gated reads, repeat lengths       | (per-sample tables feed `ALLELE_TABLE`)     |
@@ -80,6 +81,7 @@ Two properties of the tarballs shape the pipe:
 ```
 catalog : TR_CATALOG (one task per panel spec) ─┐
           TR_LOCI (merge + anchors + FASTA) ◄───┘
+          GENOTYPE (one task per panel spec, over every locus) ─→ TR_PANEL
           TR_SCREEN ×2 (chm13 = exclude, hmp-mock = annotate) ─┐
           GENOME_SPECIES (genome → ANI species cluster, genus, role) ─┴→ TR_PANEL
 filter  : TR_FILTER (one task per HMP sample or SRA run, gate = tr-gate.fa) → FILTER_SUMMARY
@@ -291,9 +293,17 @@ least `--panel_min_alleles` distinct `rep_length` values. The last column of
 dropped for its label: the premise selects `polymorphic` loci, and the entropy, stutter,
 hypotheses and classify steps use the loci with a `polymorphic` or `ineligible` member row.
 The allele caller, the spike check and mix and the control gate read every row.
+A locus is instead `nonspecific` or `multicopy` on every member row when the genotypes
+(`GENOTYPE`, one task per panel spec, searching every locus in every genome) show it spans
+more than one species cluster or has anchors in a genome of another species
+(`nonspecific`), or has a second copy in a genome of its species (`multicopy`); see
+[catalog.md](../../pipeline/catalog.md). Neither is selected. Specificity is checked only
+against the panel's own genomes. `GENOTYPE` is the `catalog` image with the `genotype`
+label (8 GB, 6 h); its genomes never leave the task directory.
 `tr-panel-species.tsv` has one row per species: `species, genomes, eligible, loci_seen,
-core_loci, polymorphic_core_loci, kept`, where `kept` counts the loci that pass the human
-screen and are polymorphic (every such locus for an ineligible species).
+core_loci, polymorphic_core_loci, nonspecific_loci, multicopy_loci, kept`, where `kept`
+counts the loci that pass the human screen and are polymorphic (every such locus for an
+ineligible species) and neither `nonspecific` nor `multicopy`.
 
 ### `TR_FILTER`
 

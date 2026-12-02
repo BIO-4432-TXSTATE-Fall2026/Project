@@ -7,6 +7,7 @@ include { TR_SCREEN as SCREEN_HUMAN } from './modules/pipeline/tr_screen'
 include { TR_SCREEN as SCREEN_MOCK } from './modules/pipeline/tr_screen'
 include { GENOME_SPECIES } from './modules/pipeline/genome_species'
 include { GENOME_TAXA as HELDOUT_TAXA } from './modules/pipeline/genome_taxa'
+include { GENOTYPE } from './modules/pipeline/genotype'
 include { TR_PANEL } from './modules/pipeline/tr_panel'
 include { TR_FILTER } from './modules/pipeline/tr_filter'
 include { FILTER_SUMMARY } from './modules/pipeline/filter_summary'
@@ -180,8 +181,14 @@ workflow CATALOG {
     }.findAll { lock -> lock.exists() }
     GENOME_SPECIES(species_specs, species_locks, hmp_list_spec, specLock(hmp_list_spec))
 
+    // Every locus searched in every genome of each spec, for the multicopy and nonspecific
+    // labels.
+    GENOTYPE(channel.fromList(panel_specs).map { spec -> tuple(spec, specLock(spec)) },
+             TR_LOCI.out.table.first(), params.loci_anchor_mismatches)
+
     TR_PANEL(TR_LOCI.out.table, TR_LOCI.out.fasta,
              SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_SPECIES.out.table,
+             GENOTYPE.out.genotypes.collect(),
              params.panel_min_genomes, params.panel_min_presence, params.panel_min_alleles)
 
     emit:
@@ -191,6 +198,7 @@ workflow CATALOG {
                                   GENOME_SPECIES.out.table, GENOME_SPECIES.out.control_table,
                                   GENOME_SPECIES.out.clusters, GENOME_SPECIES.out.overlap)
     screens = SCREEN_HUMAN.out.screen.mix(SCREEN_MOCK.out.screen)
+    genotypes = GENOTYPE.out.genotypes.mix(GENOTYPE.out.summary)
     panel = announceDone(TR_PANEL.out.table.mix(TR_PANEL.out.gate, TR_PANEL.out.species), 'TR panel')
     panel_table = TR_PANEL.out.table
     gate_fasta = TR_PANEL.out.gate
@@ -609,6 +617,7 @@ workflow {
     panel_beds = channel.empty()
     loci = channel.empty()
     screens = channel.empty()
+    genotypes = channel.empty()
     panel = channel.empty()
     reads = channel.empty()
     counts = channel.empty()
@@ -649,6 +658,7 @@ workflow {
             panel_beds = built.beds
             loci = built.loci
             screens = built.screens
+            genotypes = built.genotypes
             panel = built.panel
             gate_fasta = built.gate_fasta
             panel_table = built.panel_table
@@ -782,6 +792,7 @@ workflow {
     panel_beds = panel_beds
     loci = loci
     screens = screens
+    genotypes = genotypes
     panel = panel
     reads = reads
     counts = counts
@@ -836,6 +847,10 @@ output {
         mode 'copy'
     }
     screens {
+        path 'catalog'
+        mode 'copy'
+    }
+    genotypes {
         path 'catalog'
         mode 'copy'
     }

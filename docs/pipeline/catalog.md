@@ -31,15 +31,33 @@ is in [README.md](README.md).
 4. `GENOME_SPECIES` maps each panel genome to its genus, role (`target`, `kit`,
    `misclassified` or `bongori`) and species, from the HMP reference listing and the FASTA
    headers, and clusters the genomes by ANI (see [Species](#species)).
-5. `TR_PANEL` joins the loci with both screens and the taxa, drops the groups with human
+5. `GENOTYPE` runs `hmp_project genotype` for each panel spec, searching every locus's
+   anchor pair in every genome of the spec (see [Genotyping the loci](#genotyping-the-loci)).
+6. `TR_PANEL` joins the loci with both screens, the taxa and the genotypes, drops the groups with human
    fragments, labels each group with its genera, role and whether it is `shared` (more than
    one genus), labels each member row's `poly_status` (`polymorphic`: core in at least
    `panel_min_presence` of the species' genomes with at least `panel_min_alleles` distinct
    lengths, where a species is an ANI cluster; `monomorphic`; `rare`; `ineligible` for a
-   species with fewer than `panel_min_genomes` genomes), and writes the panel table and the gate reference. The
+   species with fewer than `panel_min_genomes` genomes), overrides it with `nonspecific` or
+   `multicopy` where the genotypes show an artifact (see below), and writes the panel table
+   and the gate reference. The
    gate reference holds every locus that passes the human screen, whatever its
    `poly_status`, so changing the polymorphism rule never changes which reads the gate
-   keeps. Analyses select the `polymorphic` (and `ineligible`) rows of `tr-panel.tsv`.
+   keeps. Analyses select the `polymorphic` (and `ineligible`) rows of `tr-panel.tsv`; `nonspecific` and `multicopy` rows are never selected.
+
+Two artifacts raise allele diversity without any real variation, so each marks the locus,
+on every one of its member rows:
+
+- `nonspecific`: the locus's member genomes span more than one species cluster, or a genome
+  of a species that is not one of its members has a `single` or `multi` genotype call for it
+  (`edge` is ignored). Reads from several species would pile onto one locus.
+- `multicopy` (when not nonspecific): a genome of the locus's own species has a `multi`
+  call, or a member genome has more than one member row or `rep_length` for the locus. One
+  clone then yields several alleles. A genome's extra copies never count as polymorphism.
+
+Specificity is checked only against the panel's own genomes. Congeners outside the panel
+(for example RefSeq genomes of related species) are not searched, so a locus shared with
+one of them is not marked.
 
 ## Species
 
@@ -102,9 +120,10 @@ Outputs, in `results/catalog/`:
 | `control-taxa.tsv` | The same columns for the genomes of `reference/control-diverse` |
 | `species-clusters.tsv` | `species_cluster, n_genomes, n_ncbi, min_ani, chained, genomes` per ANI cluster |
 | `species-overlap.tsv` | `control, panel, ani, af_control, af_panel` for each control genome at or above 99.9% ANI to a panel genome |
-| `tr-panel.tsv` | Every member row of a locus that passes the human screen, with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`), `shared`, and per member `poly_status` |
+| `tr-panel.tsv` | Every member row of a locus that passes the human screen, with `human_fragments`, `mock_fragments`, and per group `genera` (sorted, `;`-joined), `role` (members' roles `;`-joined, e.g. `kit;target`), `shared`, and `poly_status` (`polymorphic`, `monomorphic`, `rare`, `ineligible`, or the locus-level `nonspecific` / `multicopy`) |
 | `tr-gate.fa` | The gate reference: the `tr-loci.fa` records of every locus that passes the human screen, whatever its `poly_status` |
-| `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, kept` per species; `kept` counts loci that pass the human screen and are polymorphic (any status for an ineligible species) |
+| `genotypes.<spec>.tsv`, `genotype-genomes.<spec>.tsv` | `genotype`'s calls (`genome, locus_id, call, gaps`) and per-genome summary for one panel spec, over every locus |
+| `tr-panel-species.tsv` | `species, genomes, eligible, loci_seen, core_loci, polymorphic_core_loci, nonspecific_loci, multicopy_loci, kept` per species; `kept` counts loci that pass the human screen and are polymorphic (any status for an ineligible species) and neither `nonspecific` nor `multicopy` |
 
 `--pipeline filter` reads `results/catalog/tr-gate.fa` when `catalog` is not in the run.
 
@@ -146,7 +165,8 @@ popcount. Its cost is set by the genome rather than the number of loci: on the 3
 the catalog, 1.0 to 1.6 s per Mbp (a 6 Mbp genome in 5 to 8 s, 680 MB; an 11 Mbp genome in
 17 s, 1.3 GB), about 110 bytes per base of peak memory. The catalog's 1.5 Gbp takes about 30
 minutes on one core and a further 10 Gbp of congeners about 4 hours, so a run is sharded
-by genome.
+by genome. The pipeline's `GENOTYPE` runs it once per panel spec with no `--taxa`, so every
+locus is searched in every genome, and `--mismatches` is `loci_anchor_mismatches`.
 
 ## Parameters
 
@@ -165,7 +185,9 @@ by genome.
 | `screen_mask_tract` | `true`: the human screen reads `TR_MASK`'s reference; `false` reads the unmasked one. The mock screen and the panel stay unmasked |
 | `filter_k`, `filter_hdist` (the screen reuses them) | 25, 1 |
 
-Resources: `catalog` tasks use 4 GB. The `screen` label is 4 CPUs, 32 GB and 12 h, because
+Resources: `catalog` tasks use 4 GB. `GENOTYPE` uses the `catalog` image with the `genotype`
+label, 8 GB and 6 h: it holds one genome whole at about 110 bytes per base and takes about
+1.6 s per Mbp, so the largest spec (`reference/strains`, about 0.75 Gbp) is about 20 minutes. The `screen` label is 4 CPUs, 32 GB and 12 h, because
 bbduk's index of the loci at hdist 1 needs a heap of about 12 GB and `shred` holds a whole
 CHM13 chromosome. A Java out-of-memory error exits the JVM, so it fails the task instead of
 leaving a pipe idle.

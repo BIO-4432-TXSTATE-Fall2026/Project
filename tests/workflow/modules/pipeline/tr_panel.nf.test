@@ -18,9 +18,10 @@ nextflow_process {
                 input[2] = file("${projectDir}/tests/workflow/fixtures/filter/chm13.screen.tsv")
                 input[3] = file("${projectDir}/tests/workflow/fixtures/filter/hmp-mock.screen.tsv")
                 input[4] = file("${projectDir}/tests/workflow/fixtures/filter/genome-taxa.tsv")
-                input[5] = 10
-                input[6] = 0.5
-                input[7] = 2
+                input[5] = [file("${projectDir}/tests/workflow/fixtures/filter/genotypes.tsv")]
+                input[6] = 10
+                input[7] = 0.5
+                input[8] = 2
                 """
             }
         }
