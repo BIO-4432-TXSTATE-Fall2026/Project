@@ -3,17 +3,19 @@
 **H1**: contaminant loci (clonal) have lower entropy than genuine taxa, and the gap
 survives falling depth. The unit is the genus, because loci within a genus are not
 independent. Classes come from :func:`classify`: ``genuine`` is a ``role=target`` locus in
-an HMP cohort, ``contaminant`` is a ``role=kit`` locus in a Salter or spike cohort, and
-``control`` is a ``role=bongori`` locus in a Salter cohort. Groups that span genera
-(``shared``) are left out.
+an HMP cohort, ``contaminant`` is a ``role=kit`` locus in a spike cohort or a per-kit Salter
+cohort, and ``control`` is a ``role=bongori`` locus in ``salter:all`` (so no locus is
+counted twice). Groups that span genera (``shared``) are left out.
 
-- :func:`headline`: genus medians of one metric, compared by Mann-Whitney, with the AUC
+- :func:`headline`: genus medians of one metric, compared by an exact or permutation
+  Mann-Whitney (the normal approximation is invalid with ties and few genera), with the AUC
   ``P(genuine > contaminant)`` and a bootstrap-over-genera confidence interval.
   :func:`only_tier` restricts the contaminants to one spike tier first.
 - :func:`mixed_model`: ``metric ~ class + log(fragments) + motif_length + (1 | genus)``
-  over loci, when statsmodels is installed. ``fragments`` is the mean number of fragments
-  per eligible sample at the locus (``reads / n_samples``), a quantity measured the same way
-  for every class.
+  over loci, when statsmodels is installed. Each locus is collapsed to one row per class
+  (the median over its cohort rows), so a locus in many cohorts is not counted many times.
+  ``fragments`` is the mean number of fragments per eligible sample at the locus
+  (``reads / n_samples``), a quantity measured the same way for every class.
 - :func:`titration`: the headline AUC as the samples are thinned.
 
 **H2**: contaminants cluster by kit and genuine taxa do not cluster by center.
@@ -50,9 +52,11 @@ def classify(row: Mapping) -> str | None:
     cohort, role = str(row["cohort"]), row["role"]
     if cohort.startswith("hmp:") and role == "target":
         return "genuine"
-    if cohort.startswith(("salter:", "spike:")) and role == "kit":
+    if role == "kit" and (
+        cohort.startswith("spike:") or (cohort.startswith("salter:") and cohort != "salter:all")
+    ):
         return "contaminant"
-    if cohort.startswith("salter:") and role == "bongori":
+    if cohort == "salter:all" and role == "bongori":
         return "control"
     return None
 
@@ -94,8 +98,9 @@ def headline(
 ) -> dict[str, float]:
     """Genus-median comparison of genuine against ``other`` (``contaminant`` or ``control``).
 
-    When every value in both groups is the same the bootstrap interval has no width and says
-    nothing, so ``auc_lo`` and ``auc_hi`` stay NaN.
+    ``p`` is a two-sided permutation p-value (exact when the label permutations can be
+    enumerated). With fewer than two genera on either side, or when every value is the same,
+    ``u``, ``p``, ``auc_lo`` and ``auc_hi`` stay NaN.
     """
     rng = rng if rng is not None else np.random.default_rng()
     a = np.array(list(genus_medians(rows, metric, "genuine").values()))
@@ -117,8 +122,10 @@ def headline(
         return out
     out["median_genuine"], out["median_other"] = float(np.median(a)), float(np.median(b))
     out["auc"] = auc(a, b)
-    if (len(a) > 1 or len(b) > 1) and len(np.unique(np.concatenate([a, b]))) > 1:
-        test = stats.mannwhitneyu(a, b, alternative="two-sided")
+    if len(a) > 1 and len(b) > 1 and len(np.unique(np.concatenate([a, b]))) > 1:
+        test = stats.mannwhitneyu(
+            a, b, alternative="two-sided", method=stats.PermutationMethod(rng=rng)
+        )
         out["u"], out["p"] = float(test.statistic), float(test.pvalue)
         boot = [auc(rng.choice(a, len(a)), rng.choice(b, len(b))) for _ in range(n_boot)]
         out["auc_lo"], out["auc_hi"] = (float(x) for x in np.percentile(boot, [2.5, 97.5]))
@@ -130,31 +137,48 @@ def mixed_model(rows: Sequence[Mapping], metric: str) -> dict[str, float | str] 
 
     The fit is ``metric ~ class + log(fragments) + motif_length + (1 | genus)`` with
     ``fragments = reads / n_samples``, the mean fragments per eligible sample at the locus.
-    Loci with no samples or no reads are left out.
+    Rows are first collapsed to one per class and locus: the median metric and median
+    ``log(fragments)`` over that locus's rows of the class (``motif_length`` is a locus
+    property), and ``n_loci`` counts the collapsed rows. Rows with no samples, no reads or a
+    non-finite metric are left out.
     """
     try:
         import statsmodels.api as sm
     except ImportError:
         return None
+    groups: dict[tuple[str, str], list[Mapping]] = defaultdict(list)
+    for r in rows:
+        label = classify(r)
+        if (
+            label in ("genuine", "contaminant")
+            and math.isfinite(float(r[metric]))
+            and float(r["n_samples"]) > 0
+            and float(r["reads"]) > 0
+        ):
+            groups[(label, r["locus_id"])].append(r)
     keep = [
-        r
-        for r in rows
-        if classify(r) in ("genuine", "contaminant")
-        and math.isfinite(float(r[metric]))
-        and float(r["n_samples"]) > 0
-        and float(r["reads"]) > 0
+        {
+            "class": label,
+            "genus": members[0]["genus"],
+            "motif_length": float(members[0]["motif_length"]),
+            "metric": float(np.median([float(m[metric]) for m in members])),
+            "log_fragments": float(
+                np.median([math.log(float(m["reads"]) / float(m["n_samples"])) for m in members])
+            ),
+        }
+        for (label, _locus), members in sorted(groups.items())
     ]
     result: dict[str, float | str] = {"metric": metric, "n_loci": len(keep)}
     genera = [r["genus"] for r in keep]
-    if len(set(genera)) < 2 or len({classify(r) for r in keep}) < 2:
+    if len(set(genera)) < 2 or len({r["class"] for r in keep}) < 2:
         return {**result, "status": "too few genera or classes"}
-    y = np.array([float(r[metric]) for r in keep])
+    y = np.array([r["metric"] for r in keep])
     x = np.column_stack(
         [
             np.ones(len(keep)),
-            [classify(r) == "contaminant" for r in keep],
-            [math.log(float(r["reads"]) / float(r["n_samples"])) for r in keep],
-            [float(r["motif_length"]) for r in keep],
+            [r["class"] == "contaminant" for r in keep],
+            [r["log_fragments"] for r in keep],
+            [r["motif_length"] for r in keep],
         ]
     ).astype(float)
     try:

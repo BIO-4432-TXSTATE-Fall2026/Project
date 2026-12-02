@@ -11,10 +11,13 @@
   depth as the stratum, and HMP target genera by center with the body site as the stratum.
 - :func:`sensitivity_rows`: the H1 headline across the ``min_reads`` by ``min_samples`` grid.
 
-``within_excess`` is a sample-locus quantity (Chao-Shen entropy minus the stutter null of a
-clone at the same depth). At locus level it is the median over the cohort's eligible
-samples. Stutter binning discounts the same slippage the null models, so it is not applied
-to ``within_excess``.
+:func:`clone_by_genus_rows` (``clone_by_genus``) is the primary real-data comparison: each
+genuine genus in each HMP cohort against the *S. bongori* control, locus by locus.
+
+``within_excess`` is a sample-locus quantity (Chao-Shen entropy in motif units minus the
+stutter null of a clone at the same depth). At locus level it is the median over the
+cohort's eligible samples. Stutter binning discounts the same slippage the null models, so
+it is not applied to ``within_excess``.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
+from scipy import stats
 
 from hmp_project.entropy import hypotheses, params, tables
 from hmp_project.entropy.decompose import METRIC_COLUMNS
@@ -78,6 +82,10 @@ H1_COLUMNS = (
     "n_runs_measurable",
     "measurable",
     "min_input_cells",
+    "cohort",
+    "q",
+    "log_fragments_genuine",
+    "log_fragments_other",
 )
 H2_COLUMNS = (
     "test",
@@ -137,7 +145,7 @@ def with_within_excess(
     per_sample = {
         (r["sample"], r["locus_id"]): r["within_excess"]
         for r in add_within_excess(
-            tables.sample_locus_table(samples), profile, motifs, n_sim=n_sim, rng=rng
+            tables.sample_locus_table(samples, motifs), profile, motifs, n_sim=n_sim, rng=rng
         )
     }
     cohorts = tables.cohort_loci(samples)
@@ -244,6 +252,84 @@ def tier_measurable_rows(rows: Iterable[Mapping], *, min_samples: int) -> list[d
     return out
 
 
+def _log_fragments(rows: Sequence[Mapping]) -> float:
+    """Median over ``rows`` of ``log(reads / n_samples)``, the fragments per eligible sample."""
+    values = [
+        math.log(float(r["reads"]) / float(r["n_samples"]))
+        for r in rows
+        if float(r["n_samples"]) > 0 and float(r["reads"]) > 0
+    ]
+    return float(np.median(values)) if values else NAN
+
+
+def _benjamini_hochberg(p: Sequence[float]) -> list[float]:
+    """BH-adjusted p-values; NaN entries stay NaN and do not count toward the number of tests."""
+    finite = [i for i, v in enumerate(p) if math.isfinite(v)]
+    order = sorted(finite, key=lambda i: p[i])
+    q = [NAN] * len(p)
+    running = 1.0
+    for rank in range(len(order), 0, -1):
+        i = order[rank - 1]
+        running = min(running, p[i] * len(order) / rank)
+        q[i] = running
+    return q
+
+
+def clone_by_genus_rows(
+    rows: Sequence[Mapping], metrics: Sequence[str] = LOCUS_METRICS
+) -> list[dict]:
+    """The real-clone test: per genuine cohort and genus, genuine loci against the control.
+
+    For each metric, a one-sided locus-level Mann-Whitney (genuine greater than control,
+    asymptotic with tie correction) of the genuine rows of one genus in one ``hmp:<site>``
+    cohort against every control row (*S. bongori* in ``salter:all``), over rows with a finite
+    metric. A side with fewer than two loci gives NaN ``u``, ``p`` and ``auc``. ``q`` is the
+    Benjamini-Hochberg adjustment across the rows of one metric, and ``log_fragments_*`` the
+    median ``log(reads / n_samples)`` of each side.
+    """
+    out = []
+    for metric in metrics:
+        finite = [r for r in rows if math.isfinite(float(r[metric]))]
+        control = [r for r in finite if hypotheses.classify(r) == "control"]
+        control_values = np.array([float(r[metric]) for r in control])
+        groups: dict[tuple[str, str], list[Mapping]] = defaultdict(list)
+        for r in finite:
+            if hypotheses.classify(r) == "genuine":
+                groups[(r["cohort"], r["genus"])].append(r)
+        block = []
+        for (cohort, genus), members in sorted(groups.items()):
+            values = np.array([float(r[metric]) for r in members])
+            row = {
+                "analysis": "clone_by_genus",
+                "metric": metric,
+                "other": "control",
+                "binned": "false",
+                "cohort": cohort,
+                "genus": genus,
+                "n_genuine": len(values),
+                "n_other": len(control_values),
+                "median_genuine": float(np.median(values)),
+                "median_other": float(np.median(control_values)) if len(control_values) else NAN,
+                "u": NAN,
+                "p": NAN,
+                "auc": NAN,
+                "log_fragments_genuine": _log_fragments(members),
+                "log_fragments_other": _log_fragments(control),
+            }
+            both = np.concatenate([values, control_values])
+            if len(values) > 1 and len(control_values) > 1 and len(np.unique(both)) > 1:
+                test = stats.mannwhitneyu(
+                    values, control_values, alternative="greater", method="asymptotic"
+                )
+                row["u"], row["p"] = float(test.statistic), float(test.pvalue)
+                row["auc"] = hypotheses.auc(values, control_values)
+            block.append(row)
+        for row, q in zip(block, _benjamini_hochberg([r["p"] for r in block]), strict=True):
+            row["q"] = q
+        out.extend(block)
+    return out
+
+
 def h1_rows(
     locus_rows: Sequence[Mapping],
     samples: list[Sample],
@@ -294,6 +380,7 @@ def h1_rows(
                     ),
                 }
             )
+    out.extend(clone_by_genus_rows(plain))
     out.extend(
         tier_measurable_rows(plain, min_samples=options.get("min_samples", params.MIN_SAMPLES))
     )
@@ -305,8 +392,9 @@ def h1_rows(
         return cache[fraction]
 
     for metric in TITRATION_METRICS:
-        for step in hypotheses.titration(rows_at, fractions, metric, rng=rng):
-            out.append({"analysis": "titration", "binned": "false", **step})
+        for other in OTHERS:
+            for step in hypotheses.titration(rows_at, fractions, metric, other=other, rng=rng):
+                out.append({"analysis": "titration", "binned": "false", **step})
     out.extend(measurable_rows(samples, panel, meta, concentration))
     return out
 

@@ -1,3 +1,4 @@
+import itertools
 import math
 
 import numpy as np
@@ -5,10 +6,13 @@ import pytest
 
 from hmp_project.entropy import hypotheses
 
+_LOCI = itertools.count()
+
 
 def row(cohort, genus, role, value, depth=100, shared="false", metric="jsd_excess"):
     return {
         "cohort": cohort,
+        "locus_id": f"L{next(_LOCI)}",
         "genus": genus,
         "role": role,
         "shared": shared,
@@ -27,14 +31,19 @@ def rows(rng, gap):
             out.append(row("hmp:tongue", f"G{g}", "target", 0.8 + rng.normal(0, 0.05)))
     for g in range(6):
         for _ in range(10):
-            out.append(row("salter:all", f"K{g}", "kit", 0.8 - gap + rng.normal(0, 0.05)))
+            out.append(row("salter:KitA", f"K{g}", "kit", 0.8 - gap + rng.normal(0, 0.05)))
     return out
 
 
 def test_classify():
     assert hypotheses.classify(row("hmp:stool", "G", "target", 0)) == "genuine"
     assert hypotheses.classify(row("spike:b1@1000", "K", "kit", 0)) == "contaminant"
-    assert hypotheses.classify(row("salter:CAMBIO", "S", "bongori", 0)) == "control"
+    assert hypotheses.classify(row("salter:KitA", "K", "kit", 0)) == "contaminant"
+    assert hypotheses.classify(row("salter:all", "S", "bongori", 0)) == "control"
+    assert hypotheses.classify(row("salter:all", "K", "kit", 0)) is None
+    assert hypotheses.classify(row("salter:KitA", "S", "bongori", 0)) is None
+    assert hypotheses.classify(row("spike:b1@1000", "S", "bongori", 0)) is None
+    assert hypotheses.classify(row("hmp:stool", "S", "bongori", 0)) is None
     assert hypotheses.classify(row("hmp:stool", "G", "target", 0, shared="true")) is None
     assert hypotheses.classify(row("hmp:stool", "G", "kit", 0)) is None
 
@@ -46,6 +55,19 @@ def test_headline_separates_clear_gap_and_not_a_null():
     null = hypotheses.headline(rows(rng, 0.0), "jsd_excess", rng=rng, n_boot=300)
     assert 0.2 < null["auc"] < 0.8 and null["p"] > 0.05
     assert null["auc_lo"] <= null["auc"] <= null["auc_hi"]
+
+
+def test_headline_p_is_exact_and_nan_below_two_genera():
+    rng = np.random.default_rng(0)
+    data = [row("hmp:stool", f"G{i}", "target", 1.0 + i) for i in range(6)]
+    data.append(row("salter:all", "S", "bongori", 0.0))
+    one = hypotheses.headline(data, "jsd_excess", other="control", rng=rng)
+    assert one["auc"] == 1.0 and one["n_other"] == 1
+    assert all(np.isnan(one[k]) for k in ("p", "u", "auc_lo", "auc_hi"))
+    data.append(row("salter:all", "S2", "bongori", 0.5))
+    two = hypotheses.headline(data, "jsd_excess", other="control", rng=rng, n_boot=20)
+    # 6 genuine vs 2 control, complete separation: exact two-sided p = 2 / C(8, 2).
+    assert two["p"] == pytest.approx(2 / 28)
 
 
 def test_headline_without_one_class_is_nan():
@@ -61,7 +83,7 @@ def tiered_rows(rng):
             for _ in range(6):
                 r = row("spike:b1@1000", f"{tier[0]}{g}", "kit", level + rng.normal(0, 0.05))
                 out.append({**r, "tier": tier, "n_samples": n_samples})
-    out.append({**row("salter:all", "S", "kit", 0.0), "tier": ""})
+    out.append({**row("salter:KitA", "S", "kit", 0.0), "tier": ""})
     return out
 
 
@@ -140,9 +162,35 @@ def test_mixed_model_covariate_is_fragments_per_sample_not_depth():
     )
 
 
+def test_mixed_model_collapses_to_one_row_per_class_and_locus():
+    pytest.importorskip("statsmodels")
+    rng = np.random.default_rng(4)
+    data = []
+    for g in range(4):
+        for locus in range(5):
+            for cohort in ("hmp:stool", "hmp:tongue", "hmp:gut"):
+                data.append(
+                    {
+                        **row(cohort, f"G{g}", "target", 0.8 + rng.normal(0, 0.05)),
+                        "locus_id": f"T{g}.{locus}",
+                        "motif_length": 3 + locus,
+                    }
+                )
+            for cohort in ("spike:b1@1000", "spike:b2@1000", "salter:KitA"):
+                data.append(
+                    {
+                        **row(cohort, f"K{g}", "kit", 0.2 + rng.normal(0, 0.05)),
+                        "locus_id": f"K{g}.{locus}",
+                        "motif_length": 3 + locus,
+                    }
+                )
+    fit = hypotheses.mixed_model(data, "jsd_excess")
+    assert fit["n_loci"] == 40
+
+
 def test_headline_all_ties_has_no_interval():
     tied = [row("hmp:stool", f"G{i}", "target", 0.5) for i in range(3)]
-    tied += [row("salter:all", f"K{i}", "kit", 0.5) for i in range(3)]
+    tied += [row("salter:KitA", f"K{i}", "kit", 0.5) for i in range(3)]
     out = hypotheses.headline(tied, "jsd_excess", n_boot=20, rng=np.random.default_rng(0))
     assert out["auc"] == 0.5
     assert np.isnan(out["auc_lo"]) and np.isnan(out["auc_hi"])

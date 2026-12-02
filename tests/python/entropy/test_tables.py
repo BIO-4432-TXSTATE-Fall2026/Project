@@ -107,7 +107,7 @@ def test_locus_and_sample_locus_tables(inputs):
     assert row["role"] == "target" and row["genus"] == "Streptococcus"
     assert row["median_depth"] == 1500 and row["n_samples"] == 2 and row["n_match"] == 2
     assert by[("water", "L2")]["n_samples"] == 1
-    per_sample = tables.sample_locus_table(samples)
+    per_sample = tables.sample_locus_table(samples, {k: v.motif_length for k, v in panel.items()})
     h1 = next(r for r in per_sample if r["sample"] == "H1")
     assert h1["reads"] == 9 and h1["n_alleles"] == 2 and h1["modal_allele"] == 18
     assert h1["contaminant"] == ""
@@ -252,3 +252,13 @@ def test_restrict_drops_unselected_loci_and_keeps_unknown_ones():
     (kept,) = tables.restrict([sample], panel)
     assert set(kept.loci) == {"L1", "L9"}
     assert kept.contaminant == frozenset({"L1"})
+
+
+def test_unit_counts_merge_off_unit_alleles_and_lump_far_ones_by_sign():
+    # Mode 30, motif 3: 31 is the same unit as 30; 33 and 27 are +-1; 21 and 18 are both -3
+    # and beyond, 40 is +3 and beyond.
+    counts = {30: 10, 31: 2, 33: 3, 27: 1, 21: 1, 18: 2, 40: 4}
+    assert sorted(tables.unit_counts(counts, 3)) == sorted([12, 3, 1, 3, 4])
+    from hmp_project.entropy.estimators import chao_shen
+
+    assert chao_shen(tables.unit_counts({30: 9, 31: 1}, 3)) == 0.0

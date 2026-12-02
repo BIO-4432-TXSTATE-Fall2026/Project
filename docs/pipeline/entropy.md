@@ -56,6 +56,23 @@ Changing any value after the first tongue, stool or Salter result is a deviation
 to be reported as one; the sensitivity grid is the pre-declared way to show how much the
 choice matters.
 
+### Deviations of 2026-12-01
+
+Made after the small-dataset outputs (`h1.tsv`, `h2.tsv`, and the spike and plaque results)
+had been seen; no threshold in `params.py` changed.
+
+- The class rule counted *S. bongori* loci twice (per-kit cohorts and `salter:all`). It is
+  now the one in [Classes](#classes).
+- The genus-median Mann-Whitney used a normal approximation that is invalid with ties and
+  few genera (6 against 1 reported p 0.041; the exact p cannot go below 2/7). `p` is now a
+  permutation p-value and is NA with fewer than two genera on a side.
+- `clone_by_genus` was added as the primary H1 test on real data, and the titration also
+  runs against the control.
+- The mixed model treated every cohort row of a locus as independent. Rows are now collapsed
+  to one per class and locus.
+- `within_excess` compared a bp-level observed entropy with a null in motif units. It now
+  uses `chao_shen_units`.
+
 Commit: `e674e21df4e4041c227628a8312d89d06454ef8c`
 
 ### What the pilot data showed
@@ -120,6 +137,12 @@ pixi run -e entropy python -m hmp_project entropy tables \
 
 - **Cohorts.** `hmp:<site>`, `salter:<kit>`, `salter:all`, `water` (Salter runs with no kit)
   and `spike:<batch>@<depth>`. In a spike cohort only the loci the spike contributed to count.
+- <a id="classes"></a>**Classes.** `hypotheses.classify` gives each locus-table row one class,
+  and shared loci are excluded. `genuine` is an `hmp:*` cohort with role `target`.
+  `contaminant` is a `spike:*` cohort with role `kit`, or a per-kit `salter:<kit>` cohort with
+  role `kit`. `control` is `salter:all` with role `bongori` only. Everything else (the
+  `salter:all` kit rows, the per-kit *S. bongori* rows) has no class, so no locus is counted
+  twice.
 - **`locus-entropy.tsv`.** Per cohort and locus: the panel's genera, role, motif length, the
   median depth, the number of eligible samples, `within_mean` and `within_median` (Chao-Shen
   entropy in nats), and for loci with enough samples the between-sample metrics `jsd_obs`,
@@ -127,22 +150,45 @@ pixi run -e entropy python -m hmp_project entropy tables \
   with alleles within one motif unit of a sample's mode merged into it.
 - **`sample-locus-entropy.tsv`.** Per sample and locus: depth, fragments, the number of
   alleles, the modal allele, the plug-in, Miller-Madow and Chao-Shen entropies, and in spike
-  samples whether the locus is a contaminant.
+  samples whether the locus is a contaminant. `chao_shen_units` is the Chao-Shen entropy of the
+  sample's alleles mapped to motif-unit offsets from its modal allele, as the stutter null
+  represents a clone: offsets -2 to +2 are separate alleles (an allele 1 bp off a unit joins the
+  nearest unit) and the reads beyond are lumped into one allele below and one above the mode
+  (the null splits them at random). `within_excess` is `chao_shen_units` minus the null;
+  `within_median` and `within_mean` stay bp-level descriptive metrics.
 - **`stutter-profile.tsv`.** See `src/python/hmp_project/entropy/stutter.py` for the columns.
   `source` is `bongori`, or `spike` with `stutter_unmeasured` true when *S. bongori* in the
   Salter high-template runs gives fewer informative locus-samples than
   `entropy_stutter_min_locus_samples`.
-- **`h1.tsv`.** Rows by `analysis`. `headline` is the genus-median comparison of genuine
-  against `contaminant` and against the *S. bongori* `control`, per metric (`jsd_excess`,
-  `modal_entropy`, `within_median`, and `within_excess`, the median over a cohort's samples of
-  Chao-Shen entropy minus the stutter null), with the Mann-Whitney `p`, the `auc` and its
-  bootstrap interval over genera. `mixed_model` is `metric ~ class + log(depth) + motif_length
-  + (1 | genus)`. `titration` is the headline as samples are thinned to each
-  `entropy_thin_fractions` fraction, with the median depth on the x axis. Stutter binning
-  repeats the headline and the model for the locus metrics, with `binned` true; it is not
-  applied to `within_excess`, which models the same slippage. `measurable` lists, per Salter
-  kit and kit genus, the runs meeting the pre-registered criterion and the smallest input in
-  cells among them.
+- **`h1.tsv`.** Rows by `analysis`.
+  - `clone_by_genus` is the primary H1 test on real data. For each `hmp:<site>` cohort and
+    genuine genus, a one-sided locus-level Mann-Whitney (genuine greater than control; normal
+    approximation with tie correction) of the genuine loci of that genus against every
+    *S. bongori* control locus, for `jsd_excess` (the primary metric), `modal_entropy` and
+    `within_median`. `n_genuine` and `n_other` count loci, a side with fewer than two loci
+    gives NA, `q` is the Benjamini-Hochberg adjustment across the rows of one metric, and
+    `log_fragments_genuine` and `log_fragments_other` are the median `log(reads / n_samples)`
+    of each side, so that a depth gap is visible. *S. bongori* is the only real clone with
+    measurable data, so a result reads "genuine genus X is more diverse than the *S. bongori*
+    clone", not as a general law about clones.
+  - `headline` is the genus-median comparison of genuine against `contaminant` and against the
+    `control`, per metric (`jsd_excess`, `modal_entropy`, `within_median`, and
+    `within_excess`), with the permutation (exact when enumerable) `p`, the `auc` and its
+    bootstrap interval over genera; `u`, `p` and the interval are NA with fewer than two
+    genera on a side. `within_excess` against the control is reported but not primary: the
+    stutter profile is measured on the same *S. bongori* runs, so the null is fitted to the
+    control and the comparison is circular.
+  - `mixed_model` is `metric ~ class + log(fragments) + motif_length + (1 | genus)` over loci
+    collapsed to one row per class and locus (median metric and median `log(reads /
+    n_samples)` over the locus's cohort rows), since a locus recurs across spike batches and
+    depths and across body sites; `n_loci` counts the collapsed rows.
+  - `titration` is the headline, against `contaminant` and `control` (the `other` column), as
+    samples are thinned to each `entropy_thin_fractions` fraction, with the median depth on the
+    x axis.
+  - Stutter binning repeats the headline and the model for the locus metrics, with `binned`
+    true; it is not applied to `within_excess`, which models the same slippage. `measurable`
+    lists, per Salter kit and kit genus, the runs meeting the pre-registered criterion and the
+    smallest input in cells among them.
 - **`h2.tsv`.** PERMANOVA tests: `salter_kit_by_kit` (kit-genus loci), `spike_by_batch`
   (contaminant loci, permuting within depth) and `hmp_target_by_center` (target-genus loci, permuting within body
   site), each with `pseudo_f`, `r2`, `p` and the within and between distance gap. The
@@ -175,7 +221,9 @@ same inputs and seed gives the same tables.
 
 ## Small-dataset run record
 
-These results predate two later findings. The kit and bongori loci are largely masked `X`
+The p-values below that compare genera (0.041 against the control, and the mixed-model
+p-values) predate the corrected tests of 2026-12-01 and are superseded by them. These
+results predate two later findings. The kit and bongori loci are largely masked `X`
 runs, and the spike class is 7 draws from one simulated pool, so its between-sample
 diversity is zero by construction. The stutter profile, the spike rows of H1 and H2, and
 every spike-based number are superseded. The plaque rows are not affected by the pool

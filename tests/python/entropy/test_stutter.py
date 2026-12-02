@@ -68,7 +68,9 @@ def test_zero_stutter_clone_has_no_excess():
     profile = stutter.stutter_profile({"a": {"L1": {30: 500}}}, {"L1": 3}, {"a": {"L1"}})
     rng = np.random.default_rng(1)
     assert stutter.simulate_within_null(profile, 200, 3, 20, rng) == 0.0
-    rows = [{"locus_id": "L1", "reads": 200, "modal_allele": 30, "chao_shen": chao_shen([200])}]
+    rows = [
+        {"locus_id": "L1", "reads": 200, "modal_allele": 30, "chao_shen_units": chao_shen([200])}
+    ]
     out = stutter.add_within_excess(rows, profile, {"L1": 3}, rng=rng)
     assert out[0]["within_excess"] == pytest.approx(0.0)
 
@@ -82,7 +84,7 @@ def test_null_matches_a_clone_from_the_same_profile():
         [chao_shen(list(clone_counts(rng, 30, 3, 300).values())) for _ in range(300)]
     )
     assert null == pytest.approx(observed, abs=0.02)
-    rows = [{"locus_id": "L1", "reads": 300, "modal_allele": 30, "chao_shen": 1.5}]
+    rows = [{"locus_id": "L1", "reads": 300, "modal_allele": 30, "chao_shen_units": 1.5}]
     out = stutter.add_within_excess(rows, profile, lengths, rng=rng)
     assert out[0]["within_excess"] > 0.5
     thin = stutter.add_within_excess([{**rows[0], "reads": 2}], profile, lengths)

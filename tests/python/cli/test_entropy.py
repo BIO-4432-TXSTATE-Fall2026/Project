@@ -110,7 +110,7 @@ def test_tables_command(inputs):
     assert {"hmp:stool", "salter:KitA", "salter:KitB", "salter:all"} <= {r["cohort"] for r in locus}
     sample = read(inputs / "sample.tsv")
     assert len(sample) == 18 * 12
-    assert set(sample[0]) >= {"sample", "locus_id", "chao_shen", "modal_allele"}
+    assert set(sample[0]) >= {"sample", "locus_id", "chao_shen", "chao_shen_units", "modal_allele"}
 
 
 def test_stutter_command_needs_enough_bongori(inputs):
@@ -128,10 +128,14 @@ def test_hypotheses_and_sensitivity_commands(inputs):
     run_all(inputs)
     h1 = read(inputs / "h1.tsv")
     analyses = {r["analysis"] for r in h1}
-    assert {"headline", "titration", "measurable"} <= analyses
+    assert {"headline", "titration", "measurable", "clone_by_genus"} <= analyses
     headline = [r for r in h1 if r["analysis"] == "headline" and r["metric"] == "jsd_excess"]
     assert {r["binned"] for r in headline} == {"false", "true"}
     assert {r["fraction"] for r in h1 if r["analysis"] == "titration"} == {"1", "0.5"}
+    assert {r["other"] for r in h1 if r["analysis"] == "titration"} == {"contaminant", "control"}
+    clone = [r for r in h1 if r["analysis"] == "clone_by_genus"]
+    assert {r["metric"] for r in clone} == {"jsd_excess", "modal_entropy", "within_median"}
+    assert all(r["cohort"].startswith("hmp:") and r["other"] == "control" for r in clone)
     measurable = [r for r in h1 if r["analysis"] == "measurable"]
     assert {r["kit"] for r in measurable} == {"KitA", "KitB"}
     h2 = {r["test"]: r for r in read(inputs / "h2.tsv")}

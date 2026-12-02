@@ -16,7 +16,7 @@ Fewer than ``params.STUTTER_MIN_LOCUS_SAMPLES`` informative locus-samples is an 
 spike-ins cannot stand in, because ``spike-mix`` draws their stutter from this profile.
 
 **Uses.** :func:`simulate_within_null` draws the reads of a clone from the profile and
-returns the mean Chao-Shen entropy; ``within_excess = within - within_null``
+returns the mean Chao-Shen entropy; ``within_excess = chao_shen_units - within_null``
 (:func:`add_within_excess`). ``spike-mix`` shifts each simulated spike-in fragment by an
 offset drawn from it (:meth:`StutterProfile.distribution`), so the spike-ins carry the
 slippage a real clone shows.
@@ -51,9 +51,9 @@ import numpy as np
 from hmp_project.entropy import params
 from hmp_project.entropy.decompose import modal_allele
 from hmp_project.entropy.estimators import chao_shen
-from hmp_project.entropy.tables import PanelLocus, write_tsv
+from hmp_project.entropy.tables import UNIT_OFFSETS, PanelLocus, write_tsv
 
-OFFSETS = (-2, -1, 0, 1, 2)
+OFFSETS = UNIT_OFFSETS
 #: Offset columns, in order: ``OFFSETS`` then everything else.
 OFFSET_NAMES = ("m2", "m1", "0", "p1", "p2", "other")
 MAX_MOTIF_CLASS = 6
@@ -298,7 +298,8 @@ def add_within_excess(
     """Sample-locus rows (see ``tables.sample_locus_table``) with the stutter null added.
 
     ``within_null`` is :func:`simulate_within_null` at the row's ``reads`` and modal
-    allele; ``within_excess`` is its ``chao_shen`` minus that. Rows with fewer than
+    allele; ``within_excess`` is its ``chao_shen_units`` (the observed alleles in the null's
+    motif-unit representation, see ``tables.unit_counts``) minus that. Rows with fewer than
     ``MIN_READS`` fragments get ``nan``.
     """
     rng = rng if rng is not None else np.random.default_rng()
@@ -317,7 +318,9 @@ def add_within_excess(
                     profile, reads, motif_length, n_sim, rng, allele_bp=bp
                 )
             null = cache[key]
-        out.append({**row, "within_null": null, "within_excess": float(row["chao_shen"]) - null})
+        out.append(
+            {**row, "within_null": null, "within_excess": float(row["chao_shen_units"]) - null}
+        )
     return out
 
 

@@ -56,11 +56,16 @@ SAMPLE_LOCUS_COLUMNS = (
     "plugin",
     "miller_madow",
     "chao_shen",
+    "chao_shen_units",
     "contaminant",
 )
 SAMPLE_COLUMNS = ("sample", "source", "site", "center", "kit", "dilution")
 
 Loci = dict[str, dict[int, int]]
+
+#: Offsets from the modal allele, in motif units, that stay separate alleles in
+#: :func:`unit_counts`.
+UNIT_OFFSETS = (-2, -1, 0, 1, 2)
 
 
 @dataclass(frozen=True)
@@ -297,8 +302,32 @@ def _tier(
     return "mixed"
 
 
-def sample_locus_table(samples: Iterable[Sample]) -> list[dict]:
-    """One row per sample and locus. ``contaminant`` is blank outside spike samples."""
+def unit_counts(counts: Mapping[int, int], motif_length: int) -> list[int]:
+    """Read counts of a locus-sample as the stutter null represents a clone's alleles.
+
+    Each allele goes to its offset from the modal allele in motif units,
+    ``round((allele - mode) / motif_length)``, so alleles within half a unit of one another
+    are one allele. Offsets in :data:`UNIT_OFFSETS` stay separate and the reads beyond them
+    are lumped by sign into at most two far alleles (one below the mode, one above). The
+    null splits those reads at random (``stutter._spread``); the observed split is by sign
+    because the real far alleles lie on both sides in unknown amounts.
+    """
+    mode = modal_allele(counts)
+    units: dict[int, int] = defaultdict(int)
+    for allele, reads in counts.items():
+        unit = round((allele - mode) / motif_length)
+        if unit not in UNIT_OFFSETS:
+            unit = -3 if unit < 0 else 3
+        units[unit] += reads
+    return list(units.values())
+
+
+def sample_locus_table(samples: Iterable[Sample], motif_lengths: Mapping[str, int]) -> list[dict]:
+    """One row per sample and locus. ``contaminant`` is blank outside spike samples.
+
+    ``chao_shen`` is over the sample's alleles in bp; ``chao_shen_units`` is over
+    :func:`unit_counts`, the representation the stutter null uses.
+    """
     rows = []
     for sample in samples:
         for locus, counts in sorted(sample.loci.items()):
@@ -314,6 +343,9 @@ def sample_locus_table(samples: Iterable[Sample]) -> list[dict]:
                     "plugin": estimators.plugin(values),
                     "miller_madow": estimators.miller_madow(values),
                     "chao_shen": estimators.chao_shen(values),
+                    "chao_shen_units": estimators.chao_shen(
+                        unit_counts(counts, motif_lengths[locus])
+                    ),
                     "contaminant": ""
                     if sample.contaminant is None
                     else str(locus in sample.contaminant).lower(),

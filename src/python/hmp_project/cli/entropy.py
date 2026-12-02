@@ -170,8 +170,11 @@ def run_tables(args: argparse.Namespace) -> None:
     rows = tables.locus_table(samples, panel, rng=rng, **options)
     rows += tables.locus_table(samples, panel, bin_stutter=True, rng=rng, **options)
     n = tables.write_tsv(args.out_locus, tables.LOCUS_COLUMNS, rows)
+    motifs = {locus: info.motif_length for locus, info in panel.items()}
     m = tables.write_tsv(
-        args.out_sample, tables.SAMPLE_LOCUS_COLUMNS, tables.sample_locus_table(samples)
+        args.out_sample,
+        tables.SAMPLE_LOCUS_COLUMNS,
+        tables.sample_locus_table(samples, motifs),
     )
     print(f"{n} locus rows -> {args.out_locus}; {m} sample-locus rows -> {args.out_sample}")
 
