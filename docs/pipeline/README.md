@@ -9,8 +9,38 @@ they produced.
 | [catalog.md](catalog.md) | `--pipeline catalog` | `results/catalog/`: the human-screened locus panel |
 | [alleles.md](alleles.md) | `--pipeline filter`, `alleles`, `spike` | `results/{filter,alleles,spike}/`: gated reads, allele tables, the spike-in check |
 | [entropy.md](entropy.md) | `entropy` thresholds | the pre-registered values of the entropy stage |
-| [premise.md](premise.md) | premise gate (G2) | the pre-registered test that genuine taxa are more diverse across hosts than a clone |
 | [classify.md](classify.md) | `--pipeline classify` | `results/classify/`: the contaminant classifier, the `decontam` baseline and the transfer test |
+
+## Pilot run
+
+The pilot is one head job over a small data set: the 7 subgingival-plaque samples, the 38
+tongue-dorsum discovery samples (about 230 GB streamed), the 35 Salter runs, and the
+simulated kit spike-ins mixed into the 7 plaque hosts at 1e4, 1e5 and 1e6 read pairs. Stool
+is left out because none of the six target genera is a stool genus. After pushing, rebuild
+the images (below) and delete every cached `project-*-latest` image, since the catalog,
+filter, entropy and classify code all changed. Then:
+
+```sh
+sbatch -p shared -c 1 --mem=4G -t 0-06:00:00 -J nf-pilot -o nf-pilot-%j.log \
+  --wrap "~/.pixi/bin/pixi run pipeline --stage pipeline \
+          --pipeline catalog,filter,alleles,spike,entropy,classify \
+          --filter_body_sites subgingival-plaque,tongue-dorsum-discovery \
+          --filter_sra_specs contaminants/salter-reads \
+          --spike_hosts SRS013950,SRS014107,SRS014477,SRS014691,SRS019029,SRS019129,SRS063215 \
+          -profile slurm,apptainer --slurm_queue shared -ansi-log false -resume"
+```
+
+The catalog is rebuilt from the unmasked kit and *S. bongori* genomes, so the read filter
+has to wait for its gate. The spike simulation starts at once and runs beside it. The
+results to read first:
+
+| Question | Where |
+|---|---|
+| How many target loci survive the specificity screen | `results/catalog/tr-panel-species.tsv` (`kept`, `nonspecific_loci`, `multicopy_loci`) |
+| H1 on real data: is each genuine genus more diverse across hosts than the real *S. bongori* clone? | `results/entropy/h1.tsv`, `analysis == clone_by_genus`, metric `jsd_excess` |
+| Does the gap hold as depth falls? | `h1.tsv`, `analysis == titration`, `other == control` |
+| Method check: does a known simulated clone read as clonal? | `h1.tsv`, `headline` and `mixed_model` against `contaminant` |
+| Does the classifier, trained on simulated clones, call the real clone clonal? | `results/classify/genus-calls.tsv`, the `salter:all` *Salmonella* row |
 
 Setup that is done once per clone (Pixi, Apptainer, `.env`, registry access) is in
 [HPC/RUNNING.md](../HPC/RUNNING.md). The process and parameter reference is
@@ -52,7 +82,7 @@ Then delete the cached copies, so the next run pulls the new ones. Without
 `NXF_APPTAINER_CACHEDIR` the cache is `work/singularity`:
 
 ```sh
-rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-{catalog,filter}-latest*
+rm -f "${NXF_APPTAINER_CACHEDIR:-work/singularity}"/*project-*-latest*
 ```
 
 ## Launch as a head job

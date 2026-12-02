@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TD
     subgraph ACQ["1. Data acquisition"]
-        HMP["HMP1 shotgun reads<br/>274 samples, 1.77 TB"]
+        HMP["HMP1 shotgun reads<br/>pilot: 7 subgingival plaque +<br/>38 tongue dorsum (discovery)"]
         SALT["Salter 2014 dilution series<br/>35 runs, 4 extraction kits"]
         META["SRA metadata freeze"]
         REFG["HMP reference genomes<br/>198, target genera"]
@@ -19,6 +19,7 @@ flowchart TD
         CAT["TR locus catalog"]
         SELFCHK{{"Mock screen:<br/>annotate loci that recover<br/>in the mock strains"}}
         HUMSCR{{"Human screen:<br/>does the locus sequence<br/>match CHM13?"}}
+        SPECSCR{{"Specificity screen:<br/>is the locus in another species,<br/>or in more than one copy?"}}
     end
 
     subgraph MEASURE["3. Allele calling"]
@@ -26,22 +27,22 @@ flowchart TD
         STREAM["Keep only reads that<br/>match a catalog locus"]
         ANCHOR["Assign each kept read to its locus"]
         ALLELE["Per-sample allele lengths"]
-        SPIKE["Known contaminant reads<br/>mixed into HMP samples"]
+        SPIKE["Simulated kit-contaminant reads<br/>mixed into HMP samples<br/>(method control)"]
     end
 
     subgraph STATS["4. Entropy and the hypotheses"]
         ENT["Cross-sample allele-length entropy per locus<br/>depth as a covariate"]
         GENUINE["Entropy of real microbes<br/>HMP body sites"]
-        CLONAL["Entropy of kit contaminants<br/>Salter kits"]
+        CLONAL["Entropy of a real clone<br/>S. bongori across the Salter runs"]
         H1{{"H1: Is there an entropy gap,<br/>and does it hold as<br/>read depth falls?"}}
-        H2{{"H2: Do contaminants cluster<br/>by kit/batch while genuine<br/>taxa do not?"}}
+        H2{{"H2: Do contaminants cluster<br/>by kit/batch while genuine<br/>taxa do not?<br/>(spike-ins only in the pilot)"}}
     end
 
     subgraph OUTPUT["5. Classification and validation"]
-        FEAT["TR diversity + batch features"]
+        FEAT["TR diversity features"]
         MODEL["Gradient boosting + SHAP<br/>(isolation forest fallback)"]
         BASE["Baseline: decontam<br/>on the Salter dilution series"]
-        TRANSFER["Test: do we flag<br/>the taxa the audit rejected?"]
+        TRANSFER["Sanity check: the audit's taxa<br/>are real in HMP, so they<br/>should not be flagged"]
         DELIV(["Hopeful output:<br/>control-free contaminant detection<br/>flags kit contaminants<br/>in existing datasets"])
     end
 
@@ -55,6 +56,9 @@ flowchart TD
     CAT --> HUMSCR
     SELFCHK -->|"annotated with mock recovery"| GATE
     HUMSCR -->|"loci with no human match"| GATE
+    CAT --> SPECSCR
+    REFG --> SPECSCR
+    SPECSCR -->|"species-specific, single-copy loci"| ENT
 
     HMP --> STREAM
     SALT --> STREAM
@@ -76,6 +80,7 @@ flowchart TD
     FEAT --> MODEL
     SPIKE -.->|"training labels"| MODEL
     MODEL --> DELIV
+    CLONAL -.->|"real-clone check"| MODEL
     BASE --> DELIV
     GIHAWI --> TRANSFER
     MODEL --> TRANSFER
@@ -86,7 +91,7 @@ flowchart TD
     classDef reference fill:#ded0ec,stroke:#5e4878,color:#241a30
     class HMP,GENUINE genuine
     class SALT,CONTG,SPIKE,CLONAL,GIHAWI contaminant
-    class REFG,MOCK,CHM13,FIND,MERGE,CAT,SELFCHK,HUMSCR,GATE reference
+    class REFG,MOCK,CHM13,FIND,MERGE,CAT,SELFCHK,HUMSCR,SPECSCR,GATE reference
 ```
 
 A rendered copy of the same diagram is in `docs/documents/flowchart.png`, for viewers that
