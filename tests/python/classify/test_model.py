@@ -25,24 +25,31 @@ def synthetic_rows(n_genera=6, loci=12, seed=0, signal=3.0):
                     "split": "train",
                     "label": label,
                 }
-                for name in (*features.HEADLINE, *features.INTRINSIC):
+                for name in ("log_fragments", *features.HEADLINE, *features.INTRINSIC):
                     row[name] = float(rng.normal())
-                row["n_samples"] = 10.0
                 row["jsd_excess"] += shift
-                row["batch_top_share"] += -shift
                 rows.append(row)
-    for i in range(5):
-        rows.append(
-            {
-                **{k: rng.normal() for k in (*features.HEADLINE, *features.INTRINSIC)},
-                "cohort": "hmp:x",
-                "locus_id": f"O{i}",
-                "genus": "Other",
-                "role": "other",
-                "split": "hmp_other",
-                "label": None,
+    held_out = (
+        ("hmp:x", "Other", "other", "hmp_other", 0.0),
+        ("salter:all", "Sb", "bongori", "salter_bongori", -signal),
+    )
+    for cohort, genus, role, split, shift in held_out:
+        for i in range(5):
+            row = {
+                k: rng.normal() for k in ("log_fragments", *features.HEADLINE, *features.INTRINSIC)
             }
-        )
+            row["jsd_excess"] += shift
+            rows.append(
+                {
+                    **row,
+                    "cohort": cohort,
+                    "locus_id": f"{genus}{i}",
+                    "genus": genus,
+                    "role": role,
+                    "split": split,
+                    "label": None,
+                }
+            )
     return rows
 
 
@@ -53,11 +60,14 @@ def test_planted_clones_separate_from_populations():
     assert pooled["gb"]["auroc_lo"] <= pooled["gb"]["auroc"] <= pooled["gb"]["auroc_hi"]
     assert pooled["isolation_forest"]["auroc"] > 0.8
     assert result.headline == "gb"
-    assert result.shap_summary[0]["feature"] in {"jsd_excess", "batch_top_share"}
+    assert result.shap_summary[0]["feature"] == "jsd_excess"
+    assert {r["feature"] for r in result.shap_summary} == set(features.HEADLINE)
     calls = {(r["cohort"], r["genus"]): r["flagged"] for r in result.genus_calls}
     assert calls[("spike:b@1000", "K0")] == "true"
     assert calls[("hmp:x", "T0")] == "false"
     assert ("hmp:x", "Other") in calls
+    assert calls[("salter:all", "Sb")] == "true"
+    assert any(r["split"] == "salter_bongori" for r in result.scores)
     assert {r["score_kind"] for r in result.scores if r["split"] == "train"} == {"oof"}
     assert {r["score_kind"] for r in result.scores if r["split"] != "train"} == {"final"}
     assert [r["variant"] for r in result.ablation] == ["gb_headline", "gb_with_intrinsic"]

@@ -1,4 +1,5 @@
 import csv
+import math
 
 import numpy as np
 import pytest
@@ -91,7 +92,7 @@ def inputs(tmp_path):
     ]  # fmt: skip
     main(["entropy", "tables", *entropy, *FAST, "--out-locus", str(tmp_path / "locus.tsv"),
           "--out-sample", str(tmp_path / "sample.tsv")])  # fmt: skip
-    main(["entropy", "stutter", *entropy, "--min-locus-samples", "5",
+    main(["entropy", "stutter", *entropy[:2], *entropy[6:], "--min-locus-samples", "5",
           "--out", str(tmp_path / "stutter.tsv")])  # fmt: skip
     return tmp_path
 
@@ -114,14 +115,16 @@ def test_features_command(inputs):
         "salter:KitA",
         "salter:KitB",
     }
+    assert {r["cohort"] for r in rows if r["split"] == "salter_bongori"} == {"salter:all"}
+    keys = [(r["cohort"], r["locus_id"]) for r in rows]
+    assert len(keys) == len(set(keys))
     assert {r["cohort"] for r in rows if r["label"] == "1"} == {"spike:b1@1000", "spike:b2@1000"}
     assert {r["cohort"] for r in rows if r["label"] == "0"} == {"hmp:stool"}
     assert all(r["locus_id"] != "S0" for r in rows)
     spike = next(r for r in rows if r["cohort"] == "spike:b1@1000" and r["locus_id"] == "KK10")
-    assert float(spike["batch_top_share"]) == pytest.approx(0.5)
-    assert float(spike["batch_eta2"]) == pytest.approx(1.0)
-    assert spike["n_samples"] == "6"
+    assert float(spike["log_fragments"]) == pytest.approx(math.log(9), abs=1e-4)
     hmp = next(r for r in rows if r["cohort"] == "hmp:stool")
+    assert float(hmp["motif_length"]) == 3
     assert float(hmp["motif_gc"]) == pytest.approx(0.5)
     assert float(hmp["rep_over_motif"]) == pytest.approx(5.0)
 
@@ -141,7 +144,6 @@ def test_unmeasurable_rows_are_left_out(inputs):
     rows = read(inputs / "features.tsv")
     assert "spike:b1@1000" not in {r["cohort"] for r in rows}
     assert "spike:b2@1000" in {r["cohort"] for r in rows}
-    assert all(float(r["n_samples"]) >= 5 for r in rows)
 
 
 def test_train_command_writes_every_table(inputs):
@@ -194,7 +196,7 @@ def test_compare_scores_methods_against_the_truth(inputs):
         [("salter:KitA", "K1", "kit", "salter_kit", 3, 0.9, 0.5, "true", "gb"),
          ("salter:KitB", "K1", "kit", "salter_kit", 3, 0.2, 0.5, "false", "gb"),
          ("salter:KitA", "K2", "kit", "salter_kit", 3, 0.2, 0.5, "false", "gb"),
-         ("salter:KitA", "Sb", "bongori", "salter_bongori", 1, 0.1, 0.5, "false", "gb")],
+         ("salter:all", "Sb", "bongori", "salter_bongori", 1, 0.8, 0.5, "true", "gb")],
     )  # fmt: skip
     write(
         inputs / "decontam.tsv",
@@ -210,7 +212,13 @@ def test_compare_scores_methods_against_the_truth(inputs):
     method = {r["method"]: r for r in rows if r["row_type"] == "method"}
     assert method["classify"]["tp"] == "1" and method["classify"]["fn"] == "1"
     assert float(method["classify"]["sensitivity"]) == 0.5
-    assert float(method["classify"]["specificity"]) == 1.0
+    assert method["classify"]["fp"] == "0" and method["classify"]["tn"] == "0"
+    assert method["classify"]["n_control"] == "0"
+    assert method["classify"]["specificity"] == "NA"
+    truth = {(r["method"], r["genus"]): r["truth"] for r in rows if r["row_type"] == "genus"}
+    assert truth[("classify", "Sb")] == "clone" and truth[("decontam_pooled", "Sb")] == "control"
+    called = {(r["method"], r["genus"]): r["called"] for r in rows if r["row_type"] == "genus"}
+    assert called[("classify", "Sb")] == "true"
     assert method["decontam_pooled"]["tp"] == "1" and method["decontam_pooled"]["n_control"] == "1"
     assert method["decontam_batch"]["fp"] == "1" and method["decontam_batch"]["tp"] == "0"
     genus = [r for r in rows if r["row_type"] == "genus" and r["method"] == "decontam_batch"]

@@ -1,1 +1,1 @@
-cohort	locus_id	genus	role	split	label
+cohort	locus_id	genus	role	split	label	log_fragments	within_excess	jsd_excess	p_perm	modal_entropy	purity	rep_over_motif	motif_gc	motif_length

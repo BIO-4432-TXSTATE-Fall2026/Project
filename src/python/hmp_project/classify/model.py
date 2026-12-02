@@ -2,9 +2,11 @@
 
 Training rows are the ``split == "train"`` rows of :mod:`hmp_project.classify.features`:
 ``label`` 1 for spike-in kit loci and 0 for HMP target loci. Scores run from genuine (low) to
-contaminant-like (high).
+contaminant-like (high). Every other row, including the real clone (``salter_bongori``) and
+the real kit contaminants (``salter_kit``), is scored by the final model and appears in
+``scores.tsv`` and ``genus-calls.tsv``.
 
-- Gradient boosting (LightGBM, :data:`params.GB_PARAMS`) on the TR-diversity and batch
+- Gradient boosting (LightGBM, :data:`params.GB_PARAMS`) on the allele-diversity
   features, cross-validated leaving one genus out so no genus is in both training and test.
   Kit and target genera are disjoint, so a held-out genus has one class: the per-genus rows
   report its mean score, and AUROC and AUPRC are pooled over the out-of-fold scores with

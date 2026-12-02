@@ -49,10 +49,11 @@ agree. Shared loci are excluded.
 | 0 | `hmp:*` | `target` |
 
 Every other row is not trained on. Each feature row has a `split`: `train` (the labelled rows
-above), `salter_kit` (a `salter:<kit>` cohort at a `kit` locus, the real contaminants),
-`salter_bongori` (a `salter:<kit>` cohort at a `bongori` locus, the clonal culture) and
+above), `salter_kit` (a `salter:<kit>` cohort at a `kit` locus, the real contaminants; the
+`salter:all` cohort is not one), `salter_bongori` (the `salter:all` cohort at a `bongori`
+locus: *S. bongori* across all Salter runs, the one real clone with measurable data) and
 `hmp_other` (an HMP cohort at any other non-shared role, scored for the transfer test).
-`salter:all` and `water` are skipped.
+`water` is skipped, and no (cohort, locus) row appears twice.
 
 ### Measurability
 
@@ -64,22 +65,25 @@ and under which the H1 headline uses a row. Rows below it are neither trained on
 
 | Set | Features | Used in |
 |---|---|---|
-| TR diversity | `within_median`, `within_excess`, `jsd_excess`, `p_perm`, `modal_entropy`, `log_median_depth`, `n_samples`, `motif_length` | headline |
-| Batch | `batch_top_share`, `batch_eta2` | headline |
-| Intrinsic | `purity`, `rep_over_motif`, `motif_gc` | ablation only |
+| Allele diversity | `within_excess`, `jsd_excess`, `p_perm`, `modal_entropy` | headline |
+| Intrinsic | `purity`, `rep_over_motif`, `motif_gc`, `motif_length` | ablation only |
+| Reported | `log_fragments` | not modelled |
 
-`batch_top_share` and `batch_eta2` are computed over every sample of one source (HMP, Salter,
-or spike at one depth); the batch is the HMP `center`, the Salter `kit` or the spike `batch`.
-The intrinsic features come from the panel and stay out of the headline model because the kit
-and target genera are disjoint, so a locus's motif and purity identify its genus and with it
-the label. The ablation adds them to the same boosting cross-validation to show how much the
-score is inflated by genus identity.
+The headline features are allele-diversity measures taken the same way for every class.
+`log_fragments` is the log of the mean fragments per eligible sample (`reads` over
+`n_samples`); it is in `features.tsv` for reporting only, because a cohort's depth is set by
+how it was built. The intrinsic features come from the panel and stay out of the headline
+model because the kit and target genera are disjoint, so a locus's motif and purity identify
+its genus and with it the label. The ablation adds them to the same boosting cross-validation
+to show how much the score is inflated by genus identity.
 
 ### Validation
 
-- **Held-out sets.** `salter_kit` (real kit contaminants), `salter_bongori` (the cultured
-  control) and `hmp_other` are never trained on. Each is scored by the model fitted on every
-  training row.
+- **Held-out sets.** `salter_kit` (real kit contaminants), `salter_bongori` (the real clone)
+  and `hmp_other` are never trained on. Each is scored by the model fitted on every training
+  row. Per-kit Salter rows are largely unmeasurable, so `salter_bongori` is the out-of-sample
+  check: a model that learned the clone signature should score it contaminant-like, and its
+  rows are in `scores.tsv` and `genus-calls.tsv`.
 - **Cross-validation.** Leave one genus out, so no genus is in both the training and the test
   fold. Kit and target genera are disjoint, so a held-out genus has a single class; the
   per-genus rows report its mean out-of-fold score. AUROC and AUPRC are pooled over all
@@ -121,22 +125,26 @@ Truth for the comparison, by panel role:
 
 | Genus | Truth |
 |---|---|
-| *Salmonella* (`bongori`) | cultured control, not a contaminant |
+| *Salmonella* (`bongori`) | cultured control, not a contaminant for decontam; `clone` for `classify` |
 | `kit` genera | contaminants |
 | any other genus | unlabelled, reported only |
 
-Each method's sensitivity and specificity are over the labelled genera only, with
-`n_contaminant` and `n_control` in every row; there are only a handful. The classifier's call
-on a genus is flagged if any `salter:<kit>` cohort flags it; a genus a method did not test
-counts as not called.
+*Salmonella* is a pure culture, so a clonality-based classifier is expected to flag it. For
+`classify` its genus row is kept with truth `clone` and is left out of that method's `tp`,
+`fp`, `tn` and `fn`; the decontam rows are unchanged. Each method's sensitivity and
+specificity are over the labelled genera only, with `n_contaminant` and `n_control` in every
+row; there are only a handful. The classifier's call on a genus is flagged if any `salter:`
+cohort flags it, `salter:all` included; a genus a method did not test counts as not called.
 
 ### Transfer test
 
-The Gihawi labels (`inflated`, `concordant`, `deflated`) mark misclassification and
-normalization artifacts, not reagent clones. Scoring HMP genera against them is a transfer
-test, not validation. A genus is `inflated` if any of its labels is, and `other` otherwise.
-The summary compares the median across HMP cohorts of each genus's median locus score between
-the two groups with a two-sided Mann-Whitney test. Only genera with plaque reads and panel loci
+The Gihawi labels (`inflated`, `concordant`, `deflated`) mark taxa that were misclassified
+human reads in tumour sequencing data, not reagent contaminants, and those genera are
+genuinely present in HMP oral samples. The transfer test is therefore a should-not-flag sanity
+check: the correct outcome is that no HMP genus is flagged, whatever its label. It is not
+validation. A genus is `inflated` if any of its labels is, and `other` otherwise. The summary
+compares the median across HMP cohorts of each genus's median locus score between the two
+groups with a two-sided Mann-Whitney test. Only genera with plaque reads and panel loci
 overlap, so the genus count is small and the test has little power; `n_inflated` and `n_other`
 are reported with it.
 
@@ -157,6 +165,21 @@ Changing any value above after the classify run's outputs are seen is a deviatio
 reported as one.
 
 Commit: `56a4b42676bea9a6b247d9246fdc356c268051c7`
+
+### Deviations after the small-dataset outputs were seen
+
+2026-12-01. The small-dataset classify outputs (see the run record below) had been seen when
+these changes were made, so they are deviations from the registered rules, not part of them:
+
+- The headline model uses only `within_excess`, `jsd_excess`, `p_perm` and `modal_entropy`.
+  `log_median_depth`, `n_samples`, `within_median`, `batch_top_share`, `batch_eta2` and
+  `motif_length` are removed, because they encode how the cohorts were built (see Design
+  leak). `motif_length` joins the ablation-only intrinsic set; `log_fragments` is reported.
+- The `salter:all` cohort is no longer skipped: its `bongori` rows are the `salter_bongori`
+  split, the real-clone check. Per-kit `salter:<kit>` rows are the `salter_kit` split.
+- In `baseline.tsv` the `classify` method treats *Salmonella* as a `clone` and leaves it out of
+  its counts; its Salter genus calls include `salter:all`.
+- The transfer test is read as a should-not-flag check.
 
 ### Fix after freezing
 
@@ -204,8 +227,9 @@ pixi run -e classify python -m hmp_project classify train \
   --features results/classify/features.tsv --out-dir results/classify
 ```
 
-- **`features.tsv`.** `cohort`, `locus_id`, `genus`, `role`, `split`, `label`, the ten headline
-  features and the three intrinsic ones. `label` is empty outside the `train` split.
+- **`features.tsv`.** `cohort`, `locus_id`, `genus`, `role`, `split`, `label`,
+  `log_fragments`, the four headline features and the four intrinsic ones. `label` is empty
+  outside the `train` split.
 - **`cv.tsv`.** Per model, a row per held-out genus (`mean_score`, `n_rows`) and a `pooled`
   row with `auroc`, `auprc` and their intervals. `headline` marks the headline model's rows
   and `note` gives the reason when the fallback applied.
@@ -221,7 +245,7 @@ pixi run -e classify python -m hmp_project classify train \
 - **`decontam.tsv`.** Per genus and mode (`pooled`, `batch`): mean frequency, prevalence, both
   p-values and the call.
 - **`baseline.tsv`.** `genus` rows per method (`decontam_pooled`, `decontam_batch`, `classify`)
-  with the truth and the call, then `method` rows with `tp`, `fp`, `tn`, `fn`, sensitivity and
+  with the truth (`clone` for *Salmonella* under `classify`) and the call, then `method` rows with `tp`, `fp`, `tn`, `fn`, sensitivity and
   specificity.
 - **`transfer.tsv`.** `genus` rows per HMP cohort, genus and Gihawi cancer type, then one
   `summary` row with the Mann-Whitney `u` and `p`.
@@ -245,7 +269,8 @@ null, so a rerun with the same inputs and seed gives the same tables.
 
 ## Small-dataset run record
 
-These results predate two later findings. The spike class is 7 draws from one simulated
+These results were produced with the features before the deviation above, and predate two
+later findings. The spike class is 7 draws from one simulated
 pool, so it has zero between-sample diversity by construction, and the kit loci are largely
 masked `X` runs. The cross-validation, SHAP, decontam comparison and transfer numbers are
 superseded and are not evidence that the classifier detects contamination.

@@ -2,9 +2,11 @@
 
 ``data/derived/gihawi-labels.tsv`` gives a ``label`` (``inflated``, ``concordant`` or
 ``deflated``) per genus and cancer. The test reads the median locus score of every HMP cohort's
-genus from ``genus-calls.tsv`` and reports it beside each overlapping label. This is a transfer
-test, not validation: the labels mark misclassification and normalization artifacts, not
-reagent clones, and only genera with plaque reads and panel loci overlap.
+genus from ``genus-calls.tsv`` and reports it beside each overlapping label. This is a
+should-not-flag sanity check, not validation: the labels mark taxa that were misclassified
+human reads in tumour sequencing data, not reagent contaminants, and those genera are present
+in HMP oral samples, so the correct outcome is that they are not flagged. Only genera with
+plaque reads and panel loci overlap.
 
 The summary row compares genera, not genus-cancer pairs: a genus is ``inflated`` when any of
 its labels is, and ``other`` (concordant or deflated) otherwise. It holds the genus count of

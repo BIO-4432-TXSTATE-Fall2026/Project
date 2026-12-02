@@ -27,6 +27,6 @@ process CLASSIFY_FEATURES {
 
     stub:
     """
-    printf 'cohort\\tlocus_id\\tgenus\\trole\\tsplit\\tlabel\\twithin_median\\twithin_excess\\tjsd_excess\\tp_perm\\tmodal_entropy\\tlog_median_depth\\tn_samples\\tmotif_length\\tbatch_top_share\\tbatch_eta2\\tpurity\\trep_over_motif\\tmotif_gc\\n' > features.tsv
+    printf 'cohort\\tlocus_id\\tgenus\\trole\\tsplit\\tlabel\\tlog_fragments\\twithin_excess\\tjsd_excess\\tp_perm\\tmodal_entropy\\tpurity\\trep_over_motif\\tmotif_gc\\tmotif_length\\n' > features.tsv
     """
 }

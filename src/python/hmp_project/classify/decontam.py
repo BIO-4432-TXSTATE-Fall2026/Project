@@ -8,10 +8,13 @@ not list) are named in a trailing comment row of the matrix, which starts with `
 :func:`compare` scores decontam's per-genus calls (``decontam.tsv``, with ``genus``,
 ``contaminant`` and ``mode`` of ``pooled`` or ``batch``) and our Salter genus calls against the
 truth: a ``kit`` genus is a contaminant, a ``bongori`` genus is the cultured organism and not
-one, and any other genus is unlabelled and reported only. Our call on a genus is flagged in
-any ``salter:<kit>`` cohort; a genus a method did not test, or whose decontam call is ``NA``,
-counts as not called. There are only a handful of labelled genera, so ``n_contaminant`` and
-``n_control`` are in every method row.
+one, and any other genus is unlabelled and reported only. A clonality-based classifier is
+expected to flag the pure culture, so the ``classify`` rows give that genus the truth
+``clone`` and leave it out of their ``tp``, ``fp``, ``tn`` and ``fn``; the decontam rows count
+it as a control. Our call on a genus is flagged in any ``salter:`` cohort, ``salter:all``
+included; a genus a method did not test, or whose decontam call is ``NA``, counts as not
+called. There are only a handful of labelled genera, so ``n_contaminant`` and ``n_control``
+are in every method row.
 """
 
 from __future__ import annotations
@@ -103,6 +106,14 @@ def _truth(panel: Mapping[str, tables.PanelLocus]) -> dict[str, str]:
     }
 
 
+def _method_truth(truth: Mapping[str, str], method: str) -> dict[str, str]:
+    """A clonality-based classifier is expected to flag the pure culture, so for ``classify``
+    it is a ``clone``, which no count uses."""
+    if method != "classify":
+        return dict(truth)
+    return {g: "clone" if t == "control" else t for g, t in truth.items()}
+
+
 def _is_true(value: str) -> bool:
     return value.strip().lower() == "true"
 
@@ -131,8 +142,6 @@ def compare(
     for genus, values in medians.items():
         score["classify"][genus] = max(values)
     genera = sorted({g for m in METHODS for g in called[m]})
-    n_pos = sum(truth.get(g) == "contaminant" for g in genera)
-    n_neg = sum(truth.get(g) == "control" for g in genera)
     out = []
     for method in METHODS:
         for genus in genera:
@@ -141,7 +150,7 @@ def compare(
                     "row_type": "genus",
                     "method": method,
                     "genus": genus,
-                    "truth": truth.get(genus, "unlabelled"),
+                    "truth": _method_truth(truth, method).get(genus, "unlabelled"),
                     "called": "NA"
                     if genus not in called[method]
                     else str(called[method][genus]).lower(),
@@ -149,9 +158,12 @@ def compare(
                 }
             )
     for method in METHODS:
+        labels = _method_truth(truth, method)
+        n_pos = sum(labels.get(g) == "contaminant" for g in genera)
+        n_neg = sum(labels.get(g) == "control" for g in genera)
         calls = {g: called[method].get(g, False) for g in genera}
-        tp = sum(calls[g] for g in genera if truth.get(g) == "contaminant")
-        fp = sum(calls[g] for g in genera if truth.get(g) == "control")
+        tp = sum(calls[g] for g in genera if labels.get(g) == "contaminant")
+        fp = sum(calls[g] for g in genera if labels.get(g) == "control")
         fn = n_pos - tp
         tn = n_neg - fp
         out.append(

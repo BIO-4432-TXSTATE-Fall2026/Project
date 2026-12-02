@@ -8,7 +8,8 @@ loci are used. Each row gets a ``split``, which says how the model treats it:
   locus (``label`` 0); the classes are those of :func:`hmp_project.entropy.hypotheses.classify`,
   so H1 and the classifier agree.
 - ``salter_kit``: a ``salter:<kit>`` cohort at a ``kit`` locus, the real contaminants.
-- ``salter_bongori``: a ``salter:<kit>`` cohort at a ``bongori`` locus, the clonal culture.
+- ``salter_bongori``: the ``salter:all`` cohort at a ``bongori`` locus, the one real clone with
+  measurable data; a model that learned the clone signature should score it contaminant-like.
 - ``hmp_other``: an HMP cohort at any other role, scored for the transfer test.
 
 Only measurable rows are kept: a cohort and locus with at least ``entropy.params.MIN_SAMPLES``
@@ -17,20 +18,18 @@ and the H1 headline uses the row. Rows below it are not trained on or scored.
 
 Features:
 
-- TR diversity: ``within_median``, ``within_excess``, ``jsd_excess``, ``p_perm``,
-  ``modal_entropy``, ``log_median_depth``, ``n_samples`` and ``motif_length``. ``within_excess``
-  is the median over the cohort's samples of the stutter-null excess that
+- Headline (the model's features): ``within_excess``, ``jsd_excess``, ``p_perm`` and
+  ``modal_entropy``, allele-diversity measures taken the same way for every class.
+  ``within_excess`` is the median over the cohort's samples of the stutter-null excess that
   :func:`hmp_project.entropy.stutter.add_within_excess` gives each sample-locus row, the same
   quantity as ``entropy.analysis.with_within_excess`` but computed from the written
   sample-locus table, so the allele tables are not needed.
-- Batch: over every sample of one source (HMP, Salter, or spike at one depth) that has the
-  locus, with the batch being the HMP ``center``, the Salter ``kit`` or the spike ``batch``.
-  ``batch_top_share`` is the share of the locus's fragments in its top batch. ``batch_eta2``
-  is the share of the variance of the per-sample modal allele that batch explains, over the
-  samples with at least ``entropy.params.MIN_READS`` fragments; it is ``NA`` with fewer than
-  two such batches and ``0`` when every modal allele is the same.
-- Intrinsic: ``purity``, ``rep_over_motif`` and ``motif_gc``, from the panel. They stay out of
-  the headline model because the kit and target genera are disjoint, so they identify genus.
+- Intrinsic: ``purity``, ``rep_over_motif``, ``motif_gc`` and ``motif_length``, from the
+  panel. They stay out of the headline model because the kit and target genera are disjoint,
+  so they identify genus; only the ablation uses them.
+- ``log_fragments``: the log of the mean fragments per eligible sample (``reads`` over
+  ``n_samples``). It is reported, not modelled, because the depth of a cohort is set by how
+  it was built.
 """
 
 from __future__ import annotations
@@ -47,24 +46,24 @@ from hmp_project.entropy import hypotheses, params, stutter, tables
 
 NAN = float("nan")
 
-TR_DIVERSITY = (
-    "within_median",
-    "within_excess",
-    "jsd_excess",
-    "p_perm",
-    "modal_entropy",
-    "log_median_depth",
-    "n_samples",
-    "motif_length",
-)
-BATCH = ("batch_top_share", "batch_eta2")
-INTRINSIC = ("purity", "rep_over_motif", "motif_gc")
 #: The headline model's features.
-HEADLINE = TR_DIVERSITY + BATCH
-COLUMNS = ("cohort", "locus_id", "genus", "role", "split", "label", *HEADLINE, *INTRINSIC)
+HEADLINE = ("within_excess", "jsd_excess", "p_perm", "modal_entropy")
+#: Panel features, used only by the ablation.
+INTRINSIC = ("purity", "rep_over_motif", "motif_gc", "motif_length")
+COLUMNS = (
+    "cohort",
+    "locus_id",
+    "genus",
+    "role",
+    "split",
+    "label",
+    "log_fragments",
+    *HEADLINE,
+    *INTRINSIC,
+)
 
-#: ``salter:all`` and the blanks repeat the per-kit rows or have no class.
-SKIPPED_COHORTS = ("salter:all", "water")
+#: Blanks have no class.
+SKIPPED_COHORTS = ("water",)
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -82,7 +81,7 @@ def read_sample_locus_table(path: Path) -> list[dict[str, str]]:
 
 
 def read_intrinsics(path: Path) -> dict[str, dict[str, float]]:
-    """``purity``, ``rep_over_motif`` and ``motif_gc`` per locus of ``tr-panel.tsv``."""
+    """The :data:`INTRINSIC` features per locus of ``tr-panel.tsv``."""
     out: dict[str, dict[str, float]] = {}
     for row in _rows(path):
         if row["locus_id"] in out:
@@ -93,65 +92,21 @@ def read_intrinsics(path: Path) -> dict[str, dict[str, float]]:
             "purity": float(row["purity"]),
             "rep_over_motif": float(row["rep_length"]) / motif_length,
             "motif_gc": sum(base in "GC" for base in motif) / len(motif) if motif else NAN,
+            "motif_length": float(motif_length),
         }
     return out
 
 
 def _membership(
     name: str, meta: Mapping[str, Mapping[str, str]], spike: Mapping[str, Mapping]
-) -> tuple[tuple[str, ...], tuple[str, str] | None]:
-    """A sample's cohorts, and its ``(group, batch)`` for the batch features (or ``None``)."""
+) -> tuple[str, ...]:
+    """A sample's cohorts."""
     if name in spike:
         entry = spike[name]
-        return (f"spike:{entry['batch']}@{entry['depth']}",), (
-            f"spike@{entry['depth']}",
-            str(entry["batch"]),
-        )
+        return (f"spike:{entry['batch']}@{entry['depth']}",)
     if name not in meta:
         raise ValueError(f"{name} is in the sample-locus table but not in samples.tsv or labels")
-    row = meta[name]
-    cohorts = tables.cohorts_of(row)
-    if row["source"] == "hmp":
-        return cohorts, ("hmp", row["center"])
-    return cohorts, (("salter", row["kit"]) if row["kit"] else None)
-
-
-def _eta2(by_batch: Mapping[str, list[int]]) -> float:
-    groups = [np.array(v, dtype=float) for v in by_batch.values() if v]
-    if len(groups) < 2:
-        return NAN
-    everything = np.concatenate(groups)
-    total = float(((everything - everything.mean()) ** 2).sum())
-    if total == 0:
-        return 0.0
-    between = sum(len(g) * (g.mean() - everything.mean()) ** 2 for g in groups)
-    return float(between / total)
-
-
-def _batch_features(
-    sample_rows: list[dict], membership: Mapping[str, tuple]
-) -> dict[tuple[str, str], dict[str, float]]:
-    """``{(group, locus): {batch_top_share, batch_eta2}}``."""
-    fragments: dict[tuple[str, str], dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    modes: dict[tuple[str, str], dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
-    for row in sample_rows:
-        keyed = membership[row["sample"]][1]
-        if keyed is None or row["contaminant"] == "false":
-            continue
-        group, batch = keyed
-        key = (group, row["locus_id"])
-        reads = int(row["reads"])
-        fragments[key][batch] += reads
-        if reads >= params.MIN_READS:
-            modes[key][batch].append(int(row["modal_allele"]))
-    out = {}
-    for key, by_batch in fragments.items():
-        total = sum(by_batch.values())
-        out[key] = {
-            "batch_top_share": max(by_batch.values()) / total if total else NAN,
-            "batch_eta2": _eta2(modes.get(key, {})),
-        }
-    return out
+    return tables.cohorts_of(meta[name])
 
 
 def _split(row: Mapping) -> tuple[str, int | None] | None:
@@ -200,12 +155,8 @@ def build_features(
             continue
         value = excess[(row["sample"], row["locus_id"])]
         if math.isfinite(value):
-            for cohort in membership[row["sample"]][0]:
+            for cohort in membership[row["sample"]]:
                 by_cohort[(cohort, row["locus_id"])].append(value)
-    batch = _batch_features(sample_rows, membership)
-    group_of = {
-        cohort: keyed[0] for cohorts, keyed in membership.values() if keyed for cohort in cohorts
-    }
 
     out = []
     for row in locus_rows:
@@ -218,8 +169,7 @@ def build_features(
             continue
         locus, cohort = row["locus_id"], row["cohort"]
         values = by_cohort.get((cohort, locus), [])
-        depth = float(row["median_depth"])
-        group = group_of.get(cohort)
+        fragments = row["reads"] / row["n_samples"]
         out.append(
             {
                 "cohort": cohort,
@@ -228,15 +178,11 @@ def build_features(
                 "role": row["role"],
                 "split": assigned[0],
                 "label": "" if assigned[1] is None else assigned[1],
-                "within_median": row["within_median"],
+                "log_fragments": math.log(fragments) if fragments > 0 else NAN,
                 "within_excess": float(np.median(values)) if values else NAN,
                 "jsd_excess": row["jsd_excess"],
                 "p_perm": row["p_perm"],
                 "modal_entropy": row["modal_entropy"],
-                "log_median_depth": math.log(depth) if depth > 0 else NAN,
-                "n_samples": row["n_samples"],
-                "motif_length": row["motif_length"],
-                **{name: batch.get((group, locus), {}).get(name, NAN) for name in BATCH},
                 **intrinsics[locus],
             }
         )
@@ -247,7 +193,7 @@ def read_features(path: Path) -> list[dict]:
     """The rows of a ``features.tsv``: numbers for the features, ``label`` an int or ``None``."""
     rows = []
     for row in _rows(path):
-        for name in (*HEADLINE, *INTRINSIC):
+        for name in ("log_fragments", *HEADLINE, *INTRINSIC):
             row[name] = NAN if row[name] == "NA" else float(row[name])
         row["label"] = int(row["label"]) if row["label"] != "" else None
         rows.append(row)

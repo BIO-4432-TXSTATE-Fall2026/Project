@@ -37,7 +37,7 @@ process CLASSIFY_TRAIN {
     """
     printf 'model\\tunit\\tgenus\\tlabel\\tn_rows\\tn_genera\\tmean_score\\tauroc\\tauroc_lo\\tauroc_hi\\tauprc\\tauprc_lo\\tauprc_hi\\theadline\\tnote\\n' > cv.tsv
     printf 'cohort\\tlocus_id\\tgenus\\trole\\tsplit\\tlabel\\tscore_gb\\tscore_if\\tscore\\tscore_kind\\n' > scores.tsv
-    printf 'cohort\\tlocus_id\\tshap_within_median\\tshap_within_excess\\tshap_jsd_excess\\tshap_p_perm\\tshap_modal_entropy\\tshap_log_median_depth\\tshap_n_samples\\tshap_motif_length\\tshap_batch_top_share\\tshap_batch_eta2\\n' > shap.tsv
+    printf 'cohort\\tlocus_id\\tshap_within_excess\\tshap_jsd_excess\\tshap_p_perm\\tshap_modal_entropy\\n' > shap.tsv
     printf 'feature\\tmean_abs_shap\\trank\\n' > shap-summary.tsv
     printf 'cohort\\tgenus\\trole\\tsplit\\tn_loci\\tmedian_score\\tthreshold\\tflagged\\tmodel\\n' > genus-calls.tsv
     printf 'variant\\tfeatures\\tn_rows\\tn_genera\\tauroc\\tauroc_lo\\tauroc_hi\\tauprc\\tauprc_lo\\tauprc_hi\\tauroc_gap\\tauprc_gap\\n' > ablation.tsv

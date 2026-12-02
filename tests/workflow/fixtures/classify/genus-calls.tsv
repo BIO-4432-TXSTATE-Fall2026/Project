@@ -1,2 +1,3 @@
 cohort	genus	role	split	n_loci	median_score	threshold	flagged	model
 salter:QIAGEN	Ralstonia	kit	salter	3	0.9	0.5	true	gb
+salter:all	Salmonella	bongori	salter_bongori	2	0.8	0.5	true	gb
