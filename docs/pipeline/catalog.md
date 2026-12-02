@@ -35,13 +35,15 @@ is in [README.md](README.md).
    anchor pair in every genome of the spec (see [Genotyping the loci](#genotyping-the-loci)).
 6. `TR_PANEL` joins the loci with both screens, the taxa and the genotypes, drops the groups with human
    fragments, labels each group with its genera, role and whether it is `shared` (more than
-   one genus), labels each member row's `poly_status` (`polymorphic`: core in at least
-   `panel_min_presence` of the species' genomes with at least `panel_min_alleles` distinct
-   lengths, where a species is an ANI cluster; `monomorphic`; `rare`; `ineligible` for a
-   species with fewer than `panel_min_genomes` genomes), overrides it with `nonspecific` or
+   one genus), labels each member row's `poly_status` (`polymorphic`: a `single` genotype
+   call in at least `panel_min_presence` of the species' genomes, carrying at least
+   `panel_min_alleles` distinct gaps, where a species is an ANI cluster; `monomorphic`;
+   `rare`; `ineligible` for a species with fewer than `panel_min_genomes` genomes), overrides it with `nonspecific` or
    `multicopy` where the genotypes show an artifact (see below), and writes the panel table
-   and the gate reference. The
-   gate reference holds every locus that passes the human screen, whatever its
+   and the gate reference. Presence and alleles come from the genotype calls rather than
+   the finder's, which reports a tract only at three or more copies and so misses
+   contracted alleles: counted from the finder, *S. sanguinis* (37 genomes) has no core
+   locus at all. The gate reference holds every locus that passes the human screen, whatever its
    `poly_status`, so changing the polymorphism rule never changes which reads the gate
    keeps. Analyses select the `polymorphic` (and `ineligible`) rows of `tr-panel.tsv`; `nonspecific` and `multicopy` rows are never selected.
 

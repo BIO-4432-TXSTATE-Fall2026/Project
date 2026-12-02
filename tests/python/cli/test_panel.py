@@ -193,16 +193,20 @@ def poly_world(tmp_path, role_a: str = "target", role_b: str = "bongori", extra_
     - L5: in the small species only, one length (ineligible, passed through).
 
     A locus belongs to one species, as the grouping makes it when the species differ.
-    ``extra_rows`` are appended to the loci table.
+    ``extra_rows`` are appended to the loci table. Each member row also yields the
+    ``single:<length>`` genotype call ``genotype`` would make for it, returned as rows.
     """
 
     def row(locus, genome, spec, length):
+        nonlocal calls
+        calls += f"{genome}\t{locus}\tsingle:{length}\t{length}\n"
         return (
             f"{locus}\t{spec}\t{genome}\tc1\t100\t{100 + length}\tAC\t2\t{length}\t1.0\t1\tAC"
             "\tAAAA\tCCCC\n"
         )
 
     rows = ""
+    calls = ""
     taxa = "genome\tspec\torganism\tspecies\tgenus\trole\tspecies_cluster\n"
     for prefix, species, genus, spec in (
         ("s", "Alpha alpha", "Alpha", role_a),
@@ -229,11 +233,11 @@ def poly_world(tmp_path, role_a: str = "target", role_b: str = "bongori", extra_
     fasta = tmp_path / "tr-loci.fa"
     ids = [1, 2, 3, 4, 5, 11, 12, 13, 14, 21, 22]
     fasta.write_text("".join(f">L{i:06d}|x|c1:0-9\nAAA\n" for i in ids))
-    return table, fasta, taxa
+    return table, fasta, taxa, calls
 
 
 def run_poly(tmp_path, *extra, genotype_rows: str = "", extra_rows: str = "", **roles):
-    table, fasta, taxa = poly_world(tmp_path, extra_rows=extra_rows, **roles)
+    table, fasta, taxa, calls = poly_world(tmp_path, extra_rows=extra_rows, **roles)
     (tmp_path / "taxa.tsv").write_text(taxa)
     (tmp_path / "human.tsv").write_text("locus_id\tfragments\n")
     (tmp_path / "mock.tsv").write_text("locus_id\tfragments\n")
@@ -245,7 +249,7 @@ def run_poly(tmp_path, *extra, genotype_rows: str = "", extra_rows: str = "", **
             f"--human={tmp_path / 'human.tsv'}",
             f"--mock={tmp_path / 'mock.tsv'}",
             f"--taxa={tmp_path / 'taxa.tsv'}",
-            write_genotypes(tmp_path, genotype_rows),
+            write_genotypes(tmp_path, calls + genotype_rows),
             f"--table={tmp_path / 'tr-panel.tsv'}",
             f"--gate-out={tmp_path / 'tr-gate.fa'}",
             f"--species-summary={tmp_path / 'species.tsv'}",
@@ -309,7 +313,7 @@ def test_the_gate_does_not_depend_on_the_polymorphism_thresholds(tmp_path):
 
 
 def test_the_gate_and_table_drop_only_human_hits(tmp_path):
-    table, fasta, taxa = poly_world(tmp_path)
+    table, fasta, taxa, calls = poly_world(tmp_path)
     (tmp_path / "taxa.tsv").write_text(taxa)
     (tmp_path / "human.tsv").write_text("locus_id\tfragments\nL000002\t2\n")
     (tmp_path / "mock.tsv").write_text("locus_id\tfragments\n")
@@ -321,7 +325,7 @@ def test_the_gate_and_table_drop_only_human_hits(tmp_path):
             f"--human={tmp_path / 'human.tsv'}",
             f"--mock={tmp_path / 'mock.tsv'}",
             f"--taxa={tmp_path / 'taxa.tsv'}",
-            write_genotypes(tmp_path),
+            write_genotypes(tmp_path, calls),
             f"--table={tmp_path / 'tr-panel.tsv'}",
             f"--gate-out={tmp_path / 'tr-gate.fa'}",
             f"--species-summary={tmp_path / 'species.tsv'}",
@@ -339,7 +343,7 @@ def test_the_gate_and_table_drop_only_human_hits(tmp_path):
 
 
 def test_the_species_summary_counts_kept_after_the_human_screen(tmp_path):
-    table, fasta, taxa = poly_world(tmp_path)
+    table, fasta, taxa, calls = poly_world(tmp_path)
     (tmp_path / "taxa.tsv").write_text(taxa)
     (tmp_path / "human.tsv").write_text("locus_id\tfragments\nL000001\t2\n")
     (tmp_path / "mock.tsv").write_text("locus_id\tfragments\n")
@@ -351,7 +355,7 @@ def test_the_species_summary_counts_kept_after_the_human_screen(tmp_path):
             f"--human={tmp_path / 'human.tsv'}",
             f"--mock={tmp_path / 'mock.tsv'}",
             f"--taxa={tmp_path / 'taxa.tsv'}",
-            write_genotypes(tmp_path),
+            write_genotypes(tmp_path, calls),
             f"--table={tmp_path / 'tr-panel.tsv'}",
             f"--gate-out={tmp_path / 'tr-gate.fa'}",
             f"--species-summary={tmp_path / 'species.tsv'}",
@@ -362,6 +366,15 @@ def test_the_species_summary_counts_kept_after_the_human_screen(tmp_path):
     alpha = dict(zip(summary[0], next(r for r in summary if r[0] == "Alpha alpha"), strict=True))
     # L000001 is polymorphic in Alpha alpha but hit the human screen, so only L000004 is kept.
     assert (alpha["polymorphic_core_loci"], alpha["kept"]) == ("2", "1")
+
+
+def test_presence_and_alleles_come_from_the_genotype_calls(tmp_path):
+    # L000003 is catalogued in s1 only, but the genome search finds it in every Alpha
+    # genome with two gap lengths: alleles the finder missed still count.
+    calls = "s2\tL000003\tsingle:9\t9\ns3\tL000003\tsingle:12\t12\ns4\tL000003\tsingle:9\t9\n"
+    kept, summary = run_poly(tmp_path, genotype_rows=calls)
+    assert statuses(kept)["L000003"] == {"polymorphic"}
+    assert summary["Alpha alpha"]["polymorphic_core_loci"] == "3"
 
 
 def test_the_polymorphism_status_does_not_depend_on_role(tmp_path):

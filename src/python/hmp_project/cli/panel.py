@@ -13,9 +13,11 @@ could be assigned to unambiguously:
 - **Polymorphism status** (``--min-genomes``, ``--min-presence``, ``--min-alleles``): the
   study compares allele diversity between species, which says nothing where every strain
   carries the same length. A species is *eligible* with at least ``--min-genomes`` genomes
-  in the taxa table; a locus is *core* in it when its members are in at least
-  ``--min-presence`` of its genomes and *polymorphic* when they carry at least
-  ``--min-alleles`` distinct ``rep_length`` values. It is the same rule for every species
+  in the taxa table; a locus is *core* in it when at least ``--min-presence`` of its genomes
+  have a ``single`` genotype call for it and *polymorphic* when those calls carry at least
+  ``--min-alleles`` distinct gaps. Presence and alleles come from the genotype calls, not
+  the finder's: the finder reports a tract only at three or more copies, so it misses
+  contracted alleles and would count most loci as rare. It is the same rule for every species
   and role. A species is the taxa table's ``species_cluster`` (an ANI cluster, see
   ``species``), not the name-based ``species``. Each member row's ``poly_status`` is
   ``polymorphic``, ``monomorphic`` (core, too few alleles), ``rare`` (not core) or
@@ -194,19 +196,25 @@ def group_taxa(rows: list[dict[str, str]], taxa: dict[str, dict[str, str]]) -> d
     return labels
 
 
-def read_genotypes(paths: list[Path]) -> dict[str, dict[str, set[str]]]:
-    """The genomes with a ``single`` or ``multi`` call, by locus then call kind.
+def read_genotypes(
+    paths: list[Path],
+) -> tuple[dict[str, dict[str, set[str]]], dict[str, dict[str, str]]]:
+    """The genomes with a ``single`` or ``multi`` call, by locus then call kind, and each
+    ``single`` call's gap, by locus then genome.
 
     ``edge`` rows are ignored: an anchor near a contig end is not a copy.
     """
     calls: dict[str, dict[str, set[str]]] = {}
+    gaps: dict[str, dict[str, str]] = {}
     for path in paths:
         with path.open(newline="") as f:
             for row in csv.DictReader(f, delimiter="\t"):
-                kind = row["call"].split(":", 1)[0]
+                kind, _, gap = row["call"].partition(":")
                 if kind in ("single", "multi"):
                     calls.setdefault(row["locus_id"], {}).setdefault(kind, set()).add(row["genome"])
-    return calls
+                if kind == "single":
+                    gaps.setdefault(row["locus_id"], {})[row["genome"]] = gap
+    return calls, gaps
 
 
 def locus_overrides(
@@ -264,6 +272,7 @@ def polymorphism(
     min_alleles: int,
     excluded: set[str],
     overrides: dict[str, str],
+    gaps: dict[str, dict[str, str]],
 ) -> tuple[list[str], list[dict[str, str | int]]]:
     """Each row's ``poly_status`` and one summary row per species.
 
@@ -274,28 +283,27 @@ def polymorphism(
     genomes: dict[str, set[str]] = {}
     for genome, taxon in taxa.items():
         genomes.setdefault(taxon[SPECIES_CLUSTER], set()).add(genome)
-    lengths: dict[tuple[str, str], dict[str, set[str]]] = {}
+    keys: set[tuple[str, str]] = set()
     for row in rows:
         if row["genome"] not in taxa:
             raise ValueError(
                 f"genome {row['genome']} of {row['locus_id']} is not in the taxa table"
             )
-        species = taxa[row["genome"]][SPECIES_CLUSTER]
-        by_genome = lengths.setdefault((row["locus_id"], species), {})
-        by_genome.setdefault(row["genome"], set()).add(row["rep_length"])
+        keys.add((row["locus_id"], taxa[row["genome"]][SPECIES_CLUSTER]))
 
     def status(locus: str, species: str) -> str:
         if locus in overrides:
             return overrides[locus]
         if len(genomes[species]) < min_genomes:
             return "ineligible"
-        by_genome = lengths[locus, species]
-        if len(by_genome) < min_presence * len(genomes[species]):
+        called = {
+            genome: gap for genome, gap in gaps.get(locus, {}).items() if genome in genomes[species]
+        }
+        if len(called) < min_presence * len(genomes[species]):
             return "rare"
-        alleles = set().union(*by_genome.values())
-        return "polymorphic" if len(alleles) >= min_alleles else "monomorphic"
+        return "polymorphic" if len(set(called.values())) >= min_alleles else "monomorphic"
 
-    statuses = {key: status(*key) for key in lengths}
+    statuses = {key: status(*key) for key in keys}
     summary = []
     for species in sorted(genomes):
         found = [s for (_, sp), s in statuses.items() if sp == species]
@@ -358,6 +366,7 @@ def build_panel(
             raise ValueError(f"the {name} screen names loci not in {loci}, e.g. {unknown[0]}")
     human_hits, mock_hits = screens["human"], screens["mock"]
     excluded = {locus for locus in known if human_hits.get(locus, 0) > 0}
+    calls, gaps = read_genotypes(genotypes)
     poly, summary = polymorphism(
         rows,
         genome_taxa,
@@ -365,7 +374,8 @@ def build_panel(
         min_presence=min_presence,
         min_alleles=min_alleles,
         excluded=excluded,
-        overrides=locus_overrides(rows, genome_taxa, read_genotypes(genotypes)),
+        overrides=locus_overrides(rows, genome_taxa, calls),
+        gaps=gaps,
     )
     for row, status in zip(rows, poly, strict=True):
         row[POLY_COLUMN] = status
