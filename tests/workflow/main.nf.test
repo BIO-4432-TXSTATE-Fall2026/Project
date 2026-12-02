@@ -426,7 +426,7 @@ nextflow_pipeline {
             def groups = path("${launchDir}/results/controls/control-groups.tsv").text.readLines()
             assert groups[0] == 'sample\tcontrol_group'
             assert groups[1..4] == (1..4).collect { i -> String.format('clonal-%02d\tclonal', i) }
-            assert groups[5] == 'stub\tdiverse:Stub organism'
+            assert groups[5] == 'stubc\tdiverse:Stub control'
             assert path("${launchDir}/results/controls/control-alleles.tsv").text.startsWith('sample\tlocus_id\tallele_bp\treads')
         }
     }
