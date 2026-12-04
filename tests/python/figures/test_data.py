@@ -130,3 +130,143 @@ def test_format_prints_negative_zero_unsigned():
 
     assert _format(-1.9e-06, 3) == "0.000"
     assert _format(0.126, 3) == "0.126"
+
+
+def _ladder(rows: list[dict]) -> pd.DataFrame:
+    base = {"analysis": "arm", "arm": "", "arm_b": np.nan, "depth": 0, "loci": "selected",
+            "binned": "false", "median_jsd_excess": np.nan, "frac_p05": np.nan,
+            "p_acat": np.nan, "auc": np.nan, "auc_lo": np.nan, "auc_hi": np.nan}  # fmt: skip
+    return pd.DataFrame([{**base, **row} for row in rows])
+
+
+def _arm(arm: str, depth: int, p: float, m: float) -> dict:
+    return {"arm": arm, "depth": depth, "p_acat": p, "median_jsd_excess": m}
+
+
+def test_ladder_rows_filters_locus_set_and_binning():
+    ladder = _ladder(
+        [_arm("per_host", 100, 0.01, 0.1),
+         {**_arm("per_host", 100, 0.01, 0.1), "loci": "polymorphic"},
+         {**_arm("per_host", 100, 0.01, 0.1), "binned": "true"},
+         {"analysis": "other", "arm": "x"}]
+    )  # fmt: skip
+    assert len(data.ladder_rows(ladder)) == 1
+    assert len(data.ladder_rows(ladder, "polymorphic")) == 1
+
+
+def test_candidate_limit_lowest_depth_where_only_per_host_detects():
+    rows = data.ladder_rows(
+        _ladder(
+            [
+                _arm("per_host", 100, 0.01, 0.1),
+                _arm("shared_mix", 100, 0.01, 0.1),
+                _arm("per_host", 1000, 0.01, 0.1),
+                _arm("shared_mix", 1000, 0.6, 0.0),
+                _arm("per_host", 10000, 0.01, 0.1),
+                _arm("shared_mix", 10000, 0.7, 0.0),
+            ]
+        )
+    )
+    assert data.candidate_limit(rows, 0.05) == 1000
+    assert data.candidate_limit(rows, 0.001) is None
+
+
+def test_candidate_limit_none_when_no_depth_qualifies():
+    # per_host never detects; negative excess does not count; a shared_mix hit disqualifies
+    rows = data.ladder_rows(
+        _ladder(
+            [
+                _arm("per_host", 100, 0.5, 0.1),
+                _arm("per_host", 1000, 0.01, -0.1),
+                _arm("per_host", 10000, 0.01, 0.1),
+                _arm("shared_mix", 10000, 0.01, 0.1),
+                _arm("per_host", 0, 0.01, 0.1),
+            ]
+        )
+    )
+    assert data.candidate_limit(rows, 0.05) is None
+    assert data.candidate_limit(rows.iloc[0:0], 0.05) is None
+
+
+def test_ladder_background():
+    rows = data.ladder_rows(
+        _ladder([{"analysis": "background", "arm": "no_spike", "median_jsd_excess": 0.004}])
+    )
+    assert data.ladder_background(rows) == 0.004
+    assert data.ladder_background(rows.iloc[0:0]) is None
+
+
+def test_subjects_pairs_median_over_loci_and_annotation():
+    pairs = pd.DataFrame(
+        [
+            {"site": "s", "genus": "G", "sample_a": "a", "sample_b": "b", "same_subject": "true",
+             "jsd_excess": v}
+            for v in (0.1, 0.2, 0.9)
+        ]
+        + [{"site": "s", "genus": "G", "sample_a": "a", "sample_b": "c", "same_subject": "false",
+            "jsd_excess": 0.5}]
+    )  # fmt: skip
+    subjects = pd.DataFrame(
+        [
+            {"site": "s", "genus": "G", "metric": "jsd_excess", "auc": 0.8, "p_subject_perm": 0.03},
+            {"site": "s", "genus": "G", "metric": "jsd", "auc": 0.1, "p_subject_perm": 0.9},
+            {"site": "s", "genus": "all", "metric": "jsd_excess", "auc": 0.5,
+             "p_subject_perm": 0.5},
+        ]
+    )  # fmt: skip
+    out = data.subjects_pairs(pairs, subjects)
+    assert out["value"].tolist() == pytest.approx([0.2, 0.5])
+    assert out["same_subject"].tolist() == [True, False]
+    assert (out["auc"] == 0.8).all() and (out["p_subject_perm"] == 0.03).all()
+
+
+def test_entropy_by_length_points_and_null_medians():
+    n = 12
+    points = pd.DataFrame(
+        {
+            "source": ["hmp"] * n, "class": ["genuine"] * n, "by_construction": [0] * n,
+            "rep_length": list(range(10, 10 + n)), "modal_allele": [np.nan] * n,
+            "chao_shen_units": [1.0] * n, "within_null": [2.0] * (n - 1) + [4.0],
+        }
+    )  # fmt: skip
+    out = data.entropy_by_length(points, "rep_length", n_bins=2)
+    assert (out["kind"] == "point").sum() == n
+    null = out[out["kind"] == "null_median"]
+    assert null["y"].tolist() == [2.0, 2.0] and null["n"].tolist() == [6, 6]
+    assert (data.entropy_by_length(points, "modal_allele")["kind"] == "null_median").sum() == 0
+
+
+def test_panel_ecdf_reaches_one_per_feature_and_class():
+    panel = pd.DataFrame(
+        {"class": ["genuine"] * 3 + ["contaminant"] * 2, "rep_length": [3, 1, 2, 5, 4],
+         "motif_length": 2, "purity": 1.0, "rep_over_motif": 1, "motif_gc": 0.5}
+    )  # fmt: skip
+    out = data.panel_ecdf(panel)
+    part = out[(out["feature"] == "rep_length") & (out["class"] == "genuine")]
+    assert part["value"].tolist() == [1, 2, 3]
+    assert part["ecdf"].tolist() == pytest.approx([1 / 3, 2 / 3, 1.0])
+    assert out.groupby(["feature", "class"])["ecdf"].max().eq(1.0).all()
+
+
+def test_nmi_matrices_symmetric_and_conditional_apart():
+    mi = pd.DataFrame(
+        [
+            {"source": "hmp", "class": "genuine", "feature_a": "a", "feature_b": "b",
+             "nmi": 0.3, "n": 10},
+            {"source": "hmp", "class": "conditional_on_length_bin", "feature_a": "e",
+             "feature_b": "class", "nmi": 0.05, "n": 10},
+        ]
+    )  # fmt: skip
+    cells, conditional = data.nmi_matrices(mi)
+    got = {(r.feature_a, r.feature_b): r.nmi for r in cells.itertuples()}
+    assert got == {("a", "b"): 0.3, ("b", "a"): 0.3, ("a", "a"): 1.0, ("b", "b"): 1.0}
+    assert conditional["nmi"].tolist() == [0.05]
+    assert set(data.nmi_figure_table(mi)["kind"]) == {"heatmap", "conditional"}
+
+
+def test_forest_rows_order_and_drops_missing_auc():
+    contrasts = pd.DataFrame(
+        {"source": "hmp", "feature": "f", "stratum": [">60", "all", "<=24", "all"],
+         "auc": [0.6, 0.5, np.nan, 0.7], "auc_lo": 0.4, "auc_hi": 0.8}
+    )  # fmt: skip
+    assert data.forest_rows(contrasts)["stratum"].tolist() == ["all", "all", ">60"]
