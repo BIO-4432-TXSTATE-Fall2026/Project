@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+import argparse
+import csv
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from hmp_project.cli import strain_compare as sc
+
+
+def parse(*argv: str) -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    sc.add_parser(parser.add_subparsers(dest="command"))
+    return parser.parse_args(["strain-compare", *argv])
+
+
+GENOME_WIDE = (
+    "genome\tname1\tname2\tcoverage_overlap\tcompared_bases_count\tconsensus_SNPs\t"
+    "population_SNPs\tpopANI\tconANI\tpercent_compared\n"
+    "g\ta\tb\t1\t900000\t0\t0\t1.0\t1.0\t0.9\n"
+    "g\ta\tc\t1\t800000\t5\t5\t0.99998\t0.99998\t0.8\n"
+    "g\tb\tc\t1\t300000\t0\t0\t1.0\t1.0\t0.3\n"
+    "g\ta\td\t\t0\t\t\tNaN\tNaN\t0\n"
+)
+
+
+def rows_of(text: str) -> list[dict[str, str]]:
+    return list(csv.DictReader(text.splitlines(), delimiter="\t"))
+
+
+def test_same_strain_rule():
+    row = sc.summarize(rows_of(GENOME_WIDE), arm="per_host", depth=100, n_profiles=4)
+    assert row == {
+        "arm": "per_host",
+        "depth": "100",
+        "n_pairs": "6",
+        "n_pairs_compared": "3",
+        # a-b same; a-c below popANI; b-c same popANI but only 30 % compared.
+        "median_popANI": "1",
+        "frac_same_strain": "0.3333333333",
+        "median_compared_frac": "0.8",
+    }
+
+
+def test_thresholds_are_parameters():
+    row = sc.summarize(
+        rows_of(GENOME_WIDE),
+        arm="x",
+        depth=1,
+        n_profiles=4,
+        popani_threshold=0.9999,
+        min_compared_frac=0.2,
+    )
+    assert row["frac_same_strain"] == "1"
+    strict = sc.summarize(
+        rows_of(GENOME_WIDE), arm="x", depth=1, n_profiles=4, popani_threshold=1.0
+    )
+    assert strict["frac_same_strain"] == "0.3333333333"
+
+
+def test_threshold_is_inclusive():
+    rows = rows_of(
+        "name1\tname2\tcompared_bases_count\tpopANI\tpercent_compared\na\tb\t10\t0.99999\t0.5\n"
+    )
+    row = sc.summarize(rows, arm="x", depth=1, n_profiles=2)
+    assert row["frac_same_strain"] == "1"
+
+
+def test_nothing_compared_is_na():
+    header = "name1\tname2\tcompared_bases_count\tpopANI\tpercent_compared\n"
+    for text in (header, header + "a\tb\t0\tNaN\t0\n", header + "a\tb\t\t\t\n"):
+        row = sc.summarize(rows_of(text), arm="x", depth=0, n_profiles=3)
+        assert row["n_pairs"] == "3"
+        assert row["n_pairs_compared"] == "0"
+        assert (row["median_popANI"], row["frac_same_strain"], row["median_compared_frac"]) == (
+            "NA",
+            "NA",
+            "NA",
+        )
+
+
+def test_single_profile_has_no_pairs():
+    row = sc.summarize([], arm="x", depth=0, n_profiles=1)
+    assert row["n_pairs"] == "0" and row["n_pairs_compared"] == "0"
+
+
+def test_duplicate_pair_rows_count_once():
+    rows = rows_of(
+        "name1\tname2\tcompared_bases_count\tpopANI\tpercent_compared\n"
+        "a\tb\t10\t1\t0.9\nb\ta\t10\t1\t0.9\n"
+    )
+    assert sc.summarize(rows, arm="x", depth=1, n_profiles=2)["n_pairs_compared"] == "1"
+
+
+def test_commands():
+    args = parse(
+        "profile", "--bam", "m.bam", "--fasta", "r.fna", "--stb", "r.stb",
+        "--out-dir", "m.IS", "--threads", "3", "--min-cov", "7",
+    )  # fmt: skip
+    command = sc.profile_command(args)
+    assert command[:4] == ["inStrain", "profile", "m.bam", "r.fna"]
+    assert command[command.index("-c") + 1] == "7"
+    assert command[command.index("-l") + 1] == "0.95"
+    assert "--skip_plot_generation" in command
+
+    args = parse(
+        "compare", "--arm", "a", "--depth", "5", "--profiles", "p1", "p2", "--stb", "s",
+        "--out", "o.tsv",
+    )  # fmt: skip
+    command = sc.compare_command(args, Path("work"))
+    assert command[:5] == ["inStrain", "compare", "-i", "p1", "p2"]
+    assert command[command.index("-o") + 1] == "work"
+    assert (args.popani_threshold, args.min_compared_frac) == (0.99999, 0.5)
+
+
+def test_compare_runs_instrain_and_writes_row(tmp_path, monkeypatch):
+    profiles = []
+    for name in "abc":
+        profiles.append(tmp_path / f"{name}.IS")
+        profiles[-1].mkdir()
+    work = tmp_path / "work"
+
+    def fake_run(command, **kwargs):
+        assert command[1] == "compare"
+        (work / "output").mkdir(parents=True)
+        (work / "output" / "work_genomeWide_compare.tsv").write_text(GENOME_WIDE)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    out = tmp_path / "x.tsv"
+    args = parse(
+        "compare", "--arm", "per_host", "--depth", "100", "--profiles", *map(str, profiles),
+        "--stb", "s", "--out", str(out), "--work-dir", str(work),
+    )  # fmt: skip
+    sc.run(args)
+    rows = rows_of(out.read_text())
+    assert list(rows[0]) == list(sc.COLUMNS)
+    assert rows[0]["n_pairs"] == "3"
+    assert rows[0]["n_pairs_compared"] == "3"
+
+
+def test_compare_with_one_profile_skips_instrain(tmp_path, monkeypatch):
+    profile = tmp_path / "a.IS"
+    profile.mkdir()
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("ran inStrain"))
+    out = tmp_path / "x.tsv"
+    args = parse(
+        "compare", "--arm", "a", "--depth", "0", "--profiles", str(profile),
+        "--stb", "s", "--out", str(out),
+    )  # fmt: skip
+    sc.run(args)
+    assert rows_of(out.read_text())[0]["median_popANI"] == "NA"
+
+
+def test_instrain_failure_exits(tmp_path, monkeypatch):
+    def fail(command, **kwargs):
+        raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    for name in ("m.bam", "r.fna", "r.stb"):
+        (tmp_path / name).write_text("")
+    args = parse(
+        "profile", "--bam", str(tmp_path / "m.bam"), "--fasta", str(tmp_path / "r.fna"),
+        "--stb", str(tmp_path / "r.stb"), "--out-dir", str(tmp_path / "o"),
+    )  # fmt: skip
+    with pytest.raises(SystemExit, match="failed"):
+        sc.run(args)
+
+
+def test_merge_concatenates_sorted(tmp_path):
+    tables = []
+    for arm, depth in (("per_host", 100), ("no_spike", 0), ("per_host", 20)):
+        path = tmp_path / f"{arm}{depth}.tsv"
+        sc.write_table(path, [sc.summarize([], arm=arm, depth=depth, n_profiles=3)])
+        tables.append(str(path))
+    out = tmp_path / "baseline-ladder.tsv"
+    sc.run(parse("merge", "--tables", *tables, "--out", str(out)))
+    rows = rows_of(out.read_text())
+    assert [(r["arm"], r["depth"]) for r in rows] == [
+        ("no_spike", "0"),
+        ("per_host", "20"),
+        ("per_host", "100"),
+    ]
+    assert out.read_text().splitlines()[0] == "\t".join(sc.COLUMNS)
+
+
+def test_merge_rejects_wrong_columns(tmp_path):
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("arm\tdepth\n")
+    with pytest.raises(SystemExit, match="columns"):
+        sc.run(parse("merge", "--tables", str(bad), "--out", str(tmp_path / "o.tsv")))

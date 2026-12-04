@@ -1,0 +1,24 @@
+nextflow_process {
+
+    name "STRAIN_BASELINE"
+    script "workflows/modules/pipeline/strain_compare.nf"
+    process "STRAIN_BASELINE"
+
+    test("emits baseline-ladder.tsv") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [file("${projectDir}/tests/workflow/fixtures/strain/ladder-design.tsv")]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.table[0]).fileName.toString() == 'baseline-ladder.tsv'
+            assert path(process.out.table[0]).readLines()[0].endsWith('median_compared_frac')
+        }
+    }
+}

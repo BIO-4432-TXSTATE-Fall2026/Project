@@ -1,0 +1,32 @@
+nextflow_process {
+
+    name "STRAIN_MIX"
+    script "workflows/modules/pipeline/strain_mix.nf"
+    process "STRAIN_MIX"
+
+    // Stubbed: the mixing is tests/python/cli/test_strain_mix.py's business. This checks that
+    // one arm x depth cell emits a BAM and an index per host of that cell, under the ladder
+    // sample name.
+    test("emits one BAM per host of the cell") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = ['shared_single', 100]
+                input[1] = file("${projectDir}/tests/workflow/fixtures/strain/ladder-design.tsv")
+                input[2] = [file("${projectDir}/tests/workflow/fixtures/strain/ladder-design.tsv")]
+                input[3] = [file("${projectDir}/tests/workflow/fixtures/strain/ladder-design.tsv")]
+                input[4] = 7
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def names = process.out.bam[0].collect { path(it).fileName.toString() }.sort()
+            assert names == ['H1+ladder-shared_single@100.bam', 'H2+ladder-shared_single@100.bam']
+            assert process.out.bai[0].size() == 2
+        }
+    }
+}

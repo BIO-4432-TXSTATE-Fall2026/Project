@@ -1,0 +1,29 @@
+nextflow_process {
+
+    name "STRAIN_PROFILE"
+    script "workflows/modules/pipeline/strain_compare.nf"
+    process "STRAIN_PROFILE"
+
+    test("emits a profile directory named by sample") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = ['H1+ladder-per_host@100', file("${projectDir}/tests/workflow/fixtures/strain/ladder-design.tsv"), file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.fa")]
+                input[1] = file("${projectDir}/tests/workflow/fixtures/filter/tr-catalog.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/filter/genotypes.tsv")
+                input[3] = 5
+                input[4] = 0.05
+                input[5] = 1e-6
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.profile[0][0] == 'H1+ladder-per_host@100'
+            assert path(process.out.profile[0][1]).fileName.toString() == 'H1+ladder-per_host@100.IS'
+        }
+    }
+}
