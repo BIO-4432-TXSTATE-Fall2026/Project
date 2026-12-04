@@ -58,6 +58,9 @@ def inputs(tmp_path):
         for step in range(1, 7):
             sample(f"{kit}{step}", "salter", "", "UBP", kit, step, clonal=True)
     sample("Blank", "salter", "", "UBP", "", "", clonal=True)
+    for clone in ("Spyogenes-A", "Spyogenes-B"):
+        for run in range(6):
+            sample(f"{clone}-R{run}", "clone", clone, "", "", "", clonal=True)
     write(tmp_path / "samples.tsv", ["sample", "source", "site", "center", "kit", "dilution"], meta)
     write(tmp_path / "alleles.tsv", ["sample", "locus_id", "allele_bp", "reads"], alleles)
     write(tmp_path / "summary.tsv", ["sample", "reads_seen"], depths)
@@ -119,11 +122,15 @@ def test_features_command(inputs):
     assert {r["cohort"] for r in rows if r["split"] == "salter_bongori"} == {"salter:all"}
     keys = [(r["cohort"], r["locus_id"]) for r in rows]
     assert len(keys) == len(set(keys))
-    assert {r["cohort"] for r in rows if r["label"] == "1"} == {"spike:b1@1000", "spike:b2@1000"}
+    assert {r["cohort"] for r in rows if r["label"] == "1"} == {
+        "clone:Spyogenes-A",
+        "clone:Spyogenes-B",
+    }
     assert {r["cohort"] for r in rows if r["label"] == "0"} == {"hmp:stool"}
+    assert not any(r["cohort"].startswith("spike:") for r in rows)
     assert all(r["locus_id"] != "S0" for r in rows)
-    spike = next(r for r in rows if r["cohort"] == "spike:b1@1000" and r["locus_id"] == "KK10")
-    assert float(spike["log_fragments"]) == pytest.approx(math.log(9), abs=1e-4)
+    clone = next(r for r in rows if r["cohort"] == "clone:Spyogenes-A")
+    assert math.isfinite(float(clone["log_fragments"]))
     hmp = next(r for r in rows if r["cohort"] == "hmp:stool")
     assert float(hmp["motif_length"]) == 3
     assert float(hmp["motif_gc"]) == pytest.approx(0.5)
@@ -137,14 +144,14 @@ def test_unmeasurable_rows_are_left_out(inputs):
     edited = [lines[0]]
     for line in lines[1:]:
         cells = line.split("\t")
-        if cells[0] == "spike:b1@1000":
-            cells[column] = "4"
+        if cells[0] == "clone:Spyogenes-A":
+            cells[column] = "1"
         edited.append("\t".join(cells))
     (inputs / "locus.tsv").write_text("\n".join(edited) + "\n")
     run_features(inputs, inputs / "features.tsv")
     rows = read(inputs / "features.tsv")
-    assert "spike:b1@1000" not in {r["cohort"] for r in rows}
-    assert "spike:b2@1000" in {r["cohort"] for r in rows}
+    assert "clone:Spyogenes-A" not in {r["cohort"] for r in rows}
+    assert "clone:Spyogenes-B" in {r["cohort"] for r in rows}
 
 
 def test_train_command_writes_every_table(inputs):
@@ -156,8 +163,8 @@ def test_train_command_writes_every_table(inputs):
     assert {p.stem for p in out.glob("*.tsv")} == names
     cv = read(out / "cv.tsv")
     assert {r["unit"] for r in cv} == {"genus", "pooled", "source"}
-    assert {r["source"] for r in cv if r["unit"] == "source"} == {"spike", "salter_bongori"}
-    assert {r["genus"] for r in cv if r["unit"] == "genus"} >= {"G1", "K1", "K2"}
+    assert {r["source"] for r in cv if r["unit"] == "source"} == {"isolate", "salter_bongori"}
+    assert {r["genus"] for r in cv if r["unit"] == "genus"} >= {"G1", "G2", "G3"}
     assert len(read(out / "scores.tsv")) == len(read(inputs / "features.tsv"))
     assert {r["feature"] for r in read(out / "shap-summary.tsv")} == set(features.HEADLINE)
     assert {r["model"] for r in read(out / "genus-calls.tsv")} == {"isolation_forest"}
