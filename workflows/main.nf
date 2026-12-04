@@ -551,7 +551,7 @@ workflow STRAIN {
     fasta = STRAIN_INDEX.out.fasta.first()
     stb = STRAIN_INDEX.out.index.flatten().filter { it.name.endsWith('.stb') }.first()
     STRAIN_PROFILE(mixed, fasta, stb, params.strain_min_cov, params.strain_min_freq,
-                   params.strain_fdr)
+                   params.strain_fdr, params.strain_min_read_ani)
     // <host>+ladder-<arm>@<D>: group the profiles by arm and depth.
     by_cell = STRAIN_PROFILE.out.profile.map { sample, profile ->
         def match = (sample =~ /\+ladder-(.+)@(\d+)$/)
