@@ -65,10 +65,17 @@ def test_samples_command(tmp_path):
             ["SRR2", "SRS2", "SRP", "Broad", "ILLUMINA", "WGS", "", "", "Spneumoniae-TIGR4"],
         ],
     )
+    write(
+        tmp_path / "subjects.tsv",
+        ["sample_id", "subject_id"],
+        [["SRS1", "P1"], ["SRS3", "P1"]],
+    )
     out = tmp_path / "samples.tsv"
     main(
         [
             "samples",
+            "--subjects",
+            str(tmp_path / "subjects.tsv"),
             "--hmp-lock",
             str(tmp_path / "tongue-dorsum-discovery.lock.json"),
             str(tmp_path / "stool-confirmation.lock.json"),
@@ -89,13 +96,13 @@ def test_samples_command(tmp_path):
     rows = [line.split("\t") for line in out.read_text().splitlines()]
     assert rows[0] == list(COLUMNS)
     assert rows[1:] == [
-        ["SRS1", "hmp", "tongue-dorsum", "BI", "", ""],
-        ["SRS2", "hmp", "tongue-dorsum", "", "", ""],
-        ["SRS3", "hmp", "stool", "BI", "", ""],
-        ["ERR1", "salter", "", "UBP", "QIAGEN", "3"],
-        ["ERR2", "salter", "", "UBP", "", ""],
-        ["DRR1", "clone", "Spyogenes-SF370", "NCGM", "", ""],
-        ["SRR2", "clone", "Spneumoniae-TIGR4", "Broad", "", ""],
+        ["SRS1", "hmp", "tongue-dorsum", "BI", "", "", "P1"],
+        ["SRS2", "hmp", "tongue-dorsum", "", "", "", "SRS2"],
+        ["SRS3", "hmp", "stool", "BI", "", "", "P1"],
+        ["ERR1", "salter", "", "UBP", "QIAGEN", "3", ""],
+        ["ERR2", "salter", "", "UBP", "", "", ""],
+        ["DRR1", "clone", "Spyogenes-SF370", "NCGM", "", "", ""],
+        ["SRR2", "clone", "Spneumoniae-TIGR4", "Broad", "", "", ""],
     ]
 
 

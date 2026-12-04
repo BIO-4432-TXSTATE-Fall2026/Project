@@ -1,12 +1,15 @@
 """``samples``: the sample metadata table the entropy stage groups by.
 
-One row per sample, ``sample, source, site, center, kit, dilution``:
+One row per sample, ``sample, source, site, center, kit, dilution, subject``:
 
 - **HMP** (``--hmp-lock``, a lockfile per body site): the sample is the ``SRS`` id of each
   tarball key and the site is the lock's spec name without a
   ``-discovery`` or ``-confirmation`` suffix.``center`` is the majority sequencing
   center over the sample's WGS Illumina runs of study ``SRP002163`` in ``--hmp-runs``
-  (the alphabetically first on a tie), blank when it has none.
+  (the alphabetically first on a tie), blank when it has none. ``subject`` is the sample's
+  ``subject_id`` in ``--subjects`` (default ``split.SUBJECT_TABLE`` when it exists), or the
+  sample's own ``SRS`` id when it is absent from the table, as ``split`` does. Without a
+  table every HMP sample is its own subject. It is blank outside HMP.
 - **Salter** (``--salter-lock``): the sample is the run accession, with ``kit`` and
   ``dilution`` from ``--salter-runs``. Runs with no kit are the blanks.
 - **Clone** (``--clone-lock``): repeated runs of one bacterial strain. The sample is the run
@@ -23,7 +26,9 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-COLUMNS = ("sample", "source", "site", "center", "kit", "dilution")
+from hmp_project.cli import split
+
+COLUMNS = ("sample", "source", "site", "center", "kit", "dilution", "subject")
 HMP_STUDY = "SRP002163"
 SPLIT_SUFFIX = re.compile(r"-(discovery|confirmation)$")
 
@@ -38,6 +43,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument("--salter-runs", type=Path, metavar="TSV", help="salter-runs.tsv")
     parser.add_argument("--clone-lock", type=Path, metavar="LOCK")
     parser.add_argument("--clone-runs", type=Path, metavar="TSV", help="clone-runs.tsv")
+    parser.add_argument(
+        "--subjects",
+        type=Path,
+        metavar="TSV",
+        help=f"the hmp/subjects table (default {split.SUBJECT_TABLE} if it exists)",
+    )
     parser.add_argument("--out", type=Path, default=Path("samples.tsv"))
     parser.set_defaults(handler=run)
 
@@ -50,7 +61,11 @@ def run(args: argparse.Namespace) -> None:
             raise ValueError("--salter-lock needs --salter-runs")
         if bool(args.clone_lock) != bool(args.clone_runs):
             raise ValueError("--clone-lock and --clone-runs go together")
-        rows = hmp_rows(args.hmp_lock, args.hmp_runs) if args.hmp_lock else []
+        table = args.subjects
+        if table is None and split.SUBJECT_TABLE.exists():
+            table = split.SUBJECT_TABLE
+        subjects = split.read_subjects(table) if table is not None else {}
+        rows = hmp_rows(args.hmp_lock, args.hmp_runs, subjects) if args.hmp_lock else []
         if args.salter_lock:
             rows += salter_rows(args.salter_lock, args.salter_runs)
         if args.clone_lock:
@@ -90,14 +105,16 @@ def majority_centers(runs: Path) -> dict[str, str]:
     }
 
 
-def hmp_rows(locks: list[Path], runs: Path) -> list[list[str]]:
+def hmp_rows(locks: list[Path], runs: Path, subjects: dict[str, str]) -> list[list[str]]:
     centers = majority_centers(runs)
     rows = []
     for path in locks:
         site, keys = _lock(path)
         for key in keys:
             sample = Path(key).name.split(".")[0]
-            rows.append([sample, "hmp", site, centers.get(sample, ""), "", ""])
+            rows.append(
+                [sample, "hmp", site, centers.get(sample, ""), "", "", subjects.get(sample, sample)]
+            )
     return rows
 
 
@@ -108,9 +125,8 @@ def salter_rows(lock: Path, runs: Path) -> list[list[str]]:
         run = Path(key).name
         if run not in by_run:
             raise ValueError(f"{run} is in {lock} but not in {runs}")
-        rows.append(
-            [run, "salter", "", by_run[run]["center"], by_run[run]["kit"], by_run[run]["dilution"]]
-        )
+        row = by_run[run]
+        rows.append([run, "salter", "", row["center"], row["kit"], row["dilution"], ""])
     return rows
 
 
@@ -121,5 +137,5 @@ def clone_rows(lock: Path, runs: Path) -> list[list[str]]:
         run = Path(key).name
         if run not in by_run:
             raise ValueError(f"{run} is in {lock} but not in {runs}")
-        rows.append([run, "clone", by_run[run]["clone"], by_run[run]["center"], "", ""])
+        rows.append([run, "clone", by_run[run]["clone"], by_run[run]["center"], "", "", ""])
     return rows
