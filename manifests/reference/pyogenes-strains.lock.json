@@ -1,0 +1,175 @@
+{
+  "spec": "reference/pyogenes-strains.json",
+  "dataset": "sra",
+  "source": "s3://sra-pub-run-odp/sra/",
+  "files": [
+    {
+      "key": "sra/ERR1433971/ERR1433971",
+      "size": 129643273,
+      "etag": "cd639a8ba13110c4efda57a7706bf45f-16",
+      "last_modified": "2022-07-31T17:56:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/ERR1434285/ERR1434285",
+      "size": 134438101,
+      "etag": "3fec2d9639088d6b3d0b760f7386a329-17",
+      "last_modified": "2022-07-16T13:03:40Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659864/SRR1659864",
+      "size": 508899488,
+      "etag": "df3e33d9e3cd5b937283206bc66c4118-61",
+      "last_modified": "2021-03-09T16:53:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659868/SRR1659868",
+      "size": 208761427,
+      "etag": "3acf06582783b8ae7d70d670fed56dde-25",
+      "last_modified": "2021-02-28T14:46:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659873/SRR1659873",
+      "size": 289029497,
+      "etag": "9c32e275946cfb335791ebf951f88117-35",
+      "last_modified": "2021-02-11T15:36:16Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659877/SRR1659877",
+      "size": 174206946,
+      "etag": "a19e833f268e3034d1abeccdf1181cec-21",
+      "last_modified": "2021-03-02T13:24:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659878/SRR1659878",
+      "size": 162983537,
+      "etag": "4f90cf5f4f1fa56a7999949857f865f9-20",
+      "last_modified": "2021-02-19T04:34:25Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659882/SRR1659882",
+      "size": 227517924,
+      "etag": "fa75e7e18030adf8111f7cd155e0bb25-28",
+      "last_modified": "2021-02-17T17:03:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659886/SRR1659886",
+      "size": 256679844,
+      "etag": "ae2d31c5e2ff882f50797ea2ac98e060-31",
+      "last_modified": "2021-03-18T07:21:14Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659900/SRR1659900",
+      "size": 249225962,
+      "etag": "5c7bc20d2bc5186eb7c8aa21b5279e3e-30",
+      "last_modified": "2021-03-29T15:45:11Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659901/SRR1659901",
+      "size": 267244180,
+      "etag": "536ee299c839fdbcf61b5cea4c63b22f-32",
+      "last_modified": "2021-02-26T15:24:28Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659902/SRR1659902",
+      "size": 309910408,
+      "etag": "e97df80f97b34f8473eef6b9da203e47-37",
+      "last_modified": "2021-03-30T12:02:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659907/SRR1659907",
+      "size": 148809648,
+      "etag": "dd944cab1e8ab9e265a08b381572f9e8-18",
+      "last_modified": "2021-03-29T00:36:27Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR1659910/SRR1659910",
+      "size": 228739098,
+      "etag": "e3b6c07da310a95f4d995f3017fa2c35-28",
+      "last_modified": "2021-03-09T20:41:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR7184929/SRR7184929",
+      "size": 164046675,
+      "etag": "d0d437f73ec1d9f5ac78267828c8c39b-20",
+      "last_modified": "2021-04-04T18:56:18Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "sra/SRR7947955/SRR7947955",
+      "size": 135390128,
+      "etag": "0736df0fff7669816adfccb45d50829d-17",
+      "last_modified": "2021-03-23T22:07:38Z",
+      "sha256": null,
+      "downloaded_at": null
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-12-04T03:34:09.690726Z",
+      "spec_sha256": "217338342cccad5b2b0a0f52596babc4c9cfa034360e6bb11424b31f94da9e5c",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "s3",
+          "bucket": "sra-pub-run-odp",
+          "region": "us-east-1",
+          "anonymous": true,
+          "boto3": "1.43.92"
+        }
+      },
+      "files": 16,
+      "bytes": 3595526136,
+      "added": [
+        "sra/ERR1433971/ERR1433971",
+        "sra/ERR1434285/ERR1434285",
+        "sra/SRR1659864/SRR1659864",
+        "sra/SRR1659868/SRR1659868",
+        "sra/SRR1659873/SRR1659873",
+        "sra/SRR1659877/SRR1659877",
+        "sra/SRR1659878/SRR1659878",
+        "sra/SRR1659882/SRR1659882",
+        "sra/SRR1659886/SRR1659886",
+        "sra/SRR1659900/SRR1659900",
+        "sra/SRR1659901/SRR1659901",
+        "sra/SRR1659902/SRR1659902",
+        "sra/SRR1659907/SRR1659907",
+        "sra/SRR1659910/SRR1659910",
+        "sra/SRR7184929/SRR7184929",
+        "sra/SRR7947955/SRR7947955"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": []
+    }
+  ]
+}

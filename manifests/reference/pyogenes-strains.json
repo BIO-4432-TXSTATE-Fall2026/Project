@@ -1,0 +1,25 @@
+{
+  "description": "One Illumina WGS run each of 16 S. pyogenes strains of distinct emm types (per-host strains of the mixing ladder), SRA; streamed through the locus filter, never stored",
+  "dataset": "sra",
+  "accessions": [
+    "ERR1433971",
+    "ERR1434285",
+    "SRR1659864",
+    "SRR1659868",
+    "SRR1659873",
+    "SRR1659877",
+    "SRR1659878",
+    "SRR1659882",
+    "SRR1659886",
+    "SRR1659900",
+    "SRR1659901",
+    "SRR1659902",
+    "SRR1659907",
+    "SRR1659910",
+    "SRR7184929",
+    "SRR7947955"
+  ],
+  "include": [
+    "*"
+  ]
+}
