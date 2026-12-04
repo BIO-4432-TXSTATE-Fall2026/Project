@@ -1,7 +1,7 @@
 """``figures``: the pilot presentation's figures from the published result tables.
 
 Reads ``entropy/h1.tsv``, ``entropy/locus-entropy.tsv``, ``entropy/h2.tsv``,
-``entropy/h2-pcoa.tsv``, ``classify/scores.tsv``, ``entropy/ladder.tsv``,
+``entropy/h2-pcoa.tsv``, ``classify/scores.tsv``, ``ladder/ladder.tsv``,
 ``entropy/subjects.tsv``, ``entropy/subjects-pairs.tsv`` and the ``entropy/explore-*.tsv``
 tables under ``--results`` and writes, per figure, ``<name>.png`` (300 dpi), ``<name>.svg``
 (both transparent) and ``<name>.tsv`` (the plotted values) to ``--out``.
@@ -27,7 +27,7 @@ LOCUS = Path("entropy/locus-entropy.tsv")
 H2 = Path("entropy/h2.tsv")
 H2_PCOA = Path("entropy/h2-pcoa.tsv")
 SCORES = Path("classify/scores.tsv")
-LADDER = Path("entropy/ladder.tsv")
+LADDER = Path("ladder/ladder.tsv")
 SUBJECTS = Path("entropy/subjects.tsv")
 SUBJECTS_PAIRS = Path("entropy/subjects-pairs.tsv")
 EXPLORE_PANEL = Path("entropy/explore-panel.tsv")

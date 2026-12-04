@@ -101,7 +101,7 @@ def _fixture_v2(results: Path) -> None:
         "analysis": "background", "arm": "no_spike", "depth": 0, "loci": "selected",
         "binned": "false", "median_jsd_excess": 0.005,
     })  # fmt: skip
-    _write(results / "entropy/ladder.tsv", ladder)
+    _write(results / "ladder/ladder.tsv", ladder)
 
     pairs, subjects = [], []
     for genus, auc in (("Prevotella", 0.7), ("Veillonella", 0.6)):
