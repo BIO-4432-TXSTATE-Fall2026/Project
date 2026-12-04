@@ -152,3 +152,138 @@ def test_empty_profile_has_no_distribution():
     profile = stutter.stutter_profile({}, {}, {})
     with pytest.raises(ValueError):
         profile.distribution(3)
+
+
+def clone_inputs(per_clone=8, clones=("CA", "CB", "CC"), depth=600):
+    """Isolate clones drawn from one offset distribution, plus a few *S. bongori* runs."""
+    rng = np.random.default_rng(7)
+    meta, loci = {}, {}
+    for clone in clones:
+        for i in range(per_clone):
+            name = f"{clone}-{i}"
+            meta[name] = {"source": "clone", "site": clone, "kit": "", "dilution": ""}
+            loci[name] = {"T1": clone_counts(rng, 30, 3, depth)}
+    for i in range(per_clone):
+        name = f"bon{i}"
+        meta[name] = {"source": "salter", "kit": "K", "dilution": "1"}
+        loci[name] = {"B1": clone_counts(rng, 30, 3, depth)}
+    return loci, meta
+
+
+def test_clone_selection_takes_isolate_targets_and_bongori():
+    _, meta = clone_inputs(per_clone=1)
+    meta["h1"] = {"source": "hmp", "site": "stool", "kit": "", "dilution": ""}
+    chosen = stutter.select_clone_locus_samples(meta, PANEL)
+    assert chosen["CA-0"] == frozenset({"T1"})
+    assert chosen["bon0"] == frozenset({"B1"})
+    assert "h1" not in chosen
+    assert stutter.clone_labels(meta, chosen) == {
+        "CA-0": "CA",
+        "CB-0": "CB",
+        "CC-0": "CC",
+        "bon0": "Sbongori",
+    }
+
+
+def test_held_out_fit_contains_no_locus_samples_of_the_clone():
+    loci, meta = clone_inputs()
+    everything = stutter.build_stutter_profile(loci, meta, PANEL, min_locus_samples=10)
+    left_out = stutter.build_stutter_profile(loci, meta, PANEL, hold_out="CA", min_locus_samples=10)
+    assert everything.n_informative == 4 * 8
+    assert left_out.n_informative == 3 * 8
+    salter_only = {k: v for k, v in meta.items() if v["source"] != "clone"}
+    only = stutter.build_stutter_profile(loci, salter_only, PANEL, min_locus_samples=5)
+    assert only.n_informative == 8
+    with pytest.raises(ValueError, match="unknown clone"):
+        stutter.build_stutter_profile(loci, meta, PANEL, hold_out="nope", min_locus_samples=10)
+
+
+def test_each_fit_is_checked_for_enough_locus_samples():
+    loci, meta = clone_inputs(per_clone=2, clones=("CA",))
+    need = len(meta) - 1
+    stutter.build_stutter_profile(loci, meta, PANEL, min_locus_samples=need)
+    with pytest.raises(ValueError, match="leaving out CA"):
+        stutter.build_stutter_profile(loci, meta, PANEL, hold_out="CA", min_locus_samples=need)
+
+
+def sample_rows(loci):
+    rows = []
+    for name, by_locus in loci.items():
+        for locus, counts in by_locus.items():
+            rows.append(
+                {
+                    "sample": name,
+                    "locus_id": locus,
+                    "reads": sum(counts.values()),
+                    "modal_allele": max(counts, key=counts.get),
+                    "chao_shen_units": chao_shen([counts[a] for a in sorted(counts)]),
+                }
+            )
+    return rows
+
+
+def test_held_out_excess_centres_on_zero():
+    loci, meta = clone_inputs()
+    profiles = stutter.build_clone_profiles(loci, meta, PANEL, min_locus_samples=10)
+    assert set(profiles) == {"none", "CA", "CB", "CC", "Sbongori"}
+    clone_of = stutter.clone_labels(meta, stutter.select_clone_locus_samples(meta, PANEL))
+    table = stutter.held_out_calibration(
+        sample_rows(loci),
+        profiles,
+        clone_of,
+        {"T1": 3, "B1": 3},
+        n_sim=100,
+        rng=np.random.default_rng(3),
+    )
+    assert [r["clone"] for r in table] == ["CA", "CB", "CC", "Sbongori"]
+    for row in table:
+        assert row["n"] == 8
+        assert abs(row["median"]) < 0.05
+        assert row["q25"] <= row["median"] <= row["q75"]
+
+
+def test_add_within_excess_routes_clones_to_their_own_fit():
+    pooled = stutter.stutter_profile({"a": {"L1": {30: 500}}}, {"L1": 3}, {"a": {"L1"}})
+    noisy_loci, lengths, selection = synthetic(10)
+    noisy = stutter.stutter_profile(noisy_loci, lengths, selection)
+    base = {"locus_id": "L1", "reads": 300, "modal_allele": 30, "chao_shen_units": 1.5}
+    rows = [{**base, "sample": "clone-run"}, {**base, "sample": "hmp-run"}]
+    out = stutter.add_within_excess(
+        rows,
+        {"none": pooled, "CA": noisy},
+        {"L1": 3},
+        clone_of={"clone-run": "CA"},
+        rng=np.random.default_rng(1),
+    )
+    assert out[0]["within_null"] > 0.5  # the noisy fit that leaves CA out
+    assert out[1]["within_null"] == 0.0  # everyone else: the fit on every clone
+    with pytest.raises(ValueError, match="none"):
+        stutter.add_within_excess(rows, {"CA": noisy}, {"L1": 3})
+
+
+def test_read_profile_by_held_out_label(tmp_path):
+    loci, meta = clone_inputs()
+    profiles = stutter.build_clone_profiles(loci, meta, PANEL, min_locus_samples=10)
+    path = tmp_path / "stutter-profile.tsv"
+    stutter.write_profiles(path, profiles)
+    lines = path.read_text().splitlines()
+    assert lines[0].split("\t")[0] == "held_out"
+    assert lines[1].split("\t")[0] == "none"
+    assert stutter.read_profile(path).n_informative == profiles["none"].n_informative
+    assert stutter.read_profile(path, held_out="CB").n_informative == 3 * 8
+    assert set(stutter.read_profiles(path)) == set(profiles)
+    with pytest.raises(ValueError, match="held_out 'CZ'"):
+        stutter.read_profile(path, held_out="CZ")
+
+
+def test_old_profile_file_without_held_out_reads_as_none(tmp_path):
+    loci, lengths, selection = synthetic(5)
+    profile = stutter.stutter_profile(loci, lengths, selection)
+    new = tmp_path / "new.tsv"
+    stutter.write_profile(new, profile)
+    rows = [line.split("\t")[1:] for line in new.read_text().splitlines()]
+    old = tmp_path / "old.tsv"
+    old.write_text("".join("\t".join(r) + "\n" for r in rows))
+    assert stutter.read_profile(old).n_informative == 5
+    with pytest.raises(ValueError, match="held_out"):
+        stutter.read_profile(old, held_out="CA")

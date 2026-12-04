@@ -10,10 +10,23 @@ the reads are placed by their offset from the sample's modal allele, in motif un
 lumped as ``other``. Cells are the motif length (1..5, and 6 for 6 bp or longer) by the bin
 of the modal allele's length in bp (:data:`LENGTH_BINS`). Reads are pooled within a cell.
 
-**Source.** *S. bongori* loci in Salter runs at dilution steps 1-3 of each kit
-(:func:`select_bongori_high_template`), where one clonal template dominates the library.
-Fewer than ``params.STUTTER_MIN_LOCUS_SAMPLES`` informative locus-samples is an error: the
-spike-ins cannot stand in, because ``spike-mix`` draws their stutter from this profile.
+**Source.** Every real clone: the isolate runs (``samples.tsv`` ``source == "clone"``, the
+clone label being ``site``) at the ``target`` loci, and *S. bongori* in Salter runs at dilution
+steps 1-3 of each kit (:func:`select_bongori_high_template`), where one clonal template
+dominates the library; all *S. bongori* runs are one clone, labelled ``Sbongori``
+(:func:`select_clone_locus_samples`). The fit on every clone, ``held_out == "none"``, replaces
+the earlier fit on *S. bongori* alone; that one is the fit that holds out every isolate clone.
+Fewer than ``params.STUTTER_MIN_LOCUS_SAMPLES`` informative locus-samples in a fit is an
+error: the spike-ins cannot stand in, because ``spike-mix`` draws their stutter from this
+profile.
+
+**Leave one clone out.** A clone's own reads must not shape the null it is judged against, or
+its ``within_excess`` is pulled toward 0. :func:`build_clone_profiles` therefore also fits
+the profile once per clone with that clone's locus-samples left out, and
+:func:`add_within_excess` gives a clone's samples the fit that leaves out their own clone;
+every other sample (HMP, spike-ins, blanks) uses the fit on every clone.
+:func:`held_out_calibration` checks that a clone's ``within_excess`` under its held-out null
+centres on 0.
 
 **Uses.** :func:`simulate_within_null` draws the reads of a clone from the profile and
 returns the mean Chao-Shen entropy; ``within_excess = chao_shen_units - within_null``
@@ -26,9 +39,11 @@ sequenced on a GAIIx at about 100 bp. Slippage from the library chemistry should
 but the error component is platform specific, so the profile is an approximation of what the
 HMP reads would show, not a measurement of it.
 
-``stutter-profile.tsv`` has one row per motif-length class and length bin, plus a bin
-``all`` pooling each class, and a motif class ``all`` pooling everything. Columns:
+``stutter-profile.tsv`` has, for each fit, one row per motif-length class and length bin,
+plus a bin ``all`` pooling each class, and a motif class ``all`` pooling everything. Columns:
 
+- ``held_out``: ``none`` for the fit on every clone, else the label of the clone left out.
+  The ``none`` fit comes first. A file without this column is read as ``none``.
 - ``motif_length``: ``1``..``5``, ``6+`` or ``all``.
 - ``length_bin``: a :data:`LENGTH_BINS` label or ``all``.
 - ``n_locus_samples``: informative locus-samples in the cell.
@@ -64,7 +79,13 @@ HIGH_TEMPLATE_STEPS = (1, 2, 3)
 BONGORI_ROLE = "bongori"
 ALL = "all"
 
+NONE = "none"
+BONGORI_CLONE = "Sbongori"
+CLONE_SOURCE = "clone"
+CLONE_ROLE = "target"
+
 COLUMNS = (
+    "held_out",
     "motif_length",
     "length_bin",
     "n_locus_samples",
@@ -226,30 +247,92 @@ def select_bongori_high_template(
     return selected
 
 
+def select_clone_locus_samples(
+    samples: Mapping[str, Mapping[str, str]],
+    panel: Mapping[str, PanelLocus],
+    steps: Collection[int] = HIGH_TEMPLATE_STEPS,
+) -> dict[str, frozenset[str]]:
+    """The locus-samples of every real clone, by sample.
+
+    ``samples`` is ``samples.tsv`` by sample. An isolate clone run (``source == "clone"``)
+    gets the panel's ``target`` loci, the rule H1 and the classifier use for ``clone:``
+    cohorts; loci the run does not carry are skipped later, as for any selection. The
+    *S. bongori* high-template Salter runs come from :func:`select_bongori_high_template`.
+    Use :func:`clone_labels` for the clone each sample belongs to.
+    """
+    targets = frozenset(name for name, info in panel.items() if info.role == CLONE_ROLE)
+    selected = {name: targets for name, row in samples.items() if row["source"] == CLONE_SOURCE}
+    selected.update(select_bongori_high_template(samples, panel, steps))
+    return selected
+
+
+def clone_labels(
+    samples: Mapping[str, Mapping[str, str]], selection: Collection[str]
+) -> dict[str, str]:
+    """The clone of each selected sample: ``site`` for an isolate, ``Sbongori`` for Salter.
+
+    ``selection`` is a :func:`select_clone_locus_samples` result (or its keys).
+    """
+    return {
+        name: samples[name]["site"] if samples[name]["source"] == CLONE_SOURCE else BONGORI_CLONE
+        for name in selection
+    }
+
+
 def build_stutter_profile(
-    salter: Loci,
-    salter_samples: Mapping[str, Mapping[str, str]],
+    loci: Loci,
+    samples: Mapping[str, Mapping[str, str]],
+    panel: Mapping[str, PanelLocus],
+    motif_lengths: Mapping[str, int] | None = None,
+    *,
+    hold_out: str | None = None,
+    min_locus_samples: int = params.STUTTER_MIN_LOCUS_SAMPLES,
+    min_reads: int = params.MIN_READS,
+) -> StutterProfile:
+    """The profile of every real clone, leaving out the clone ``hold_out`` if given.
+
+    ``loci`` holds each sample's loci and ``samples`` is ``samples.tsv`` by sample; the
+    clones are those of :func:`select_clone_locus_samples`. ``motif_lengths`` defaults to the
+    panel's. A ``hold_out`` that is not a clone label raises ``ValueError``, as does a fit
+    with fewer than ``min_locus_samples`` informative locus-samples.
+    """
+    lengths = motif_lengths or {name: info.motif_length for name, info in panel.items()}
+    chosen = select_clone_locus_samples(samples, panel)
+    if hold_out is not None:
+        labels = clone_labels(samples, chosen)
+        if hold_out not in set(labels.values()):
+            raise ValueError(
+                f"unknown clone {hold_out!r}; the clones are {sorted(set(labels.values()))}"
+            )
+        chosen = {name: chosen[name] for name in chosen if labels[name] != hold_out}
+    profile = stutter_profile(loci, lengths, chosen, min_reads=min_reads)
+    if profile.n_informative < min_locus_samples:
+        left = f" leaving out {hold_out}" if hold_out else ""
+        raise ValueError(
+            f"the clones{left} give {profile.n_informative} informative locus-samples, fewer "
+            f"than the {min_locus_samples} the stutter profile needs"
+        )
+    return profile
+
+
+def build_clone_profiles(
+    loci: Loci,
+    samples: Mapping[str, Mapping[str, str]],
     panel: Mapping[str, PanelLocus],
     motif_lengths: Mapping[str, int] | None = None,
     *,
     min_locus_samples: int = params.STUTTER_MIN_LOCUS_SAMPLES,
     min_reads: int = params.MIN_READS,
-) -> StutterProfile:
-    """The *S. bongori* profile of the Salter high-template runs.
-
-    ``salter`` holds the Salter samples' loci and ``salter_samples`` is ``samples.tsv`` by
-    sample. ``motif_lengths`` defaults to the panel's. Fewer than ``min_locus_samples``
-    informative locus-samples raises ``ValueError``.
-    """
-    lengths = motif_lengths or {name: info.motif_length for name, info in panel.items()}
-    chosen = select_bongori_high_template(salter_samples, panel)
-    profile = stutter_profile(salter, lengths, chosen, min_reads=min_reads)
-    if profile.n_informative < min_locus_samples:
-        raise ValueError(
-            f"S. bongori gives {profile.n_informative} informative locus-samples, fewer than "
-            f"the {min_locus_samples} the stutter profile needs"
+) -> dict[str, StutterProfile]:
+    """Every fit: ``none`` (all clones) and one per clone with that clone left out."""
+    chosen = select_clone_locus_samples(samples, panel)
+    options = {"min_locus_samples": min_locus_samples, "min_reads": min_reads}
+    profiles = {NONE: build_stutter_profile(loci, samples, panel, motif_lengths, **options)}
+    for label in sorted(set(clone_labels(samples, chosen).values())):
+        profiles[label] = build_stutter_profile(
+            loci, samples, panel, motif_lengths, hold_out=label, **options
         )
-    return profile
+    return profiles
 
 
 def simulate_within_null(
@@ -289,9 +372,10 @@ def _spread(other: int, rng: np.random.Generator) -> list[int]:
 
 def add_within_excess(
     rows: Iterable[Mapping],
-    profile: StutterProfile,
+    profile: StutterProfile | Mapping[str, StutterProfile],
     motif_lengths: Mapping[str, int],
     *,
+    clone_of: Mapping[str, str] | None = None,
     n_sim: int = 200,
     rng: np.random.Generator | None = None,
 ) -> list[dict]:
@@ -301,21 +385,31 @@ def add_within_excess(
     allele; ``within_excess`` is its ``chao_shen_units`` (the observed alleles in the null's
     motif-unit representation, see ``tables.unit_counts``) minus that. Rows with fewer than
     ``MIN_READS`` fragments get ``nan``.
+
+    ``profile`` is one :class:`StutterProfile`, or the fits by held-out label (see
+    :func:`build_clone_profiles`). With fits, a row whose ``sample`` is in ``clone_of`` uses
+    the fit that leaves out that sample's clone; every other row uses the ``none`` fit.
     """
     rng = rng if rng is not None else np.random.default_rng()
-    cache: dict[tuple[int, int, str], float] = {}
+    fits = {NONE: profile} if isinstance(profile, StutterProfile) else profile
+    if NONE not in fits:
+        raise ValueError(f"the fits need a {NONE!r} entry")
+    clone_of = clone_of or {}
+    cache: dict[tuple[str, int, int, str], float] = {}
     out = []
     for row in rows:
         motif_length = motif_lengths[row["locus_id"]]
         reads = int(row["reads"])
         bp = int(row["modal_allele"])
+        label = clone_of.get(row.get("sample", ""), NONE)
+        label = label if label in fits else NONE
         if reads < params.MIN_READS:
             null = math.nan
         else:
-            key = (reads, motif_length, length_bin(bp))
+            key = (label, reads, motif_length, length_bin(bp))
             if key not in cache:
                 cache[key] = simulate_within_null(
-                    profile, reads, motif_length, n_sim, rng, allele_bp=bp
+                    fits[label], reads, motif_length, n_sim, rng, allele_bp=bp
                 )
             null = cache[key]
         out.append(
@@ -324,7 +418,52 @@ def add_within_excess(
     return out
 
 
-def _rows(profile: StutterProfile) -> list[dict]:
+def held_out_calibration(
+    rows: Iterable[Mapping],
+    profiles: Mapping[str, StutterProfile],
+    clone_of: Mapping[str, str],
+    motif_lengths: Mapping[str, int],
+    *,
+    n_sim: int = 200,
+    rng: np.random.Generator | None = None,
+) -> list[dict]:
+    """Per clone, the ``within_excess`` of its samples under its held-out null.
+
+    ``rows`` are sample-locus rows; only those of samples in ``clone_of`` count. Returns one
+    row per clone with ``clone``, ``n`` (finite rows), ``median``, ``q25``, ``q75`` (the
+    IQR) and ``median_none``, the median under the fit on every clone, which includes the
+    clone itself. A sound null centres ``median`` on 0.
+    """
+    rng = rng if rng is not None else np.random.default_rng()
+    mine = [r for r in rows if r["sample"] in clone_of]
+    held = add_within_excess(mine, profiles, motif_lengths, clone_of=clone_of, n_sim=n_sim, rng=rng)
+    plain = add_within_excess(mine, profiles[NONE], motif_lengths, n_sim=n_sim, rng=rng)
+
+    def finite(table: list[dict], picked: list[int]) -> np.ndarray:
+        values = np.array([table[i]["within_excess"] for i in picked], dtype=float)
+        return values[np.isfinite(values)]
+
+    def quantile(values: np.ndarray, q: float) -> float:
+        return float(np.percentile(values, q)) if values.size else math.nan
+
+    out = []
+    for label in sorted(set(clone_of.values())):
+        picked = [i for i, r in enumerate(mine) if clone_of[r["sample"]] == label]
+        values, base = finite(held, picked), finite(plain, picked)
+        out.append(
+            {
+                "clone": label,
+                "n": int(values.size),
+                "median": quantile(values, 50),
+                "q25": quantile(values, 25),
+                "q75": quantile(values, 75),
+                "median_none": quantile(base, 50),
+            }
+        )
+    return out
+
+
+def _rows(profile: StutterProfile, held_out: str) -> list[dict]:
     def order(key: Cell) -> tuple:
         motif, label = key
         return (
@@ -338,6 +477,7 @@ def _rows(profile: StutterProfile) -> list[dict]:
     for key in sorted(profile.cells, key=order):
         cell = profile.cells[key]
         row = {
+            "held_out": held_out,
             "motif_length": key[0],
             "length_bin": key[1],
             "n_locus_samples": cell.locus_samples,
@@ -350,18 +490,39 @@ def _rows(profile: StutterProfile) -> list[dict]:
     return rows
 
 
+def write_profiles(path: Path, profiles: Mapping[str, StutterProfile]) -> int:
+    """Write ``stutter-profile.tsv`` (:data:`COLUMNS`), the ``none`` fit first; row count."""
+    if NONE not in profiles:
+        raise ValueError(f"the fits need a {NONE!r} entry")
+    labels = [NONE, *sorted(label for label in profiles if label != NONE)]
+    rows = [row for label in labels for row in _rows(profiles[label], label)]
+    return write_tsv(path, COLUMNS, rows)
+
+
 def write_profile(path: Path, profile: StutterProfile) -> int:
-    """Write ``stutter-profile.tsv`` (:data:`COLUMNS`); returns the row count."""
-    return write_tsv(path, COLUMNS, _rows(profile))
+    """Write one fit, as ``held_out == "none"``; returns the row count."""
+    return write_profiles(path, {NONE: profile})
 
 
-def read_profile(path: Path) -> StutterProfile:
-    """The profile in a ``stutter-profile.tsv``."""
-    cells: dict[Cell, Cells] = {}
+def read_profiles(path: Path) -> dict[str, StutterProfile]:
+    """Every fit in a ``stutter-profile.tsv`` by ``held_out`` label.
+
+    A file without a ``held_out`` column (written before leave-one-out) is one ``none`` fit.
+    """
+    cells: dict[str, dict[Cell, Cells]] = {}
     with path.open(newline="") as f:
         for row in csv.DictReader(f, delimiter="\t"):
             reads = np.array([float(row[f"reads_{name}"]) for name in OFFSET_NAMES])
-            cells[(row["motif_length"], row["length_bin"])] = Cells(
+            fit = cells.setdefault(row.get("held_out") or NONE, {})
+            fit[(row["motif_length"], row["length_bin"])] = Cells(
                 reads, int(row["n_locus_samples"])
             )
-    return StutterProfile(cells)
+    return {label: StutterProfile(fit) for label, fit in cells.items()}
+
+
+def read_profile(path: Path, held_out: str = NONE) -> StutterProfile:
+    """The fit leaving out ``held_out`` (default ``none``: every clone) in a profile file."""
+    profiles = read_profiles(path)
+    if held_out not in profiles:
+        raise ValueError(f"{path} has no fit with held_out {held_out!r}; it has {sorted(profiles)}")
+    return profiles[held_out]
