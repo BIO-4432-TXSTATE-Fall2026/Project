@@ -51,6 +51,18 @@ def test_label_one_comes_only_from_real_clones():
     assert {c for (c, _), v in labelled.items() if v and v[0] == "salter_kit"} == {"salter:KitA"}
 
 
+def test_a_ladder_sample_takes_its_cohort_from_its_name():
+    assert features._membership("SRS1+ladder-per_host@100000", {}, {}) == (
+        "ladder:per_host@100000",
+    )
+    assert features._membership("SRS1+ladder-no_spike@0", {}, {}) == ("ladder:no_spike@0",)
+
+
+def test_an_unknown_sample_is_still_an_error():
+    with pytest.raises(ValueError, match=r"not in samples\.tsv"):
+        features._membership("SRS1", {}, {})
+
+
 def feature_row(split, label):
     return {"split": split, "label": label}
 

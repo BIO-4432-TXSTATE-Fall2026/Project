@@ -114,10 +114,17 @@ def read_intrinsics(path: Path) -> dict[str, dict[str, float]]:
 def _membership(
     name: str, meta: Mapping[str, Mapping[str, str]], spike: Mapping[str, Mapping]
 ) -> tuple[str, ...]:
-    """A sample's cohorts."""
+    """A sample's cohorts.
+
+    A real-read ladder sample, ``<host>+ladder-<arm>@<D>``, is in neither ``samples.tsv`` nor
+    the spike labels; its cohort ``ladder:<arm>@<D>`` comes from the name, and is never
+    trained on or scored (:func:`_split`)."""
     if name in spike:
         entry = spike[name]
         return (f"spike:{entry['batch']}@{entry['depth']}",)
+    host, sep, rest = name.partition("+" + tables.LADDER_BATCH_PREFIX)
+    if host and sep and "@" in rest:
+        return (f"{tables.LADDER_COHORT_PREFIX}{rest}",)
     if name not in meta:
         raise ValueError(f"{name} is in the sample-locus table but not in samples.tsv or labels")
     return tables.cohorts_of(meta[name])
