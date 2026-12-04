@@ -92,16 +92,25 @@ from the subject table is its own subject, named by its `SRS` id, as in `split`)
 
 `subjects-pairs.tsv`, one row per site × genus × locus × sample pair:
 
-`site, genus, locus_id, sample_a, sample_b, subject_a, subject_b, same_subject, reads_a,
-reads_b, jsd, jsd_excess`
+`site, genus, locus_id, poly_status, sample_a, sample_b, subject_a, subject_b, same_subject,
+reads_a, reads_b, jsd, jsd_excess`
 
-`subjects.tsv`, one row per site × genus × metric (`genus=all` pools the genera):
+Each locus appears once; `poly_status` (`polymorphic` or `ineligible`) is its panel status, so
+the `selected` locus set is every row and the `polymorphic` set the rows with that status.
 
-`site, genus, metric, n_loci, n_within_pairs, n_between_pairs, median_within, median_between,
-auc, p_subject_perm`
+`subjects.tsv`, one row per site × genus × metric × `loci` (`genus=all` pools the genera):
 
-`auc` is P(between > within). `p_subject_perm` shuffles subject labels across samples,
-keeping each subject's sample count, because pairs that share a sample are not independent.
+`site, genus, metric, loci, n_loci, n_within_pairs, n_between_pairs, median_within,
+median_between, auc, p_subject_perm, q`
+
+`metric` is `frac_diff` (primary: per pair, the fraction of the loci both samples measure whose
+allele distributions differ, JSD > 0) or `mean_jsd_excess` (per pair, the mean `jsd_excess`
+over those loci). `loci` is `selected` (polymorphic and ineligible) or `polymorphic`.
+`median_within` / `median_between` are medians over pairs of that per-pair value. `auc` is
+P(between > within), so shared alleles show as within below between. `p_subject_perm` shuffles
+subject labels across samples, keeping each subject's sample count, because pairs that share a
+sample are not independent. `q` is Benjamini-Hochberg across genera (not `all`) within a site ×
+metric × `loci`; NA where `p_subject_perm` is NA.
 
 ## Stutter profile
 

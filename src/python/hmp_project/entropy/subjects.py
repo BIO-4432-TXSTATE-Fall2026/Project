@@ -6,27 +6,38 @@ carry that, a sample pair from one subject is closer than a pair from two subjec
 
 Inputs are ``alleles.tsv``, ``samples.tsv`` (with its ``subject`` column), ``tr-panel.tsv``
 and ``filter-summary.tsv``. For each HMP site, genus (the target loci of one genus, not
-shared, with a selected ``poly_status``) and locus, every pair of samples with at least
-``min_reads`` fragments at the locus gets the JSD of its two allele distributions and its
-``jsd_excess``, the JSD minus the mean of a permutation null that pools the pair's reads and
-reassigns them keeping the two totals (:func:`decompose.permutation_jsd`).
+shared, with a selected ``poly_status``: ``polymorphic`` or ``ineligible``) and locus, every
+pair of samples with at least ``min_reads`` fragments at the locus gets the JSD of its two
+allele distributions and its ``jsd_excess``, the JSD minus the mean of a permutation null that
+pools the pair's reads and reassigns them keeping the two totals
+(:func:`decompose.permutation_jsd`).
 
-``subjects-pairs.tsv`` has one row per pair and locus: ``site, genus, locus_id, sample_a,
-sample_b, subject_a, subject_b, same_subject, reads_a, reads_b, jsd, jsd_excess``.
+``subjects-pairs.tsv`` has one row per pair and locus, written once whatever the locus set:
+``site, genus, locus_id, poly_status, sample_a, sample_b, subject_a, subject_b, same_subject,
+reads_a, reads_b, jsd, jsd_excess``. ``poly_status`` is the locus's panel status, so the
+``polymorphic`` locus set is the rows with ``poly_status = polymorphic`` and the ``selected``
+set is every row.
 
-``subjects.tsv`` has one row per site, genus (and ``all``, pooling the genera) and metric
-(``jsd``, ``jsd_excess``). A pair is summarised by the median over the loci both samples
-measure; ``auc`` is P(between-subject pair > within-subject pair) over those summaries.
-Pairs that share a sample are not independent, so ``p_subject_perm`` shuffles the subject
-labels across the samples, keeping each subject's sample count, recomputes the AUC and
-reports ``(1 + #{permuted AUC >= observed}) / (1 + n_perm)``, one-sided. With no within-subject
-pair ``auc`` and ``p_subject_perm`` are NA. Columns: ``site, genus, metric, n_loci,
-n_within_pairs, n_between_pairs, median_within, median_between, auc, p_subject_perm``.
+``subjects.tsv`` has one row per site, genus (and ``all``, pooling the genera), metric and
+locus set. A pair is summarised over the loci both samples measure: ``frac_diff``, the
+fraction of those loci whose allele distributions differ (JSD above a rounding tolerance), or
+``mean_jsd_excess``, the mean ``jsd_excess``. ``loci`` is ``selected`` (every row) or
+``polymorphic`` (the sensitivity set). ``auc`` is P(between-subject pair > within-subject
+pair) over those summaries, so a shared-allele signal is a within-subject value below the
+between value. Pairs that share a sample are not independent, so ``p_subject_perm`` shuffles
+the subject labels across the samples, keeping each subject's sample count, recomputes the AUC
+and reports ``(1 + #{permuted AUC >= observed}) / (1 + n_perm)``, one-sided. With no
+within-subject pair ``auc`` and ``p_subject_perm`` are NA. ``q`` is the Benjamini-Hochberg
+adjustment of ``p_subject_perm`` across the genera (not ``all``) of a site, metric and locus
+set, NA where the p is NA. Columns: ``site, genus, metric, loci, n_loci, n_within_pairs,
+n_between_pairs, median_within, median_between, auc, p_subject_perm, q``; the medians are over
+pairs of the per-pair summary.
 """
 
 from __future__ import annotations
 
 import argparse
+import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from itertools import combinations
@@ -42,6 +53,7 @@ PAIR_COLUMNS = (
     "site",
     "genus",
     "locus_id",
+    "poly_status",
     "sample_a",
     "sample_b",
     "subject_a",
@@ -56,6 +68,7 @@ SUMMARY_COLUMNS = (
     "site",
     "genus",
     "metric",
+    "loci",
     "n_loci",
     "n_within_pairs",
     "n_between_pairs",
@@ -63,8 +76,12 @@ SUMMARY_COLUMNS = (
     "median_between",
     "auc",
     "p_subject_perm",
+    "q",
 )
-METRICS = ("jsd", "jsd_excess")
+METRICS = ("frac_diff", "mean_jsd_excess")
+LOCUS_SETS = ("selected", "polymorphic")
+#: JSD at or below this is rounding noise: the two allele distributions are identical.
+DIFF_TOLERANCE = 1e-12
 ALL_GENERA = "all"
 NAN = float("nan")
 
@@ -116,6 +133,7 @@ def pair_rows(
                     "site": site,
                     "genus": panel[locus].genus,
                     "locus_id": locus,
+                    "poly_status": panel[locus].poly_status,
                     "sample_a": a,
                     "sample_b": b,
                     "subject_a": subject_of[a],
@@ -130,12 +148,19 @@ def pair_rows(
     return rows
 
 
-def pair_medians(rows: Sequence[Mapping], metric: str) -> dict[tuple[str, str], float]:
-    """Per sample pair, the median of ``metric`` over the loci in ``rows``."""
+def pair_values(rows: Sequence[Mapping], metric: str) -> dict[tuple[str, str], float]:
+    """Per sample pair, ``metric`` over the loci in ``rows``.
+
+    ``frac_diff`` is the fraction of the loci with a JSD above :data:`DIFF_TOLERANCE`;
+    ``mean_jsd_excess`` the mean ``jsd_excess``.
+    """
     values: dict[tuple[str, str], list[float]] = defaultdict(list)
     for row in rows:
-        values[(row["sample_a"], row["sample_b"])].append(float(row[metric]))
-    return {pair: float(np.median(v)) for pair, v in values.items()}
+        if metric == "frac_diff":
+            values[(row["sample_a"], row["sample_b"])].append(float(row["jsd"]) > DIFF_TOLERANCE)
+        else:
+            values[(row["sample_a"], row["sample_b"])].append(float(row["jsd_excess"]))
+    return {pair: float(np.mean(v)) for pair, v in values.items()}
 
 
 def subject_permutation_p(
@@ -174,19 +199,21 @@ def summarise(
     site: str,
     genus: str,
     metric: str,
+    loci: str,
     n_perm: int,
     rng: np.random.Generator,
 ) -> dict:
-    """One ``subjects.tsv`` row from the pair rows of a site and genus."""
-    medians = pair_medians(rows, metric)
-    pairs = sorted(medians)
-    values = np.array([medians[pair] for pair in pairs])
+    """One ``subjects.tsv`` row (``q`` NA) from the pair rows of a site, genus and locus set."""
+    per_pair = pair_values(rows, metric)
+    pairs = sorted(per_pair)
+    values = np.array([per_pair[pair] for pair in pairs])
     same = np.array([subject_of[a] == subject_of[b] for a, b in pairs], dtype=bool)
     within, other = values[same], values[~same]
     out = {
         "site": site,
         "genus": genus,
         "metric": metric,
+        "loci": loci,
         "n_loci": len({row["locus_id"] for row in rows}),
         "n_within_pairs": len(within),
         "n_between_pairs": len(other),
@@ -194,6 +221,7 @@ def summarise(
         "median_between": float(np.median(other)) if len(other) else NAN,
         "auc": NAN,
         "p_subject_perm": NAN,
+        "q": NAN,
     }
     if len(within) and len(other):
         out["auc"] = auc(other, within)
@@ -203,22 +231,43 @@ def summarise(
     return out
 
 
+def add_q(rows: list[dict]) -> None:
+    """Fill ``q``: Benjamini-Hochberg over the genera (not ``all``) of each site, metric and
+    locus set. A genus without a ``p_subject_perm`` stays NA and does not count as a test."""
+    from hmp_project.entropy.premise import benjamini_hochberg
+
+    blocks: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
+    for row in rows:
+        if row["genus"] != ALL_GENERA and not math.isnan(row["p_subject_perm"]):
+            blocks[(row["site"], row["metric"], row["loci"])].append(row)
+    for block in blocks.values():
+        qs = benjamini_hochberg([r["p_subject_perm"] for r in block])
+        for row, q in zip(block, qs, strict=True):
+            row["q"] = q
+
+
 def summary_rows(
     pairs: Sequence[Mapping],
     subject_of: Mapping[str, str],
     n_perm: int,
     rng: np.random.Generator,
 ) -> list[dict]:
-    """``subjects.tsv`` rows: each site and genus, plus ``all`` pooling the genera."""
+    """``subjects.tsv`` rows: each site and genus, plus ``all`` pooling the genera, for each
+    metric and locus set."""
     groups: dict[tuple[str, str], list[Mapping]] = defaultdict(list)
     for row in pairs:
         groups[(row["site"], row["genus"])].append(row)
         groups[(row["site"], ALL_GENERA)].append(row)
-    return [
-        summarise(groups[key], subject_of, key[0], key[1], metric, n_perm, rng)
-        for key in sorted(groups, key=lambda k: (k[0], k[1] == ALL_GENERA, k[1]))
-        for metric in METRICS
-    ]
+    out = []
+    for key in sorted(groups, key=lambda k: (k[0], k[1] == ALL_GENERA, k[1])):
+        for loci in LOCUS_SETS:
+            rows = [r for r in groups[key] if loci == "selected" or r["poly_status"] == loci]
+            if not rows:
+                continue
+            for metric in METRICS:
+                out.append(summarise(rows, subject_of, key[0], key[1], metric, loci, n_perm, rng))
+    add_q(out)
+    return out
 
 
 def run_subjects(
