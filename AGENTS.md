@@ -5,6 +5,17 @@ import paths after a rename or relocation. Update every in-repository caller and
 to the canonical location, then remove the old code.
 - Use Pixi as the project's authoritative environment and task runner.
 
+## Topic guides
+
+Detailed rules live in `docs/agents/`. Before working in one of these areas, read the
+matching file:
+
+| File                                | Read before                                                  |
+| ----------------------------------- | ------------------------------------------------------------ |
+| `docs/agents/environment.md`        | Running Python or any project task                           |
+| `docs/agents/data-and-manifests.md` | Adding datasets, touching `manifests/`, or choosing a source |
+| `docs/agents/cluster.md`            | Launching, monitoring, or debugging runs on leap2            |
+
 ## Git and GitHub rules
 
 - Never force push. Do not use `git push --force`, `--force-with-lease`, or any
