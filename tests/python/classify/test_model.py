@@ -12,7 +12,7 @@ def synthetic_rows(n_genera=6, loci=12, seed=0, signal=3.0):
     """Label-1 genera are clones (low diversity, one batch); label-0 genera are populations."""
     rng = np.random.default_rng(seed)
     rows = []
-    groups = ((1, "K", "spike:b@1000", "kit"), (0, "T", "hmp:x", "target"))
+    groups = ((1, "K", "clone:b", "target"), (0, "T", "hmp:x", "target"))
     for label, prefix, cohort, role in groups:
         for g in range(n_genera):
             for i in range(loci):
@@ -65,7 +65,7 @@ def test_planted_clones_separate_from_populations():
     assert result.shap_summary[0]["feature"] == "jsd_excess"
     assert {r["feature"] for r in result.shap_summary} == set(features.HEADLINE)
     calls = {(r["cohort"], r["genus"]): r["flagged"] for r in result.genus_calls}
-    assert calls[("spike:b@1000", "K0")] == "true"
+    assert calls[("clone:b", "K0")] == "true"
     assert calls[("hmp:x", "T0")] == "false"
     assert ("hmp:x", "Other") in calls
     assert calls[("salter:all", "Sb")] == "true"
@@ -151,7 +151,7 @@ def test_same_seed_gives_identical_results():
 
 
 def with_isolates(rows, signal=3.0, genera=4, loci=10, seed=5):
-    """Add ``clone:`` label-1 rows, and put half the spike rows at unverified loci."""
+    """Add ``clone:`` label-1 rows, and put half the first clone's rows at unverified loci."""
     rng = np.random.default_rng(seed)
     out = [dict(r) for r in rows]
     for g in range(genera):
@@ -172,7 +172,7 @@ def with_isolates(rows, signal=3.0, genera=4, loci=10, seed=5):
                 }
             )
     for r in out:
-        if r["cohort"].startswith("spike:") and r["locus_id"].endswith("_0"):
+        if r["cohort"] == "clone:b" and r["locus_id"].endswith("_0"):
             r["poly_status"] = "ineligible"
     return out
 
@@ -184,13 +184,12 @@ def pooled(result, unit="pooled"):
 def test_source_rows_score_genuine_against_each_label_one_source():
     result = model.train(with_isolates(synthetic_rows()), n_boot=30, loci="all")
     by_source = pooled(result, "source")
-    assert {s for _, s in by_source} == {"spike", "isolate"}
+    assert {s for _, s in by_source} == {"isolate"}
     for (name, source), r in by_source.items():
         assert r["label"] == 1 and r["auroc_lo"] <= r["auroc"] <= r["auroc_hi"]
         if name == "gb":
             assert r["auroc"] > 0.9, source
-    assert by_source[("gb", "isolate")]["n_genera"] == 6 + 4
-    assert by_source[("gb", "spike")]["n_genera"] == 6 + 6
+    assert by_source[("gb", "isolate")]["n_genera"] == 6 + 6 + 4
 
 
 def test_isolate_rows_are_trained_as_label_one():
@@ -207,12 +206,10 @@ def test_loci_filter_limits_every_row_and_adds_bongori_as_label_one():
     assert len(everything.scores) == len(rows)
     assert len(verified.scores) == sum(r["poly_status"] == "polymorphic" for r in rows)
     assert all(
-        r["locus_id"].split("_")[-1] != "0"
-        for r in verified.scores
-        if r["cohort"].startswith("spike:")
+        r["locus_id"].split("_")[-1] != "0" for r in verified.scores if r["cohort"] == "clone:b"
     )
-    assert {s for _, s in pooled(verified, "source")} == {"spike", "isolate", "salter_bongori"}
-    assert {s for _, s in pooled(everything, "source")} == {"spike", "isolate"}
+    assert {s for _, s in pooled(verified, "source")} == {"isolate", "salter_bongori"}
+    assert {s for _, s in pooled(everything, "source")} == {"isolate"}
     bongori = [r for r in verified.scores if r["split"] == "salter_bongori"]
     assert {r["score_kind"] for r in bongori} == {"oof"}
     assert {r["score_kind"] for r in everything.scores if r["split"] == "salter_bongori"} == {

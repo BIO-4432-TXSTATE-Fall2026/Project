@@ -6,6 +6,12 @@ frequency baseline and with Gihawi's labels. The library is `src/python/hmp_proj
 its settings are in `params.py` and are repeated as `classify_*` params in `nextflow.config`,
 which a test keeps equal. The decontam baseline is `src/R/decontam/frequency.R`.
 
+**Status: exploratory.** Under [protocol v2](../protocol-v2.md) the classifier is not the
+headline, which is the between-sample shared-source test (`jsd_excess` with `p_perm`). It is
+never trained on simulated spike-ins; see the 2026-12-03 deviation below. The Labels section
+describes the classes as they are now. The pilot run record further down used the earlier
+spike-in class and is superseded.
+
 ## Pre-registration
 
 The settings, rules and comparisons below were fixed in the code before any classifier output
@@ -46,10 +52,15 @@ agree. Shared loci are excluded.
 
 | Label | Source | Cohort | Locus role | Used when |
 |---|---|---|---|---|
-| 1 | `spike` | `spike:<batch>@<depth>` | `kit` | always |
 | 1 | `isolate` | `clone:<site>` | `target` | always |
 | 1 | `salter_bongori` | `salter:all` | `bongori` | `LOCI = polymorphic` only |
 | 0 | | `hmp:*` | `target` | always |
+
+`spike:` cohorts (simulated spike-ins) and `ladder:` cohorts (the real-read mixing ladder, a
+control whose class is the experiment's answer) have no split: they are not trained on or
+scored. The Salter kit cohorts are real contaminants but are held out, never trained on, so
+label 1 is real clones only (`isolate`, and `salter_bongori` under `LOCI = polymorphic`) and
+label 0 is HMP target rows. `build_features` raises if either class has no rows.
 
 The `isolate` rows are real clones of panel species (deep runs of one strain, depth-matched to
 HMP by the entropy stage, see `docs/pipeline/entropy.md`), at the `target` loci of genera that
@@ -114,7 +125,7 @@ to show how much the score is inflated by genus identity.
   rows.
 
 - **Per-source AUROC.** The out-of-fold AUROC and AUPRC of the label-0 rows against each
-  label-1 source on its own (`spike`, `isolate`, `salter_bongori`, those present), with the
+  label-1 source on its own (`isolate`, `salter_bongori`, those present), with the
   same bootstrap intervals over genera. They are the `source` rows of `cv.tsv` and show
   whether the model separates real clones and not only simulated ones.
 
@@ -205,6 +216,22 @@ these changes were made, so they are deviations from the registered rules, not p
   its counts; its Salter genus calls include `salter:all`.
 - The transfer test is read as a should-not-flag check.
 
+### Deviation 2026-12-03: spike-ins removed from the training labels
+
+Protocol v2 removes the `spike:` cohorts from label 1. A simulated spike-in is one genome
+shared by every host, so its between-sample diversity is zero by construction, and the pilot's
+perfect AUROC measured how the cohorts were built, not contamination (see Design leak below).
+The classes now contain:
+
+- label 1: `clone:<site>` rows at `target` loci (real isolate clones) and, under
+  `LOCI = polymorphic`, the `salter_bongori` rows;
+- label 0: `hmp:*` rows at `target` loci;
+- held out and scored: `salter_kit` and `hmp_other` (and `salter_bongori` under `LOCI = all`).
+
+`spike:` and `ladder:` cohorts are in no split. The `spike` source is gone from the per-source
+AUROC rows of `cv.tsv`. The classifier is exploratory, and the pilot's cross-validation
+numbers below are superseded.
+
 ### Amendment after the pilot's all-loci result
 
 `LOCI = polymorphic` and the clone labels (`isolate` and, under `polymorphic`,
@@ -269,7 +296,7 @@ pixi run -e classify python -m hmp_project classify train \
   outside the `train` split.
 - **`cv.tsv`.** Per model, a row per held-out genus (`mean_score`, `n_rows`), a `pooled`
   row with `auroc`, `auprc` and their intervals, and a `source` row per label-1 source
-  (`source` is `spike`, `isolate` or `salter_bongori`; `n_rows` and `n_genera` count the
+  (`source` is `isolate` or `salter_bongori`; `n_rows` and `n_genera` count the
   label-0 rows and that source's rows, `mean_score` is the source's). `headline` marks the headline model's rows
   and `note` gives the reason when the fallback applied.
 - **`scores.tsv`.** Per row, `score_gb`, `score_if` and the headline `score`. `score_kind` is

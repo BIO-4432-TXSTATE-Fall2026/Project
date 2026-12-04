@@ -4,15 +4,20 @@ Inputs are ``locus-entropy.tsv`` (the rows with ``binned`` false), ``sample-locu
 ``stutter-profile.tsv``, the panel, ``samples.tsv`` and ``spike-labels.tsv``. Only non-shared
 loci are used. Each row gets a ``split``, which says how the model treats it:
 
-- ``train``: a spike cohort at a ``kit`` locus (``label`` 1), a ``clone:<site>`` cohort at a
-  ``target`` locus (``label`` 1, a real isolate clone) or an HMP cohort at a ``target`` locus
-  (``label`` 0); the classes are those of :func:`hmp_project.entropy.hypotheses.classify`, so
-  H1 and the classifier agree.
+- ``train``: a ``clone:<site>`` cohort at a ``target`` locus (``label`` 1, a real isolate
+  clone) or an HMP cohort at a ``target`` locus (``label`` 0). Label 1 also takes the
+  ``salter_bongori`` rows under the ``polymorphic`` locus set (see below).
 - ``salter_kit``: a ``salter:<kit>`` cohort at a ``kit`` locus, the real contaminants.
 - ``salter_bongori``: the ``salter:all`` cohort at a ``bongori`` locus, a real clone. It is
   scored, and :func:`hmp_project.classify.model.train` also trains on it as label 1 when the
   ``polymorphic`` locus set is used.
 - ``hmp_other``: an HMP cohort at any other role, scored for the transfer test.
+
+Simulated ``spike:`` cohorts and real-read ``ladder:`` cohorts have no split and are never
+trained on or scored here. A spike-in is one genome shared by every host, so its between-sample
+diversity is zero by construction and a model trained on it learns how the cohorts were built;
+a ladder cohort is a control whose label is the experiment's answer. The classifier is
+exploratory under protocol v2. :func:`build_features` raises when a class has no rows.
 
 ``poly_status`` is the locus's panel status; ``model.train`` restricts its rows to the
 ``LOCI`` setting with it.
@@ -69,7 +74,7 @@ COLUMNS = (
 )
 
 #: The sources of label-1 rows, as :func:`source_of` names them.
-SOURCES = ("spike", "isolate", "salter_bongori")
+SOURCES = ("isolate", "salter_bongori")
 
 #: Blanks have no class.
 SKIPPED_COHORTS = ("water",)
@@ -120,13 +125,18 @@ def _membership(
 
 def _split(row: Mapping) -> tuple[str, int | None] | None:
     cohort = str(row["cohort"])
+    # Simulated spike-ins and real-read ladder cohorts are never training data: a spike is one
+    # genome in every host (zero between-sample diversity by construction), and a ladder
+    # cohort is a control whose class is the experiment's answer.
+    if cohort.startswith(("spike:", "ladder:")):
+        return None
     kind = hypotheses.classify(row)
     if kind == "genuine":
         return "train", 0
     if kind == "isolate":
         return "train", 1
     if kind == "contaminant":
-        return ("train", 1) if cohort.startswith("spike:") else ("salter_kit", None)
+        return "salter_kit", None
     if kind == "control":
         return "salter_bongori", None
     if cohort.startswith("hmp:") and str(row["shared"]).lower() != "true" and row["genus"]:
@@ -135,11 +145,9 @@ def _split(row: Mapping) -> tuple[str, int | None] | None:
 
 
 def source_of(row: Mapping) -> str | None:
-    """Where a label-1 candidate row comes from (:data:`SOURCES`): a ``spike:`` cohort, a
-    ``clone:`` cohort (``isolate``) or the ``salter_bongori`` split; ``None`` for the rest."""
+    """Where a label-1 candidate row comes from (:data:`SOURCES`): a ``clone:`` cohort
+    (``isolate``) or the ``salter_bongori`` split; ``None`` for the rest."""
     cohort = str(row["cohort"])
-    if cohort.startswith("spike:"):
-        return "spike"
     if cohort.startswith("clone:"):
         return "isolate"
     return "salter_bongori" if row["split"] == "salter_bongori" else None
@@ -209,7 +217,27 @@ def build_features(
                 **intrinsics[locus],
             }
         )
+    _require_both_classes(out)
     return sorted(out, key=lambda r: (r["cohort"], r["locus_id"]))
+
+
+def _require_both_classes(rows: list[dict]) -> None:
+    """Raise when a class has no rows: label 0 is the HMP target rows, label 1 the real clones
+    (``clone:`` rows and the ``salter_bongori`` rows)."""
+    genuine = sum(r["split"] == "train" and r["label"] == 0 for r in rows)
+    clones = sum(
+        (r["split"] == "train" and r["label"] == 1) or r["split"] == "salter_bongori" for r in rows
+    )
+    for name, n, need in (
+        ("label 0", genuine, "measurable HMP target loci"),
+        (
+            "label 1",
+            clones,
+            "measurable clone: or salter_bongori loci; spike: and ladder: are not trained on",
+        ),
+    ):
+        if n == 0:
+            raise ValueError(f"no {name} training rows: need {need}")
 
 
 def read_features(path: Path) -> list[dict]:
