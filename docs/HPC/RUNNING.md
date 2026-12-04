@@ -249,6 +249,10 @@ The whole run's log is `.nextflow.log` in the launch directory.
 
 ## Cleaning up
 
+The `slurm` profile sets `cleanup = true`, so a run that succeeds deletes its own task
+directories; `results/` keeps the published copies. A failed run keeps its directories so
+it can resume. Remove those once they are no longer needed:
+
 ```sh
 pixi run -e nextflow nextflow clean -n -before <run-name>   # list what would be deleted
 pixi run -e nextflow nextflow clean -f -before <run-name>   # delete work files of older runs

@@ -131,8 +131,9 @@ reads are streamed.
 
 ## Clean up
 
-`work/` holds every task's directory and the `-resume` cache. Remove old runs with
-`nextflow clean`:
+`work/` holds every task's directory and the `-resume` cache. Under the `slurm` profile a
+run that succeeds deletes its own task directories (`cleanup = true` in
+`conf/slurm.config`). Remove failed runs with `nextflow clean`:
 
 ```sh
 ~/.pixi/bin/pixi run -e nextflow nextflow clean -f -before <run name>
