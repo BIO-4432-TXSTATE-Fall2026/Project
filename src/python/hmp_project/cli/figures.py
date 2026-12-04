@@ -15,10 +15,12 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from pathlib import Path
-
-import pandas as pd
+from typing import TYPE_CHECKING
 
 from hmp_project.entropy.params import MIN_SAMPLES
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 H1 = Path("entropy/h1.tsv")
 LOCUS = Path("entropy/locus-entropy.tsv")
@@ -89,6 +91,8 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
 def _read(path: Path, columns: set[str]) -> tuple[pd.DataFrame | None, str]:
     if not path.is_file():
         return None, f"{path} is missing"
+    import pandas as pd
+
     table = pd.read_csv(path, sep="\t", na_values=["NA"], low_memory=False)
     if table.empty:
         return None, f"{path} is empty"
