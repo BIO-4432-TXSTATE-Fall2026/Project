@@ -58,3 +58,9 @@ PREMISE_PASS_SHARE = 0.5
 #: Subject-label shuffles of the HMP within- against between-subject test's p value
 #: (``entropy subjects``). ``nextflow.config`` carries it as ``entropy_subjects_n_perm``.
 SUBJECT_N_PERM = 1_000
+
+#: The real-read mixing ladder (``entropy tables --genome-taxa`` and ``entropy ladder``): the
+#: species whose panel loci every ladder cohort is scored on, and the bootstrap resamples of
+#: the contrast AUC interval. ``nextflow.config`` carries them as ``ladder_*`` params.
+LADDER_SPECIES = "Streptococcus pyogenes"
+LADDER_N_BOOT = 2_000

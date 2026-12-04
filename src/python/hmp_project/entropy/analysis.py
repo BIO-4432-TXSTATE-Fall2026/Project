@@ -157,17 +157,28 @@ def read_locus_table(path: Path) -> list[dict]:
 def with_within_excess(
     rows: Iterable[Mapping],
     samples: list[Sample],
-    profile: StutterProfile,
+    profile: StutterProfile | Mapping[str, StutterProfile],
     panel: Mapping[str, PanelLocus],
     rng: np.random.Generator,
     n_sim: int,
+    clone_of: Mapping[str, str] | None = None,
 ) -> list[dict]:
-    """Locus-table rows with ``within_excess``: the median over the cohort's samples."""
+    """Locus-table rows with ``within_excess``: the median over the cohort's samples.
+
+    ``profile`` is one fit or the leave-one-clone-out fits by held-out label; with
+    ``clone_of`` a clone sample takes the fit that leaves its own clone out (see
+    :func:`hmp_project.entropy.stutter.add_within_excess`).
+    """
     motifs = {locus: info.motif_length for locus, info in panel.items()}
     per_sample = {
         (r["sample"], r["locus_id"]): r["within_excess"]
         for r in add_within_excess(
-            tables.sample_locus_table(samples, motifs), profile, motifs, n_sim=n_sim, rng=rng
+            tables.sample_locus_table(samples, motifs),
+            profile,
+            motifs,
+            clone_of=clone_of,
+            n_sim=n_sim,
+            rng=rng,
         )
     }
     cohorts = tables.cohort_loci(samples)
@@ -183,15 +194,16 @@ def with_within_excess(
 def _thinned_rows(
     samples: list[Sample],
     panel: Mapping[str, PanelLocus],
-    profile: StutterProfile,
+    profile: StutterProfile | Mapping[str, StutterProfile],
     fraction: float,
     rng: np.random.Generator,
     n_sim: int,
     options: Mapping,
+    clone_of: Mapping[str, str] | None = None,
 ) -> list[dict]:
     thinned = tables.thinned(samples, fraction, rng)
     rows = tables.locus_table(thinned, panel, rng=rng, **options)
-    return with_within_excess(rows, thinned, profile, panel, rng, n_sim)
+    return with_within_excess(rows, thinned, profile, panel, rng, n_sim, clone_of)
 
 
 def measurable_rows(
@@ -432,10 +444,11 @@ def h1_rows(
     locus_rows: Sequence[Mapping],
     samples: list[Sample],
     panel: Mapping[str, PanelLocus],
-    profile: StutterProfile,
+    profile: StutterProfile | Mapping[str, StutterProfile],
     meta: Mapping[str, Mapping[str, str]],
     concentration: Mapping[str, Mapping[str, str]],
     *,
+    clone_of: Mapping[str, str] | None = None,
     fractions: Sequence[float] = params.THIN_FRACTIONS,
     options: Mapping | None = None,
     n_sim: int = 200,
@@ -451,12 +464,14 @@ def h1_rows(
     options = options or {}
     plain = [r for r in locus_rows if r["binned"] == "false"]
     binned = [r for r in locus_rows if r["binned"] == "true"]
-    plain = with_within_excess(plain, samples, profile, panel, rng, n_sim)
+    plain = with_within_excess(plain, samples, profile, panel, rng, n_sim, clone_of)
     cache: dict[float, list[dict]] = {}
 
     def rows_at(fraction: float) -> list[dict]:
         if fraction not in cache:
-            cache[fraction] = _thinned_rows(samples, panel, profile, fraction, rng, n_sim, options)
+            cache[fraction] = _thinned_rows(
+                samples, panel, profile, fraction, rng, n_sim, options, clone_of
+            )
         return cache[fraction]
 
     out: list[dict] = []

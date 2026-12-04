@@ -178,17 +178,13 @@ def test_polymorphic_loci_and_missing_values():
 
 
 def test_cli_round_trip(tmp_path, result):
-    import argparse
+    from hmp_project.cli import main
 
     rows, _ = result
     path = tmp_path / "locus-entropy.tsv"
     tables.write_tsv(path, tables.LOCUS_COLUMNS, rows)
-    parser = argparse.ArgumentParser()
-    ladder.add_arguments(parser)
     out = tmp_path / "ladder.tsv"
-    ladder.run(
-        parser.parse_args(["--locus-entropy", str(path), "--out", str(out), "--n-boot", "20"])
-    )
+    main(["entropy", "ladder", "--locus-entropy", str(path), "--out", str(out), "--n-boot", "20"])
     lines = out.read_text().splitlines()
     assert lines[0].split("\t") == list(ladder.COLUMNS)
     assert len(lines) > 10

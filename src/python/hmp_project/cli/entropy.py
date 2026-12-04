@@ -8,8 +8,10 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
   ``sample-locus-entropy.tsv`` and ``depth-match.tsv``. Every subcommand but ``stutter``
   first thins the ``clone`` samples to the HMP fragment depth (see
   :func:`hmp_project.entropy.tables.depth_match`).
-- ``stutter``: ``stutter-profile.tsv``, from *S. bongori* in the Salter high-template runs;
-  too few informative locus-samples is an error. ``spike-mix`` reads it, so it comes before
+- ``stutter``: ``stutter-profile.tsv``, from every real clone (the isolate runs and *S.
+  bongori* in the Salter high-template runs); with ``--leave-one-out`` also one fit without
+  each clone, which ``hypotheses`` gives that clone's samples. Too few informative
+  locus-samples in any fit is an error. ``spike-mix`` reads it, so it comes before
   the spike-ins.
 - ``hypotheses``: ``h1.tsv``, ``h2.tsv`` and ``h2-pcoa.tsv`` (the per-sample PCoA of each H2
   distance matrix), from ``locus-entropy.tsv`` and
@@ -20,6 +22,10 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
   ``premise-gate.tsv`` from the alleles, the panel, ``genome-taxa.tsv`` and ``samples.tsv``,
   and the method controls' pseudo-samples when given (see :mod:`hmp_project.entropy.premise`).
 
+- ``ladder``: ``ladder.tsv``, the real-read mixing ladder's arm, contrast and background
+  rows from ``locus-entropy.tsv`` (see :mod:`hmp_project.entropy.ladder` and
+  ``docs/pipeline/ladder.md``). ``tables --genome-taxa`` scores every ladder cohort on the
+  ladder species' loci.
 - ``subjects``: ``subjects-pairs.tsv`` and ``subjects.tsv``, HMP within- against
   between-subject divergence (see :mod:`hmp_project.entropy.subjects`); needs the ``subject``
   column of ``samples.tsv``.
@@ -72,12 +78,24 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p.add_argument("--out-locus", type=Path, default=Path("locus-entropy.tsv"))
     p.add_argument("--out-sample", type=Path, default=Path("sample-locus-entropy.tsv"))
     p.add_argument("--out-depth-match", type=Path, default=Path("depth-match.tsv"))
+    p.add_argument(
+        "--genome-taxa",
+        type=Path,
+        metavar="TSV",
+        help="genome-taxa.tsv; scores every ladder cohort on the ladder species' loci",
+    )
+    p.add_argument("--ladder-species", default=params.LADDER_SPECIES)
     p.set_defaults(handler=run_tables)
 
     p = sub.add_parser("stutter", help="the stutter profile")
     _inputs(p, spike=False)
     p.add_argument("--min-reads", type=int, default=params.MIN_READS)
     p.add_argument("--min-locus-samples", type=int, default=params.STUTTER_MIN_LOCUS_SAMPLES)
+    p.add_argument(
+        "--leave-one-out",
+        action="store_true",
+        help="also fit the profile once without each clone",
+    )
     p.add_argument("--out", type=Path, default=Path("stutter-profile.tsv"))
     p.set_defaults(handler=run_stutter)
 
@@ -116,6 +134,13 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     )
     p.add_argument("--out", type=Path, default=Path("sensitivity.tsv"))
     p.set_defaults(handler=run_sensitivity)
+
+    p = sub.add_parser("ladder", help="the real-read mixing ladder table")
+    p.add_argument("--locus-entropy", type=Path, required=True, metavar="TSV")
+    p.add_argument("--n-boot", type=int, default=params.LADDER_N_BOOT)
+    p.add_argument("--seed", type=int, default=params.SEED)
+    p.add_argument("--out", type=Path, default=Path("ladder.tsv"))
+    p.set_defaults(handler=run_ladder)
 
     p = sub.add_parser("subjects", help="HMP within- against between-subject test")
     p.add_argument("--alleles", type=Path, required=True, metavar="TSV")
@@ -204,8 +229,15 @@ def run_tables(args: argparse.Namespace) -> None:
     samples, panel, matching = _load(args)
     rng = np.random.default_rng(args.seed)
     options = _options(args)
-    rows = tables.locus_table(samples, panel, rng=rng, **options)
-    rows += tables.locus_table(samples, panel, bin_stutter=True, rng=rng, **options)
+    keep = (
+        tables.ladder_loci(args.panel, args.genome_taxa, args.ladder_species)
+        if args.genome_taxa
+        else None
+    )
+    rows = tables.locus_table(samples, panel, rng=rng, ladder_loci=keep, **options)
+    rows += tables.locus_table(
+        samples, panel, bin_stutter=True, rng=rng, ladder_loci=keep, **options
+    )
     n = tables.write_tsv(args.out_locus, tables.LOCUS_COLUMNS, rows)
     motifs = {locus: info.motif_length for locus, info in panel.items()}
     m = tables.write_tsv(
@@ -224,18 +256,21 @@ def run_stutter(args: argparse.Namespace) -> None:
     from hmp_project.entropy import stutter, tables
 
     samples, panel, _ = _load(args, match_depth=False)
+    loci = {s.name: s.loci for s in samples}
+    meta = tables.read_sample_table(args.samples)
+    kwargs = {"min_locus_samples": args.min_locus_samples, "min_reads": args.min_reads}
     try:
-        profile = stutter.build_stutter_profile(
-            {s.name: s.loci for s in samples},
-            tables.read_sample_table(args.samples),
-            panel,
-            min_locus_samples=args.min_locus_samples,
-            min_reads=args.min_reads,
-        )
+        if args.leave_one_out:
+            profiles = stutter.build_clone_profiles(loci, meta, panel, **kwargs)
+        else:
+            profiles = {stutter.NONE: stutter.build_stutter_profile(loci, meta, panel, **kwargs)}
     except ValueError as error:
         raise SystemExit(str(error)) from None
-    n = stutter.write_profile(args.out, profile)
-    print(f"{profile.n_informative} informative locus-samples, {n} rows -> {args.out}")
+    n = stutter.write_profiles(args.out, profiles)
+    print(
+        f"{profiles[stutter.NONE].n_informative} informative locus-samples, "
+        f"{len(profiles)} fits, {n} rows -> {args.out}"
+    )
 
 
 def _concentration(path: Path) -> dict[str, dict[str, str]]:
@@ -250,15 +285,17 @@ def run_hypotheses(args: argparse.Namespace) -> None:
 
     samples, panel, _ = _load(args)
     meta = tables.read_sample_table(args.samples)
-    profile = stutter.read_profile(args.stutter_profile)
+    profiles = stutter.read_profiles(args.stutter_profile)
+    clone_of = stutter.clone_labels(meta, stutter.select_clone_locus_samples(meta, panel))
     rng = np.random.default_rng(args.seed)
     h1 = analysis.h1_rows(
         analysis.read_locus_table(args.locus_table),
         samples,
         panel,
-        profile,
+        profiles,
         meta,
         _concentration(args.concentration),
+        clone_of=clone_of,
         fractions=args.thin_fractions,
         options=_options(args),
         n_sim=args.n_sim,
@@ -292,6 +329,12 @@ def run_sensitivity(args: argparse.Namespace) -> None:
     )
     n = analysis.write_rows(args.out, analysis.SENSITIVITY_COLUMNS, rows)
     print(f"{n} sensitivity rows -> {args.out}")
+
+
+def run_ladder(args: argparse.Namespace) -> None:
+    from hmp_project.entropy import ladder
+
+    ladder.run(args)
 
 
 def run_subjects(args: argparse.Namespace) -> None:

@@ -211,13 +211,6 @@ def read_locus_rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--locus-entropy", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True, help="ladder.tsv")
-    parser.add_argument("--n-boot", type=int, default=2000)
-    parser.add_argument("--seed", type=int, default=0)
-
-
 def run(args: argparse.Namespace) -> None:
     from hmp_project.entropy import tables
 
