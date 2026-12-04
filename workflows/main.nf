@@ -26,6 +26,14 @@ include { CONTROL_GROUPS } from './modules/pipeline/control_groups'
 include { TR_GATE } from './modules/pipeline/tr_gate'
 include { SPIKE_CHECK } from './modules/pipeline/spike_check'
 include { SPIKE_MIX } from './modules/pipeline/spike_mix'
+include { TR_ALLELES as POOL_ALLELES } from './modules/pipeline/tr_alleles'
+include { LADDER_DESIGN; LADDER_MIX } from './modules/pipeline/ladder_mix'
+include { LADDER } from './modules/pipeline/ladder'
+include { SUBJECTS } from './modules/pipeline/subjects'
+include { EXPLORE } from './modules/pipeline/explore'
+include { STRAIN_INDEX } from './modules/pipeline/strain_index'
+include { STRAIN_MAP as ISOLATE_MAP } from './modules/pipeline/strain_map'
+include { STRAIN_MAP as HOST_MAP } from './modules/pipeline/strain_map'
 include { SAMPLE_TABLE } from './modules/pipeline/sample_table'
 include { ENTROPY } from './modules/pipeline/entropy'
 include { STUTTER } from './modules/pipeline/stutter'
@@ -51,6 +59,82 @@ def specLock(spec) {
 // `reference/kit` is manifests/reference/kit.json.
 def manifestSpec(name) {
     return file("${projectDir}/../manifests/${name.trim()}.json", checkIfExists: true)
+}
+
+// A sample's name from its object key: the file name up to its first dot.
+def sampleName(key) {
+    return key.tokenize('/').last().tokenize('.').first()
+}
+
+// The samples of one lockfile as FILTER and STRAIN_MAP take them: `(sample, spec, lock, key,
+// etag)` each. The spec sits beside its lock.
+def lockRecords(lock) {
+    def spec = file("${lock.parent}/${lock.name.replace('.lock.json', '.json')}",
+                    checkIfExists: true)
+    return lock.splitJson(path: 'files').collect { record ->
+        tuple(sampleName(record.key), spec, lock, record.key, record.etag)
+    }
+}
+
+// The lockfile of a spec named relative to manifests/, which must exist.
+def specLockFile(name) {
+    def spec = manifestSpec(name)
+    return file("${spec.parent}/${spec.simpleName}.lock.json", checkIfExists: true)
+}
+
+// The per-host strains' runs of the ladder: pool sources only. They are filtered and pooled,
+// but never called into alleles.tsv and not in samples.tsv, so no cohort or table of the
+// entropy stage can see them.
+def ladderStrainRuns() {
+    return params.ladder_strain_spec
+        ? specLockFile(params.ladder_strain_spec).splitJson(path: 'files')
+            .collect { record -> sampleName(record.key) } as Set
+        : [] as Set
+}
+
+// The runs of the ladder's two shared strains, from the clone run table.
+def ladderCloneRuns() {
+    def wanted = [params.ladder_shared_a, params.ladder_shared_b]
+    def table = file("${projectDir}/../data/derived/${params.clone_runs_table}",
+                     checkIfExists: true)
+    return table.splitCsv(sep: '\t', header: true)
+        .findAll { row -> row.clone in wanted }.collect { row -> row.run } as Set
+}
+
+// The records of the pool-source runs: the two shared strains' clone runs and the per-host
+// strains' runs, as STRAIN_MAP takes them.
+def isolateRecords() {
+    def wanted = ladderCloneRuns()
+    def records = lockRecords(specLockFile(params.clone_spec))
+        .findAll { record -> record[0] in wanted }
+    if (params.ladder_strain_spec) {
+        records.addAll(lockRecords(specLockFile(params.ladder_strain_spec)))
+    }
+    return records
+}
+
+// A run's read pairs seen, from its filter counts file.
+def readsSeen(counts) {
+    def lines = counts.readLines()
+    return lines[1].tokenize('\t')[lines[0].tokenize('\t').indexOf('reads_seen')]
+}
+
+// The HMP lockfiles the filter part reads, as files.
+def hmpLockFiles() {
+    return params.filter_sample_locks
+        ? files(params.filter_sample_locks, checkIfExists: true)
+        : params.filter_body_sites.tokenize(',').collect { site ->
+            file("${projectDir}/../manifests/hmp/${site.trim()}.lock.json", checkIfExists: true)
+        }
+}
+
+// Every sample of the filter part's HMP lockfiles, by name.
+def hmpRecords() {
+    def found = [:]
+    hmpLockFiles().each { lock ->
+        lockRecords(lock).each { record -> found[record[0]] = record }
+    }
+    return found
 }
 
 // Preprocessing: rebuild the committed tables in data/derived/ from their upstream
@@ -256,15 +340,11 @@ workflow FILTER {
     }
     locks = hmp_locks.mix(sra_locks)
     samples = locks.flatMap { lock ->
-        def spec = file("${lock.parent}/${lock.name.replace('.lock.json', '.json')}",
-                        checkIfExists: true)
-        lock.splitJson(path: 'files').collect { record ->
-            def sample = record.key.tokenize('/').last().tokenize('.').first()
-            if (sample in held_out) {
-                error("'${sample}' of ${lock.name} is a confirmation sample; the filter part " +
-                      'reads one only with --filter_confirmation true')
+        lockRecords(lock).each { record ->
+            if (record[0] in held_out) {
+                error("'${record[0]}' of ${lock.name} is a confirmation sample; the filter " +
+                      'part reads one only with --filter_confirmation true')
             }
-            tuple(sample, spec, lock, record.key, record.etag)
         }
     }
 
@@ -288,7 +368,8 @@ workflow FILTER {
 // matched, so the panel table is all the caller needs beside them. See
 // docs/workflows/pipeline/README.md.
 //
-// Run on its own, the reads are the ones an earlier filter run published.
+// Run on its own, the reads are the ones an earlier filter run published. The ladder's per-host
+// strain runs are pool sources only and are left out here (see POOLS).
 workflow ALLELES {
     take:
     reads                  // paths of <sample>.loci.fastq.gz
@@ -298,7 +379,9 @@ workflow ALLELES {
     // The panel's anchors are `loci_anchor` long; the caller matches that many unless told
     // otherwise. Nextflow refuses a null `val` input, so the whole anchor crosses as ''.
     anchor = params.alleles_anchor == null ? params.loci_anchor : params.alleles_anchor
+    pool_only = ladderStrainRuns()
     samples = reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
+        .filter { sample, file -> !(sample in pool_only) }
 
     TR_ALLELES(announceStart(samples, 'TR alleles'), panel_table.first(), anchor,
                params.alleles_mismatches, params.alleles_max_read_length, false)
@@ -308,6 +391,157 @@ workflow ALLELES {
     emit:
     alleles = announceDone(ALLELE_TABLE.out.alleles, 'TR alleles')
     stats = ALLELE_TABLE.out.stats
+}
+
+// The ladder's pools: the gated reads of each shared strain's runs and of each per-host strain
+// run, called with their spanning fragments kept, as the simulated spike-ins' pool is. A pool
+// is named `<run>@<P>`, with `P` the run's `reads_seen` in its filter counts, which is what
+// `ladder-design` looks it up by. The calls themselves are not kept: the clones' own alleles
+// come from ALLELES, and the per-host runs have none. Run on its own, the reads and counts are
+// the ones an earlier filter run published.
+workflow POOLS {
+    take:
+    reads                  // paths of <run>.loci.fastq.gz
+    counts                 // paths of <run>.counts.tsv
+    panel_table
+
+    main:
+    anchor = params.alleles_anchor == null ? params.loci_anchor : params.alleles_anchor
+    wanted = ladderCloneRuns() + ladderStrainRuns()
+    sizes = counts.map { file -> tuple(file.name.replace('.counts.tsv', ''), readsSeen(file)) }
+    pooled = reads
+        .map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
+        .filter { run, file -> run in wanted }
+        .join(sizes)
+        .map { run, file, size -> tuple("${run}@${size}", file) }
+
+    POOL_ALLELES(pooled, panel_table.first(), anchor, params.alleles_mismatches,
+                 params.alleles_max_read_length, true)
+
+    emit:
+    pools = POOL_ALLELES.out.fragments
+}
+
+// The real-read mixing ladder: LADDER_DESIGN picks the hosts, runs and loads, and LADDER_MIX
+// draws the pools' fragments into the hosts' alleles by that design. The hosts are samples of
+// the allele table in `ladder_site`; samples.tsv names a site without its -discovery or
+// -confirmation suffix, so that is dropped. See docs/pipeline/ladder.md.
+workflow LADDER_MIXING {
+    take:
+    alleles
+    samples
+    filter_summary
+    panel_table
+    pools                  // one emission: every pool file
+
+    main:
+    derived = "${projectDir}/../data/derived"
+    site = params.ladder_site == null
+        ? ''
+        : params.ladder_site.replaceAll(/-(discovery|confirmation)$/, '')
+
+    LADDER_DESIGN(file("${derived}/${params.clone_runs_table}", checkIfExists: true),
+                  file("${derived}/${params.ladder_host_strains_table}", checkIfExists: true),
+                  alleles.first(), samples.first(), filter_summary.first(),
+                  site, params.spike_host_pattern, params.ladder_n_hosts, params.ladder_depths,
+                  params.ladder_sigma, params.ladder_mix_weights, params.ladder_shared_a,
+                  params.ladder_shared_b, params.ladder_seed)
+    LADDER_MIX(LADDER_DESIGN.out.design, panel_table.first(), alleles.first(), pools,
+               params.ladder_seed)
+
+    emit:
+    design = LADDER_DESIGN.out.design
+    alleles = LADDER_MIX.out.alleles
+    labels = LADDER_MIX.out.labels
+    tables = LADDER_DESIGN.out.design.mix(LADDER_MIX.out.alleles, LADDER_MIX.out.labels)
+}
+
+// The ladder's score: `entropy ladder` over the locus table that carries the ladder cohorts.
+workflow LADDER_SCORE {
+    take:
+    locus
+
+    main:
+    LADDER(locus.first(), params.ladder_n_boot, params.entropy_seed)
+
+    emit:
+    tables = announceDone(LADDER.out.ladder, 'Ladder')
+}
+
+// HMP within- against between-subject divergence, from the allele table and the sample table's
+// subject column. Run on its own, both are the ones earlier runs published.
+workflow SUBJECTS_STAGE {
+    take:
+    alleles
+    samples
+    panel_table
+    filter_summary
+
+    main:
+    SUBJECTS(alleles.first(), samples.first(), panel_table.first(), filter_summary.first(),
+             params.entropy_min_reads, params.entropy_n_perm, params.entropy_subjects_n_perm,
+             params.entropy_seed)
+
+    emit:
+    tables = announceDone(SUBJECTS.out.pairs.mix(SUBJECTS.out.summary), 'Subjects')
+}
+
+// The exploratory comparison of contaminant and genuine loci; feeds no claim.
+workflow EXPLORE_STAGE {
+    take:
+    panel_table
+    sample_locus
+    samples
+    labels
+    profile
+
+    main:
+    EXPLORE(panel_table.first(), sample_locus.first(), samples.first(), labels.first(),
+            profile.first(), params.entropy_seed, params.ladder_n_boot)
+
+    emit:
+    tables = announceDone(EXPLORE.out.panel.mix(EXPLORE.out.points, EXPLORE.out.contrasts,
+                                                EXPLORE.out.mi),
+                          'Explore')
+}
+
+// The strain part: the bowtie2 index of the reference genome, then the isolate runs (the two
+// shared strains' and the per-host ones) and the ladder's hosts mapped onto it as BAMs, for
+// inStrain. The hosts are those of the ladder design, found in the HMP lockfiles the filter
+// part reads. The inStrain mixing and comparison read `isolate_bams`, `host_bams` and
+// `ladder_design`, and are wired by the caller.
+workflow STRAIN {
+    take:
+    ladder_design
+
+    main:
+    spec = manifestSpec(params.strain_spec)
+    STRAIN_INDEX(spec, specLock(spec), params.strain_reference, params.strain_index)
+    index = STRAIN_INDEX.out.index.first()
+
+    isolates = channel.fromList(isolateRecords())
+    ISOLATE_MAP(announceStart(isolates, 'Strain map'), index, params.strain_index,
+                params.strain_min_mapq, params.strain_layout)
+
+    hmp = hmpRecords()
+    hosts = ladder_design.flatMap { design ->
+        design.splitCsv(sep: '\t', header: true).collect { row -> row.host }.unique().sort()
+    }.map { host ->
+        if (!hmp.containsKey(host)) {
+            error("ladder host '${host}' is in no HMP lockfile of the filter part")
+        }
+        hmp[host]
+    }
+    HOST_MAP(hosts, index, params.strain_index, params.strain_min_mapq, params.strain_layout)
+
+    emit:
+    index = STRAIN_INDEX.out.index
+    isolate_bams = ISOLATE_MAP.out.bam
+    host_bams = HOST_MAP.out.bam
+    ladder_design = ladder_design
+    bams = announceDone(ISOLATE_MAP.out.bam.mix(ISOLATE_MAP.out.bai, HOST_MAP.out.bam,
+                                                HOST_MAP.out.bai),
+                        'Strain map')
 }
 
 // The spike-in benchmark: reads simulated from the kit genomes go through the gate and the
@@ -449,6 +683,12 @@ workflow STUTTER_PROFILE {
     derived = "${projectDir}/../data/derived"
     salter_spec = manifestSpec(params.samples_salter_spec)
     clone_spec = params.samples_clone_spec ? manifestSpec(params.samples_clone_spec) : null
+    subjects = params.samples_subjects_table ? file(params.samples_subjects_table) : null
+    if (subjects == null || !subjects.exists()) {
+        log.warn("no hmp/subjects table at ${params.samples_subjects_table}; samples.tsv gives " +
+                 'every HMP sample its own subject (pixi run sync hmp/subjects)')
+        subjects = []
+    }
     SAMPLE_TABLE(files(params.hmp_sample_locks, checkIfExists: true),
                  file("${derived}/${params.hmp_sra_runs_table}", checkIfExists: true),
                  file("${salter_spec.parent}/${salter_spec.simpleName}.lock.json",
@@ -457,7 +697,8 @@ workflow STUTTER_PROFILE {
                  clone_spec ? file("${clone_spec.parent}/${clone_spec.simpleName}.lock.json",
                                    checkIfExists: true) : [],
                  clone_spec ? file("${derived}/${params.clone_runs_table}",
-                                   checkIfExists: true) : [])
+                                   checkIfExists: true) : [],
+                 subjects)
 
     STUTTER(alleles.first(), panel_table.first(), SAMPLE_TABLE.out.samples,
             filter_summary.first(), params.entropy_min_reads,
@@ -471,7 +712,8 @@ workflow STUTTER_PROFILE {
 // The entropy stage: every locus's entropy per cohort and the H1 and H2 tests with the
 // sensitivity grid, with the stutter profile as the within-sample null. The thresholds are
 // the pre-registered `entropy_*` params. Run on its own, the alleles, the spike mixes, the
-// panel and the filter summary are the ones earlier runs published. See
+// panel and the filter summary are the ones earlier runs published. With the ladder part in the
+// run, the ladder's mixed tables join the simulated ones and its cohorts are scored too. See
 // docs/pipeline/entropy.md.
 workflow ENTROPY_STAGE {
     take:
@@ -482,13 +724,18 @@ workflow ENTROPY_STAGE {
     filter_summary
     samples
     profile
+    ladder_spiked          // the ladder's mixed alleles, or a value channel of []
+    ladder_labels
+    taxa                   // genome-taxa.tsv, used with the ladder
 
     main:
     derived = "${projectDir}/../data/derived"
     ENTROPY(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
-            samples, filter_summary.first(),
+            samples, filter_summary.first(), ladder_spiked.first(), ladder_labels.first(),
+            taxa.first(),
             params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
-            params.entropy_n_rep, params.entropy_n_perm, params.entropy_seed)
+            params.entropy_n_rep, params.entropy_n_perm, params.entropy_seed,
+            params.ladder_species)
 
     HYPOTHESES(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
                samples, filter_summary.first(),
@@ -600,14 +847,18 @@ def premiseControlFiles() {
 // What a run of `--pipeline` asks for: each part named, `all` meaning every one, and the
 // parts that did not run left for the published outputs of an earlier run to stand in.
 def pipelineParts(selection) {
-    def known = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'controls', 'premise', 'classify']
+    def base = ['catalog', 'filter', 'alleles', 'spike', 'entropy', 'controls', 'premise', 'classify']
+    // The protocol v2 parts are asked for by name: they need the per-host strain runs filtered
+    // (`filter_sra_specs`), the hmp/subjects table and the strain reference, none of which a
+    // default run has.
+    def known = base + ['ladder', 'subjects', 'explore', 'strain']
     def named = selection.toString().tokenize(',').collect { part -> part.trim() }
     def unknown = named.findAll { part -> part != 'all' && !(part in known) }
     if (unknown || !named) {
         error("unknown --pipeline '${selection}'; use 'all' or a comma-separated list of " +
               known.join(', '))
     }
-    return named.contains('all') ? known : named
+    return named.contains('all') ? base : named
 }
 
 // A published output of an earlier run, for a part that starts without the part that makes it.
@@ -643,6 +894,12 @@ workflow {
     control_tables = channel.empty()
     classify_tables = channel.empty()
     classify_baseline = channel.empty()
+    ladder_pools = channel.empty()
+    ladder_tables = channel.empty()
+    subjects_tables = channel.empty()
+    explore_tables = channel.empty()
+    strain_index = channel.empty()
+    strain_bams = channel.empty()
     if (params.stage == 'preprocess') {
         if (!(params.preprocess in ['all', 'tables', 'catalog', 'sweep'])) {
             error("unknown --preprocess '${params.preprocess}'; " +
@@ -656,6 +913,11 @@ workflow {
     }
     else if (params.stage == 'pipeline') {
         def parts = pipelineParts(params.pipeline)
+        // Without the subject table every sample is its own subject and the test is vacuous.
+        if ('subjects' in parts && !file(params.samples_subjects_table).exists()) {
+            error("the subjects part needs the hmp/subjects table at " +
+                  "${params.samples_subjects_table} (pixi run sync hmp/subjects)")
+        }
         // The panel the gate and the caller read. A part that starts after the catalog
         // reads what an earlier catalog run published.
         gate_fasta = channel.empty()
@@ -680,10 +942,12 @@ workflow {
                 gate_fasta = published('catalog/tr-gate.fa')
             }
             if ('alleles' in parts || 'spike' in parts || 'entropy' in parts ||
-                    'controls' in parts || 'premise' in parts || 'classify' in parts) {
+                    'controls' in parts || 'premise' in parts || 'classify' in parts ||
+                    'ladder' in parts || 'subjects' in parts || 'explore' in parts) {
                 panel_table = published('catalog/tr-panel.tsv')
             }
-            if ('spike' in parts || 'premise' in parts) {
+            if ('spike' in parts || 'premise' in parts ||
+                    ('ladder' in parts && 'entropy' in parts)) {
                 taxa = published('catalog/genome-taxa.tsv')
             }
             if ('controls' in parts) {
@@ -691,16 +955,22 @@ workflow {
             }
         }
         gated = channel.empty()
+        pool_counts = channel.empty()
         if ('filter' in parts) {
             filtered = FILTER(gate_fasta)
             gated = filtered.reads
             reads = filtered.reads
             counts = filtered.counts
             summary = filtered.summary
+            pool_counts = filtered.counts
         }
         else if ('alleles' in parts) {
             gated = channel.fromPath("${workflow.outputDir}/filter/reads/*.loci.fastq.gz",
                                      checkIfExists: true)
+            if ('ladder' in parts) {
+                pool_counts = channel.fromPath("${workflow.outputDir}/filter/counts/*.counts.tsv",
+                                               checkIfExists: true)
+            }
         }
         host_alleles = channel.empty()
         if ('alleles' in parts) {
@@ -710,11 +980,11 @@ workflow {
             host_alleles = called.alleles
         }
         else if ('spike' in parts || 'entropy' in parts || 'premise' in parts ||
-                     'classify' in parts) {
+                     'classify' in parts || 'ladder' in parts || 'subjects' in parts) {
             host_alleles = published('alleles/alleles.tsv')
         }
         filter_summary = channel.empty()
-        if ('spike' in parts || 'entropy' in parts) {
+        if ('spike' in parts || 'entropy' in parts || 'ladder' in parts || 'subjects' in parts) {
             filter_summary = ('filter' in parts) ? summary : published('filter/filter-summary.tsv')
         }
         // The sample table and the stutter profile come before the spike-ins, which draw
@@ -727,12 +997,14 @@ workflow {
             entropy_samples = profiled.samples
             entropy_tables = profiled.samples.mix(profiled.profile)
         }
-        else if ('classify' in parts) {
-            entropy_profile = published('entropy/stutter-profile.tsv')
-            entropy_samples = published('entropy/samples.tsv')
-        }
-        else if ('premise' in parts) {
-            entropy_samples = published('entropy/samples.tsv')
+        else {
+            if ('classify' in parts || 'explore' in parts) {
+                entropy_profile = published('entropy/stutter-profile.tsv')
+            }
+            if ('classify' in parts || 'premise' in parts || 'ladder' in parts ||
+                    'subjects' in parts || 'explore' in parts) {
+                entropy_samples = published('entropy/samples.tsv')
+            }
         }
         spike_alleles = channel.empty()
         spike_labels = channel.empty()
@@ -744,23 +1016,76 @@ workflow {
             spike_alleles = spiked.mixed_alleles
             spike_labels = spiked.mixed_labels
         }
-        else if ('entropy' in parts) {
-            spike_alleles = published('spike/alleles-spiked.tsv')
-            spike_labels = published('spike/spike-labels.tsv')
+        else {
+            if ('entropy' in parts) {
+                spike_alleles = published('spike/alleles-spiked.tsv')
+            }
+            if ('entropy' in parts || 'explore' in parts) {
+                spike_labels = published('spike/spike-labels.tsv')
+            }
+        }
+        // The ladder: the isolate runs' pools, the design and the mix. The mixed tables go to
+        // the entropy part below when it runs in this invocation; run alone, the pools are the
+        // ones an earlier run published.
+        ladder_alleles = channel.value([])
+        ladder_labels = channel.value([])
+        ladder_design = channel.empty()
+        if ('ladder' in parts) {
+            pools = channel.empty()
+            if ('filter' in parts || 'alleles' in parts) {
+                made = POOLS(gated, pool_counts, panel_table)
+                pools = made.pools
+                ladder_pools = made.pools
+            }
+            else {
+                pools = channel.fromPath("${workflow.outputDir}/alleles/pools/*.fragments.tsv.gz",
+                                         checkIfExists: true)
+            }
+            mixed = LADDER_MIXING(host_alleles, entropy_samples, filter_summary, panel_table,
+                                  pools.collect())
+            ladder_alleles = mixed.alleles
+            ladder_labels = mixed.labels
+            ladder_design = mixed.design
+            ladder_tables = mixed.tables
         }
         entropy_locus = channel.empty()
         entropy_sample = channel.empty()
         if ('entropy' in parts) {
             measured = ENTROPY_STAGE(host_alleles, spike_alleles, spike_labels, panel_table,
-                                     filter_summary, entropy_samples, entropy_profile)
+                                     filter_summary, entropy_samples, entropy_profile,
+                                     ladder_alleles, ladder_labels,
+                                     ('ladder' in parts) ? taxa : channel.value([]))
             entropy_tables = entropy_tables.mix(measured.tables)
             entropy_tests = measured.tests
             entropy_locus = measured.locus
             entropy_sample = measured.sample
         }
-        else if ('classify' in parts) {
-            entropy_locus = published('entropy/locus-entropy.tsv')
-            entropy_sample = published('entropy/sample-locus-entropy.tsv')
+        else {
+            if ('classify' in parts || 'ladder' in parts) {
+                entropy_locus = published('entropy/locus-entropy.tsv')
+            }
+            if ('classify' in parts || 'explore' in parts) {
+                entropy_sample = published('entropy/sample-locus-entropy.tsv')
+            }
+        }
+        if ('ladder' in parts) {
+            ladder_tables = ladder_tables.mix(LADDER_SCORE(entropy_locus).tables)
+        }
+        if ('subjects' in parts) {
+            subjects_tables = SUBJECTS_STAGE(host_alleles, entropy_samples, panel_table,
+                                             filter_summary).tables
+        }
+        if ('explore' in parts) {
+            explore_tables = EXPLORE_STAGE(panel_table, entropy_sample, entropy_samples,
+                                           spike_labels, entropy_profile).tables
+        }
+        if ('strain' in parts) {
+            if (!('ladder' in parts)) {
+                ladder_design = published('ladder/ladder-design.tsv')
+            }
+            strained = STRAIN(ladder_design)
+            strain_index = strained.index
+            strain_bams = strained.bams
         }
         controls = null
         if ('controls' in parts) {
@@ -818,6 +1143,12 @@ workflow {
     control_tables = control_tables
     classify_tables = classify_tables
     classify_baseline = classify_baseline
+    ladder_pools = ladder_pools
+    ladder_tables = ladder_tables
+    subjects_tables = subjects_tables
+    explore_tables = explore_tables
+    strain_index = strain_index
+    strain_bams = strain_bams
 }
 
 output {
@@ -930,6 +1261,36 @@ output {
     }
     classify_baseline {
         path 'classify'
+        mode 'copy'
+    }
+    // The ladder's pools, the isolate runs' spanning fragments, kept so the mix can be redrawn
+    // without streaming the runs again.
+    ladder_pools {
+        path 'alleles/pools'
+        mode 'copy'
+    }
+    // The ladder's design, its mixed alleles and labels, and its score.
+    ladder_tables {
+        path 'ladder'
+        mode 'copy'
+    }
+    // The HMP within- against between-subject test, and the exploratory TR comparison, which
+    // feeds no claim.
+    subjects_tables {
+        path 'entropy'
+        mode 'copy'
+    }
+    explore_tables {
+        path 'entropy'
+        mode 'copy'
+    }
+    // The strain part's bowtie2 index and mapped-read BAMs, for inStrain.
+    strain_index {
+        path 'strain'
+        mode 'copy'
+    }
+    strain_bams {
+        path 'strain/bam'
         mode 'copy'
     }
 }
