@@ -1,0 +1,29 @@
+nextflow_process {
+
+    name "LADDER"
+    script "workflows/modules/pipeline/ladder.nf"
+    process "LADDER"
+
+    // Stubbed: the table is tests/python/entropy/test_ladder.py's business. This checks that
+    // the locus table is staged and the ladder table comes back with its columns.
+    test("emits the ladder table") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/entropy/locus-entropy.tsv")
+                input[1] = 2000
+                input[2] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.ladder[0].endsWith('ladder.tsv')
+            assert path(process.out.ladder[0]).text.startsWith('analysis\tarm\tarm_b\tdepth\tloci\tbinned')
+            assert path(process.out.ladder[0]).text.contains('median_jsd_excess')
+        }
+    }
+}

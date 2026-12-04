@@ -24,7 +24,7 @@ nextflow_process {
 
         then {
             assert process.success
-            assert path(process.out.profile[0]).text.startsWith('motif_length\tlength_bin')
+            assert path(process.out.profile[0]).text.startsWith('held_out\tmotif_length\tlength_bin')
         }
     }
 }

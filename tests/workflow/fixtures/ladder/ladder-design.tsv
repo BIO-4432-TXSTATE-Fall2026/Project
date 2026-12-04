@@ -1,0 +1,3 @@
+arm	host	depth	pool	strain	run	multiplier	weight	pairs
+shared_single	S1	1000	SRR1@5000	Spyogenes-SF370	SRR1	1.000000	1.000000	1000
+no_spike	S1	0				1.000000		0

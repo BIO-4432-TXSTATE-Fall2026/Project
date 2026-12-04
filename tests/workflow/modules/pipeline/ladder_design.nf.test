@@ -1,0 +1,41 @@
+nextflow_process {
+
+    name "LADDER_DESIGN"
+    script "workflows/modules/pipeline/ladder_mix.nf"
+    process "LADDER_DESIGN"
+
+    // Stubbed: the design is tests/python/cli/test_ladder_design.py's business. This checks
+    // that the inputs are staged, the depths cross in either separator, and the design comes
+    // back with the contract's columns and one no_spike row for a host the alleles have.
+    test("emits the design table") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/data/derived/clone-runs.tsv")
+                input[1] = file("${projectDir}/data/derived/pyogenes-host-strains.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[4] = file("${projectDir}/tests/workflow/fixtures/entropy/filter-summary.tsv")
+                input[5] = 'stool'
+                input[6] = '^S'
+                input[7] = 12
+                input[8] = '1000 3000,10000'
+                input[9] = 0.7
+                input[10] = '0.5,0.5'
+                input[11] = 'Spyogenes-SF370'
+                input[12] = 'Spyogenes-M3B'
+                input[13] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def text = path(process.out.design[0]).text
+            assert text.startsWith('arm\thost\tdepth\tpool\tstrain\trun\tmultiplier\tweight\tpairs')
+            assert text.contains('no_spike\tS1\t0')
+        }
+    }
+}
