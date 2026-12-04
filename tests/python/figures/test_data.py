@@ -243,28 +243,33 @@ def test_ladder_background():
     assert data.ladder_background(rows.iloc[0:0]) is None
 
 
-def test_subjects_pairs_median_over_loci_and_annotation():
+def test_subjects_pairs_frac_diff_and_annotation():
     pairs = pd.DataFrame(
         [
             {"site": "s", "genus": "G", "sample_a": "a", "sample_b": "b", "same_subject": "true",
-             "jsd_excess": v}
-            for v in (0.1, 0.2, 0.9)
+             "jsd": v}
+            for v in (0.0, 0.2, 0.9, 0.0)
         ]
         + [{"site": "s", "genus": "G", "sample_a": "a", "sample_b": "c", "same_subject": "false",
-            "jsd_excess": 0.5}]
+            "jsd": 0.5}]
     )  # fmt: skip
     subjects = pd.DataFrame(
         [
-            {"site": "s", "genus": "G", "metric": "jsd_excess", "auc": 0.8, "p_subject_perm": 0.03},
-            {"site": "s", "genus": "G", "metric": "jsd", "auc": 0.1, "p_subject_perm": 0.9},
-            {"site": "s", "genus": "all", "metric": "jsd_excess", "auc": 0.5,
-             "p_subject_perm": 0.5},
+            {"site": "s", "genus": "G", "metric": "frac_diff", "loci": "selected", "auc": 0.8,
+             "p_subject_perm": 0.03, "q": 0.06},
+            {"site": "s", "genus": "G", "metric": "frac_diff", "loci": "polymorphic", "auc": 0.3,
+             "p_subject_perm": 0.7, "q": 0.7},
+            {"site": "s", "genus": "G", "metric": "mean_jsd_excess", "loci": "selected",
+             "auc": 0.1, "p_subject_perm": 0.9, "q": 0.9},
+            {"site": "s", "genus": "all", "metric": "frac_diff", "loci": "selected", "auc": 0.5,
+             "p_subject_perm": 0.5, "q": float("nan")},
         ]
     )  # fmt: skip
     out = data.subjects_pairs(pairs, subjects)
-    assert out["value"].tolist() == pytest.approx([0.2, 0.5])
+    assert out["value"].tolist() == pytest.approx([0.5, 1.0])
     assert out["same_subject"].tolist() == [True, False]
-    assert (out["auc"] == 0.8).all() and (out["p_subject_perm"] == 0.03).all()
+    assert (out["auc"] == 0.8).all() and (out["q"] == 0.06).all()
+    assert (out["p_subject_perm"] == 0.03).all()
 
 
 def test_entropy_by_length_points_and_null_medians():

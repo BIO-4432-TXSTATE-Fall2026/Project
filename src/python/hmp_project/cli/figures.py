@@ -56,8 +56,8 @@ LADDER_COLUMNS = {
     "analysis", "arm", "arm_b", "depth", "loci", "binned", "median_jsd_excess", "frac_p05",
     "p_acat", "auc", "auc_lo", "auc_hi",
 }  # fmt: skip
-SUBJECTS_COLUMNS = {"site", "genus", "metric", "auc", "p_subject_perm"}
-SUBJECTS_PAIRS_COLUMNS = {"site", "genus", "sample_a", "sample_b", "same_subject", "jsd_excess"}
+SUBJECTS_COLUMNS = {"site", "genus", "metric", "loci", "auc", "p_subject_perm", "q"}
+SUBJECTS_PAIRS_COLUMNS = {"site", "genus", "sample_a", "sample_b", "same_subject", "jsd"}
 PANEL_COLUMNS = {"class", "rep_length", "motif_length", "purity", "rep_over_motif", "motif_gc"}
 POINTS_COLUMNS = {
     "source", "class", "by_construction", "modal_allele", "rep_length", "chao_shen_units",

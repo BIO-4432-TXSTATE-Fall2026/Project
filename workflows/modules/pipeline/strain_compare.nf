@@ -6,8 +6,8 @@
 //
 // The reference is one FASTA and its .stb (`strain-map --build-index` writes the .stb).
 // Thresholds are inputs, so the same-strain rule stays a parameter. inStrain's defaults:
-// min_cov 5, min_freq 0.05, fdr 1e-6; strain-sharing convention: popani_threshold 0.99999,
-// min_compared_frac 0.5.
+// min_cov 5, min_freq 0.05, fdr 1e-6, min_read_ani 0.95 (the pipeline passes 0.98);
+// strain-sharing convention: popani_threshold 0.99999, min_compared_frac 0.5.
 process STRAIN_PROFILE {
     tag "${sample}"
     label 'strain'
@@ -19,6 +19,7 @@ process STRAIN_PROFILE {
     val min_cov
     val min_freq
     val fdr
+    val min_read_ani
 
     output:
     tuple val(sample), path("${sample}.IS"), emit: profile
@@ -27,7 +28,7 @@ process STRAIN_PROFILE {
     """
     ${params.cli} strain-compare profile --bam ${bam} --fasta ${fasta} --stb ${stb} \\
         --out-dir ${sample}.IS --threads ${task.cpus} --min-cov ${min_cov} \\
-        --min-freq ${min_freq} --fdr ${fdr}
+        --min-freq ${min_freq} --fdr ${fdr} --min-read-ani ${min_read_ani}
     """
 
     stub:

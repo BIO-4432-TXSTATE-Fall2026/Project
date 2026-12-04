@@ -105,14 +105,15 @@ def _fixture_v2(results: Path) -> None:
 
     pairs, subjects = [], []
     for genus, auc in (("Prevotella", 0.7), ("Veillonella", 0.6)):
-        subjects.append({"site": "tongue-dorsum", "genus": genus, "metric": "jsd_excess",
-                         "auc": auc, "p_subject_perm": 0.02})  # fmt: skip
+        subjects.append({"site": "tongue-dorsum", "genus": genus, "metric": "frac_diff",
+                         "loci": "selected", "auc": auc, "p_subject_perm": 0.02,
+                         "q": 0.04})  # fmt: skip
         for i, same in enumerate([True, True, False, False, False]):
             for locus in ("l1", "l2"):
                 pairs.append({
                     "site": "tongue-dorsum", "genus": genus, "locus_id": locus,
                     "sample_a": f"a{i}", "sample_b": f"b{i}", "same_subject": str(same).lower(),
-                    "jsd_excess": 0.1 * i + (0.0 if same else 0.2),
+                    "jsd": 0.1 * i + (0.0 if same else 0.2),
                 })  # fmt: skip
     _write(results / "entropy/subjects.tsv", subjects)
     _write(results / "entropy/subjects-pairs.tsv", pairs)

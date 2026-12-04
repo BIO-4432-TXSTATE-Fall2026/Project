@@ -107,6 +107,32 @@ Develop on the discovery split. After freezing, run once on the confirmation spl
 - The depth grid, the per-host load distribution and the number of hosts per arm.
 - Whether the classifier is kept as exploratory (default: kept, retrained without spike-ins).
 
+### Proposed values (adopted 2026-12-04 after the discovery run, not yet frozen)
+
+The discovery run (leap2 jobs 1664909 and 1665229) left all three controls uninformative: no
+ladder locus was measurable below 1e5 read pairs, 89% of HMP pair-locus comparisons had identical
+alleles, and inStrain made no same-strain call. These values are proposed for the freeze:
+
+- **Ladder load:** `ladder_depths = 100000,200000,400000`, `ladder_sigma = 0.3`; 12 hosts, the
+  four arms, mix 0.5/0.5 and seed 1 unchanged. Pooling several runs per strain is not adopted:
+  the 25 selected *S. pyogenes* loci cap power at any depth, and that limit is recorded.
+- **Ladder criterion:** the detection limit is the lowest depth at which `per_host` is rejected
+  (`p_acat < 0.05` and median `jsd_excess > 0`) while `shared_mix` and `shared_single` are
+  measured and not rejected, counting only depths where at least `ladder_min_measurable = 10`
+  loci are measurable in both `per_host` and `shared_mix`. `no_spike` is reported as the
+  background.
+- **HMP test:** a pair is summarised by `frac_diff`, the fraction of the loci both samples
+  measure whose allele distributions differ (primary), and by the mean `jsd_excess` over them
+  (secondary); the per-pair median is dropped. Run on the selected loci, with the polymorphic
+  loci alone as a sensitivity row. The AUC and subject-label permutation are unchanged; genera
+  are corrected with Benjamini-Hochberg within each site and metric.
+- **inStrain:** `strain_min_read_ani = 0.98` (inStrain's default is 0.95), to keep
+  oral-streptococcus reads off the reference. `median_popANI` and `median_compared_frac` are the
+  reported effect; `frac_same_strain` stays but is not expected to be reachable at these depths.
+  Mapping to several streptococcal genomes is the fallback if `no_spike` still covers more than
+  about 1% of the reference.
+- **Classifier:** kept, exploratory, trained without spike-ins.
+
 ## References
 
 - Lou et al. 2023, Using strain-resolved analysis to identify contamination in metagenomics
