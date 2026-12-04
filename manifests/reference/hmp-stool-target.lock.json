@@ -1,0 +1,1345 @@
+{
+  "spec": "reference/hmp-stool-target.json",
+  "dataset": "hmp",
+  "source": "s3://human-microbiome-project/reference_genomes/",
+  "files": [
+    {
+      "key": "reference_genomes/18147/18147.AAVO02000001-AAVO02000062.nuc.fsa",
+      "size": 3693177,
+      "etag": "97a66420f66038715d9ebcfe141dafa1",
+      "last_modified": "2013-08-14T21:11:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18153/18153.AAVP02000001-AAVP02000064.nuc.fsa",
+      "size": 2794343,
+      "etag": "48ca4d45c31f6a011b99c5e6d96b1c67",
+      "last_modified": "2013-08-14T21:12:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18155/18155.AAXA02000001-AAXA02000016.nuc.fsa",
+      "size": 3241477,
+      "etag": "217c397796e9d6e3f5ba4442f55957c5",
+      "last_modified": "2013-08-14T21:13:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18157/18157.AAXB02000001-AAXB02000052.nuc.fsa",
+      "size": 2969251,
+      "etag": "88d4e8cb0e6531fbc890043507e18ca9",
+      "last_modified": "2013-08-14T21:13:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18159/18159.AAVL02000001-AAVL02000038.nuc.fsa",
+      "size": 2922941,
+      "etag": "410843d1ea055756c1e1fcbf83432df1",
+      "last_modified": "2013-08-14T21:13:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18163/18163.AAVM02000001-AAVM02000021.nuc.fsa",
+      "size": 4643646,
+      "etag": "6889f4e64cb62871c71ffcd768b8fde5",
+      "last_modified": "2013-08-14T21:15:18Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18177/18177.ACEP01000001-ACEP01000175.nuc.fsa",
+      "size": 3368053,
+      "etag": "f6c2894658a6ceec519cf9a4bc19daae",
+      "last_modified": "2013-08-14T21:19:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18179/18179.AAYG02000001-AAYG02000043.nuc.fsa",
+      "size": 3566030,
+      "etag": "f2dfe249bde76df35e8bf8944c854a01",
+      "last_modified": "2013-08-14T21:19:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18187/18187.ABEY02000001-ABEY02000032.nuc.gbk",
+      "size": 7956114,
+      "etag": "a3fbae1fd5f9974ae047de45550b6cbc",
+      "last_modified": "2013-08-14T21:21:06Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18191/18191.AAXF02000001-AAXF02000054.nuc.fsa",
+      "size": 6577835,
+      "etag": "09348671fbcf5daf16504919a61d86e5",
+      "last_modified": "2013-08-14T21:22:09Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18193/18193.AAXE02000001-AAXE02000118.nuc.fsa",
+      "size": 4522127,
+      "etag": "37a84c32ee15f97241fe2cd8a183e392",
+      "last_modified": "2013-08-14T21:23:21Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18195/18195.AAYH02000001-AAYH02000049.nuc.fsa",
+      "size": 4802911,
+      "etag": "a8d301ff0b79a2c656b3a812b4838ee6",
+      "last_modified": "2013-08-14T21:24:10Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18197/18197.AAXD02000001-AAXD02000074.nuc.fsa",
+      "size": 2436831,
+      "etag": "8647f0e6a64450557f603d6dd58c6163",
+      "last_modified": "2013-08-14T21:24:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18199/18199.ACOP02000001-ACOP02000115.nuc.fsa",
+      "size": 3149324,
+      "etag": "78cab33836ac43a60b8b3a2b61b6c322",
+      "last_modified": "2013-08-14T21:25:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18203/18203.ABED02000001-ABED02000029.nuc.fsa",
+      "size": 3183501,
+      "etag": "36d73045f8e77dbed00638113105ffec",
+      "last_modified": "2013-08-14T21:26:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18921/18921.ABCA03000001-ABCA03000055.nuc.fsa",
+      "size": 2748174,
+      "etag": "662f4a2ee2a77f8fe2a0a51dc30dc9ed",
+      "last_modified": "2013-08-14T21:29:36Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/18927/18927.ABAW02000001-ABAW02000025.nuc.fsa",
+      "size": 2230304,
+      "etag": "315668812681b852054afce32fda422e",
+      "last_modified": "2013-08-14T21:31:36Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/19655/19655.ABFK02000001-ABFK02000020.nuc.fsa",
+      "size": 2595128,
+      "etag": "41c9ee7d10ccd1eb0cd058a8cfde9f62",
+      "last_modified": "2013-08-14T21:34:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/19859/19859.ABFZ02000001-ABFZ02000023.nuc.fsa",
+      "size": 4079283,
+      "etag": "ca611a1666d4f6164e46b638cffc6fc8",
+      "last_modified": "2013-08-14T21:38:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/20521/20521.ABIY02000001-ABIY02000135.nuc.fsa",
+      "size": 4385986,
+      "etag": "16832950d6fe22213ae77eee96e1a899",
+      "last_modified": "2013-08-14T21:40:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/20523/20523.ABJL02000001-ABJL02000008.nuc.fsa",
+      "size": 6154653,
+      "etag": "3dd76384946827c3d8ea2195a1d35f40",
+      "last_modified": "2013-08-14T21:41:08Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/20525/20525.ABVR01000001-ABVR01000046.nuc.fsa",
+      "size": 3298856,
+      "etag": "b3b515bc5ea2292dcfabb259c680c5c2",
+      "last_modified": "2013-08-14T21:41:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/20555/20555.ABIX02000001-ABIX02000002.nuc.fsa",
+      "size": 2686401,
+      "etag": "db7b5d68a20e2f71780a00154e68baae",
+      "last_modified": "2013-08-14T21:45:01Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/20557/20557.ABOU02000001-ABOU02000062.nuc.fsa",
+      "size": 2783893,
+      "etag": "5b1860ea82cf9a1fe11fb372131931b3",
+      "last_modified": "2013-08-14T21:45:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/27823/27823.ABXI02000001-ABXI02000138.nuc.fsa",
+      "size": 4982874,
+      "etag": "ff95e142e6b2432c9ea1031cbe439ce8",
+      "last_modified": "2013-08-14T21:47:42Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/27825/27825.ABVQ01000001-ABVQ01000037.nuc.fsa",
+      "size": 3082310,
+      "etag": "9ac74774d6eb40ef209930ae31668761",
+      "last_modified": "2013-08-14T21:48:27Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/27827/27827.ABVO01000001-ABVO01000070.nuc.fsa",
+      "size": 4236877,
+      "etag": "8000b0b06efac45c332349dab842f821",
+      "last_modified": "2013-08-14T21:48:49Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/27829/27829.ABQC02000001-ABQC02000025.nuc.fsa",
+      "size": 4498416,
+      "etag": "cb9933d47b3a3ee44db4e438cea1737c",
+      "last_modified": "2013-08-14T21:49:34Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/27831/27831.ABWZ01000001-ABWZ01000121.nuc.fsa",
+      "size": 5594376,
+      "etag": "32b278c0414c03221790e513082ae168",
+      "last_modified": "2013-08-14T21:50:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/29259/29259.ACCG02000001-ACCG02000117.nuc.fsa",
+      "size": 2389214,
+      "etag": "21d01eb72f45827eac1c015b9edac8e8",
+      "last_modified": "2013-08-14T21:56:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/29261/29261.ABYS02000001-ABYS02000017.nuc.fsa",
+      "size": 2043714,
+      "etag": "7cb09685fb6de179cfc9887b9e3bd987",
+      "last_modified": "2013-08-14T21:57:23Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/29269/29269.ABYT01000001-ABYT01000161.nuc.fsa",
+      "size": 2477302,
+      "etag": "ffa648c52f5c0ce78b50530b451d4308",
+      "last_modified": "2013-08-14T21:58:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30005/30005.ABYJ02000001-ABYJ02000409.nuc.fsa",
+      "size": 4509444,
+      "etag": "fd5398208a8ecc75773f38f5986946c5",
+      "last_modified": "2013-08-14T22:01:05Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30007/30007.ABYH01000001-ABYH01000527.nuc.fsa",
+      "size": 4765929,
+      "etag": "e0d6a66a7d23d9fd329061ac7bf9d86f",
+      "last_modified": "2013-08-14T22:01:53Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30027/30027.ACCH01000001-ACCH01000525.nuc.fsa",
+      "size": 6921560,
+      "etag": "bf2d8b1e3811ab99bee7de299f237b70",
+      "last_modified": "2013-08-14T22:04:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30055/30055.ABQP01000001-ABQP01000033.nuc.fsa",
+      "size": 2226838,
+      "etag": "e5e03422302f6d431caf80f9d52c89d1",
+      "last_modified": "2013-08-14T22:06:28Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30065/30065.ABQQ01000001-ABQQ01000055.nuc.fsa",
+      "size": 2502923,
+      "etag": "464cdd8c94685a501a832979ee887119",
+      "last_modified": "2013-08-14T22:07:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30371/30371.ACBW01000001-ACBW01000285.nuc.fsa",
+      "size": 3960582,
+      "etag": "800bbd0d06ff5cb32674fae2537981c6",
+      "last_modified": "2013-08-14T22:10:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30373/30373.ABXX02000001-ABXX02000036.nuc.fsa",
+      "size": 2350787,
+      "etag": "26a2d119ad96df8a6c70a34a4bf99d67",
+      "last_modified": "2013-08-14T22:11:40Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30749/30749.ABXY01000001-ABXY01000031.nuc.fsa",
+      "size": 2098636,
+      "etag": "fda835e755711f79dada7544ecbc7f9a",
+      "last_modified": "2013-08-14T22:20:02Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30751/30751.ABXB03000001-ABXB03000027.nuc.fsa",
+      "size": 2057358,
+      "etag": "cc9cf4f5d0b6e030e1f7973e34be3cad",
+      "last_modified": "2013-08-14T22:20:23Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/30757/30757.ACFY01000001-ACFY01000179.nuc.fsa",
+      "size": 4142448,
+      "etag": "e948d0026485b396f15c658ab94aa440",
+      "last_modified": "2013-08-14T22:20:46Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/31395/31395.AEHJ01000001-AEHJ01000035.nuc.fsa",
+      "size": 2685054,
+      "etag": "4aa866a79fb3e92d55982240e7bb266e",
+      "last_modified": "2013-08-14T22:30:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/31437/31437.ACHI01000001-ACHI01000140.nuc.fsa",
+      "size": 2434326,
+      "etag": "97e273411fb3bffc4ed820bc2cecca17",
+      "last_modified": "2013-08-14T22:34:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32047/32047.AP010888.nuc.fsa",
+      "size": 2425043,
+      "etag": "87a9e09ac1307a3ff40e3fca1512a25c",
+      "last_modified": "2013-08-14T23:06:33Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32049/32049.AP010889.nuc.fsa",
+      "size": 2876251,
+      "etag": "61786c0cc35dc7fa9003fc36a82774fb",
+      "last_modified": "2013-08-14T23:06:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32051/32051.AP010890.1-AP010892.1.nuc.fsa",
+      "size": 2449386,
+      "etag": "398f9bd240bcff288120c8b23986d982",
+      "last_modified": "2013-08-14T23:07:18Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32433/32433.ABZX01000001-ABZX01000104.nuc.fsa",
+      "size": 5589492,
+      "etag": "990e8e537c7cfc84fcdfe632916e640f",
+      "last_modified": "2013-08-14T23:09:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32435/32435.ACIC02000001-ACIC02000097.nuc.fsa",
+      "size": 6874913,
+      "etag": "56f37740421c7bfb0ced4735baf68c11",
+      "last_modified": "2013-08-14T23:09:57Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32437/32437.ABZY01000001-ABZY01000106.nuc.fsa",
+      "size": 5233602,
+      "etag": "04141db6e625308d347a36824c0f4fc9",
+      "last_modified": "2013-08-14T23:10:35Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32439/32439.ABZZ01000001-ABZZ01000204.nuc.fsa",
+      "size": 7142551,
+      "etag": "365c7f286287dc80f7e53154198a0339",
+      "last_modified": "2013-08-14T23:10:52Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32441/32441.ACIB02000001-ACIB02000017.nuc.fsa",
+      "size": 5202048,
+      "etag": "f8079b66062cafbec578fd51555d23e9",
+      "last_modified": "2013-08-14T23:11:31Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32443/32443.ACDR02000001-ACDR02000170.nuc.fsa",
+      "size": 5539004,
+      "etag": "f6c6f187332bfe9c606ecfd839ed4f59",
+      "last_modified": "2013-08-14T23:12:13Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32445/32445.ACAA01000001-ACAA01000121.nuc.fsa",
+      "size": 5683841,
+      "etag": "04c7a043e051ccbb4dc387c9d3f67cab",
+      "last_modified": "2013-08-14T23:12:53Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32447/32447.ACAB02000001-ACAB02000120.nuc.fsa",
+      "size": 6075642,
+      "etag": "5d0607d08b29df8ff552634c202f35b6",
+      "last_modified": "2013-08-14T23:13:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32449/32449.ACGA02000001-ACGA02000069.nuc.fsa",
+      "size": 7036585,
+      "etag": "96c5bc052709328fc1e2610e7331556c",
+      "last_modified": "2013-08-14T23:14:16Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32451/32451.ACDI02000001-ACDI02000045.nuc.fsa",
+      "size": 5632090,
+      "etag": "17011f8d3c386cf9db38d9933b403ddb",
+      "last_modified": "2013-08-14T23:15:03Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/32503/32503.ACII01000001-ACII01000200.nuc.fsa",
+      "size": 3890989,
+      "etag": "89bd5b21ae10c919456a1ed4f89deace",
+      "last_modified": "2013-08-14T23:28:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/33149/33149.GG688422.nuc.fsa",
+      "size": 1103115,
+      "etag": "afc9282e788af5b5931da5980654653c",
+      "last_modified": "2013-08-14T23:32:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38347/38347.ACPP01000001-ACPP01000064.nuc.fsa",
+      "size": 5303138,
+      "etag": "c3b850b5fe9cb57cd0d3f367972276fd",
+      "last_modified": "2013-08-15T00:07:10Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38349/38349.ACPQ01000001-ACPQ01000133.nuc.fsa",
+      "size": 6025313,
+      "etag": "7bb54d22f3b3da056e5d201c88eba934",
+      "last_modified": "2013-08-15T00:07:43Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38351/38351.ACPR01000001-ACPR01000068.nuc.fsa",
+      "size": 4980389,
+      "etag": "d4c3061d2758543ef1d0664b6d76c00d",
+      "last_modified": "2013-08-15T00:08:17Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38353/38353.ACPS01000001-ACPS01000099.nuc.fsa",
+      "size": 5483492,
+      "etag": "7f6885cf41417790582aad25ad36f622",
+      "last_modified": "2013-08-15T00:08:52Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38355/38355.ACPT01000001-ACPT01000062.nuc.fsa",
+      "size": 4532756,
+      "etag": "4067d90ee3f4881cc276018352be3991",
+      "last_modified": "2013-08-15T00:09:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38359/38359.ACPW01000001-ACPW01000074.nuc.fsa",
+      "size": 5423817,
+      "etag": "f12a3489f5d7c65be5d5803da75e68e9",
+      "last_modified": "2013-08-15T00:10:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38765/38765.ACRP01000001-ACRP01000189.nuc.fsa",
+      "size": 6514060,
+      "etag": "4af2a6ed08bfb983029bd66f9235400f",
+      "last_modified": "2013-08-15T00:26:18Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38767/38767.ACRQ01000001-ACRQ01000125.nuc.fsa",
+      "size": 5830024,
+      "etag": "a3d8f42636c2832c49929f1c3ccfda26",
+      "last_modified": "2013-08-15T00:26:57Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38771/38771.ACRS01000001-ACRS01000087.nuc.fsa",
+      "size": 6607044,
+      "etag": "ec762437e800890416d7b8586b09ee75",
+      "last_modified": "2013-08-15T00:27:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/38773/38773.ACRT01000001-ACRT01000186.nuc.fsa",
+      "size": 5550065,
+      "etag": "487c1159501f095ad073e60f88c16c21",
+      "last_modified": "2013-08-15T00:28:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39149/39149.FP929053.nuc.fsa",
+      "size": 3604772,
+      "etag": "e0371f857ca72ff4406f14ed38682366",
+      "last_modified": "2013-08-15T00:32:14Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39151/39151.FP929046.nuc.fsa",
+      "size": 3268088,
+      "etag": "253d584438e24edb787adbdfe1b3a799",
+      "last_modified": "2013-08-15T00:32:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39153/39153.FP929051.nuc.fsa",
+      "size": 2286648,
+      "etag": "b96bc9d626882085db50ca876e3c4143",
+      "last_modified": "2013-08-15T00:33:03Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39157/39157.FP929044.nuc.fsa",
+      "size": 2992546,
+      "etag": "bf51092c91d68d108dabf89648e31383",
+      "last_modified": "2013-08-15T00:33:53Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39159/39159.FP929042.nuc.fsa",
+      "size": 3400787,
+      "etag": "e54b8e79a22bca90e8e5c6762947f170",
+      "last_modified": "2013-08-15T00:34:15Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39161/39161.FP929043.nuc.fsa",
+      "size": 3760140,
+      "etag": "bae817c2f080695e63b72196df6c8a64",
+      "last_modified": "2013-08-15T00:34:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39165/39165.FP929049.nuc.fsa",
+      "size": 4212694,
+      "etag": "b16c363b5b0ab87f412d74abe88247f8",
+      "last_modified": "2013-08-15T00:35:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39167/39167.FP929054.nuc.fsa",
+      "size": 3820194,
+      "etag": "4acd2ab3ee6ecfcda27881f2a2aced61",
+      "last_modified": "2013-08-15T00:35:46Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39169/39169.FP929055.nuc.fsa",
+      "size": 3397456,
+      "etag": "b9f0cd5d6df0f8606dc9c4134df0d11b",
+      "last_modified": "2013-08-15T00:36:14Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39177/39177.FP929033.nuc.fsa",
+      "size": 6075836,
+      "etag": "05c9b519f9a88bf19f32d3ba95bdad16",
+      "last_modified": "2013-08-15T00:37:08Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39179/39179.FP929052.nuc.fsa",
+      "size": 2616204,
+      "etag": "e8152a70326ebd1c9650bf62b77eee63",
+      "last_modified": "2013-08-15T00:37:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39357/39357.ACTC01000001-ACTC01000158.nuc.fsa",
+      "size": 4678917,
+      "etag": "f8901fd08416b4ed8cfdc3b5bc7785a7",
+      "last_modified": "2013-08-15T00:39:27Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/39375/39375.ACTL01000001-ACTL01000045.nuc.fsa",
+      "size": 3121531,
+      "etag": "a2a500fdbe776bb35a44a787563a98fd",
+      "last_modified": "2013-08-15T00:43:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/40009/40009.ACWG01000001-ACWG01000085.nuc.fsa",
+      "size": 4657913,
+      "etag": "512dbadf407ac12b055cccfdd2890119",
+      "last_modified": "2013-08-15T00:59:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/40011/40011.ACWH01000001-ACWH01000042.nuc.fsa",
+      "size": 6659167,
+      "etag": "a3921edcca6ab15bcc65763db0a98e5a",
+      "last_modified": "2013-08-15T01:00:21Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/40013/40013.ACWI01000001-ACWI01000096.nuc.fsa",
+      "size": 5736689,
+      "etag": "208691370dea4c8f7c0645129e8f5ce9",
+      "last_modified": "2013-08-15T01:01:10Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/41951/41951.ADCJ01000001-ADCJ01000085.nuc.fsa",
+      "size": 5323946,
+      "etag": "074dfab14d5279dec444342a07705530",
+      "last_modified": "2013-08-15T01:32:11Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/41953/41953.ADCK01000001-ADCK01000226.nuc.fsa",
+      "size": 6418732,
+      "etag": "2b40090eb7f7dce28b516388404a8dbf",
+      "last_modified": "2013-08-15T01:32:44Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/41955/41955.ADCL01000001-ADCL01000171.nuc.fsa",
+      "size": 6566845,
+      "etag": "8f171c96be7ae2e86f2111c76dc00975",
+      "last_modified": "2013-08-15T01:33:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/41959/41959.ADCN01000001-ADCN01000086.nuc.fsa",
+      "size": 2451897,
+      "etag": "2b3b45cb5e0e0d28835a1f08fc44aa54",
+      "last_modified": "2013-08-15T01:34:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/42763/42763.ADKO01000001-ADKO01000117.nuc.fsa",
+      "size": 4874793,
+      "etag": "09856bf1fb0dba8ee40670a8f33a6798",
+      "last_modified": "2013-08-15T01:53:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/42769/42769.ADMO01000001-ADMO01000156.nuc.fsa",
+      "size": 6906682,
+      "etag": "823f6f37b95812d70bfae48b9255e247",
+      "last_modified": "2013-08-15T01:54:11Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/42771/42771.ADMP01000001-ADMP01000305.nuc.fsa",
+      "size": 6186563,
+      "etag": "1575a14e8e54c04f253bfac22a4e329d",
+      "last_modified": "2013-08-15T01:54:34Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/42773/42773.ADKP01000001-ADKP01000236.nuc.fsa",
+      "size": 6191606,
+      "etag": "9352882b3a3d4b3f36b9303f02bf7339",
+      "last_modified": "2013-08-15T01:55:00Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45861/45861.FP929038.nuc.fsa",
+      "size": 3581488,
+      "etag": "80b8737b8fc82adfed464bbb8677e189",
+      "last_modified": "2013-08-15T02:02:29Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45913/45913.FP929032.nuc.fsa",
+      "size": 3826117,
+      "etag": "c3cae048ce2865eab29708591264e635",
+      "last_modified": "2013-08-15T02:02:52Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45915/45915.FP929039.nuc.fsa",
+      "size": 3175132,
+      "etag": "a27dafe9dad11c3b36840e3f9db4f7e4",
+      "last_modified": "2013-08-15T02:03:13Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45917/45917.FP929041.nuc.fsa",
+      "size": 1999618,
+      "etag": "11a0075b6c08de2ca33cc85f9c7ad855",
+      "last_modified": "2013-08-15T02:03:39Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45919/45919.FP929059.nuc.fsa",
+      "size": 2883474,
+      "etag": "3b9e4387b0c3ed87fdf7a711165c586d",
+      "last_modified": "2013-08-15T02:04:02Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45953/45953.FP929050.nuc.fsa",
+      "size": 4357815,
+      "etag": "843b065105f1c8e5840fbf09f3c3db92",
+      "last_modified": "2013-08-15T02:04:24Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45961/45961.FP929045.nuc.fsa",
+      "size": 3376818,
+      "etag": "8b444da0de54e6d231d131c4b6db866c",
+      "last_modified": "2013-08-15T02:05:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/45963/45963.FP929034.nuc.fsa",
+      "size": 2424843,
+      "etag": "c2079dfa6c4d10a5b7f70fe62935d7ec",
+      "last_modified": "2013-08-15T02:06:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/46373/46373.ADLD01000001-ADLD01000018.nuc.fsa",
+      "size": 2900708,
+      "etag": "622d1081878a186f0ba845f10c4724a0",
+      "last_modified": "2013-08-15T02:09:53Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/46377/46377.ADLF01000001-ADLF01000032.nuc.fsa",
+      "size": 7193036,
+      "etag": "20995a592a28a36b0b8e1571f46da6f4",
+      "last_modified": "2013-08-15T02:11:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/46407/46407.ADLU01000001-ADLU01000143.nuc.fsa",
+      "size": 3907156,
+      "etag": "f11bcad14b92e1bc6726c1506efeb601",
+      "last_modified": "2013-08-15T02:18:48Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/46809/46809.AECU01000001-AECU01000249.nuc.fsa",
+      "size": 3017480,
+      "etag": "ff915427ce1db6f0509ce8b5f8055b3b",
+      "last_modified": "2013-08-15T02:26:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/48509/48509.AFBM01000001-AFBM01000034.nuc.fsa",
+      "size": 3813762,
+      "etag": "49a7759f7485e34c2ea885e21e3575cf",
+      "last_modified": "2013-08-15T03:16:50Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/48511/48511.AFBN01000001-AFBN01000117.nuc.fsa",
+      "size": 4418970,
+      "etag": "1e6393abe6c91336d909a88e16189543",
+      "last_modified": "2013-08-15T03:17:33Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/50511/50511.AEES01000001-AEES01000085.nuc.fsa",
+      "size": 2524525,
+      "etag": "9fc4bfdd7beb136af40c26c0b345524c",
+      "last_modified": "2013-08-15T04:14:58Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/51077/51077.CP002743.nuc.fsa",
+      "size": 2366390,
+      "etag": "28aa9d4b40c29d903a3f3cf5e7597dcd",
+      "last_modified": "2013-08-15T04:25:38Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/51373/51373.AEEQ01000001-AEEQ01000024.nuc.fsa",
+      "size": 2680804,
+      "etag": "bd9aa9d31849134a0a9d42e47b6267cc",
+      "last_modified": "2013-08-15T04:26:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/52085/52085.AGWI01000001-AGWI01000042.nuc.fsa",
+      "size": 1937178,
+      "etag": "982a1ee783bfa521a3884646464d847a",
+      "last_modified": "2013-08-15T04:35:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/54031/54031.AENZ01000001-AENZ01000086.nuc.fsa",
+      "size": 3530828,
+      "etag": "3fc8384980f110be3ba3482d0585b7b4",
+      "last_modified": "2013-08-15T05:44:59Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64801/64801.AGXF01000001-AGXF01000027.nuc.fsa",
+      "size": 5573601,
+      "etag": "44dbc204e1afcef558ef2b22d5644233",
+      "last_modified": "2013-08-15T06:08:55Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64803/64803.AGXG01000001-AGXG01000171.nuc.fsa",
+      "size": 7829546,
+      "etag": "35adebd95468808073efbda51ebf9adf",
+      "last_modified": "2013-08-15T06:09:42Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64805/64805.AGXH01000001-AGXH01000094.nuc.fsa",
+      "size": 6121763,
+      "etag": "f5ca3af95be2efbb9463ba3374dbe362",
+      "last_modified": "2013-08-15T06:10:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64807/64807.AGXJ01000001-AGXJ01000110.nuc.fsa",
+      "size": 6109976,
+      "etag": "6f18b412899933f26bbf9023738558bf",
+      "last_modified": "2013-08-15T06:11:28Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64809/64809.AGXI01000001-AGXI01000047.nuc.fsa",
+      "size": 5482451,
+      "etag": "cc62c3699c7a2470c3c865b5ae5e741a",
+      "last_modified": "2013-08-15T06:12:25Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64811/64811.AGXK01000001-AGXK01000035.nuc.fsa",
+      "size": 5317176,
+      "etag": "863aa3d4f6ffeb7060689ce980af9e36",
+      "last_modified": "2013-08-15T06:13:19Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64813/64813.AGXL01000001-AGXL01000035.nuc.fsa",
+      "size": 5305169,
+      "etag": "734f01841f25b0c2c2f28721cf74ba3b",
+      "last_modified": "2013-08-15T06:14:09Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64815/64815.AGXO01000001-AGXO01000025.nuc.fsa",
+      "size": 5370432,
+      "etag": "7184c39a5b73097bedd7d9d74c1bc40c",
+      "last_modified": "2013-08-15T06:14:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64817/64817.AGXP01000001-AGXP01000059.nuc.fsa",
+      "size": 5367486,
+      "etag": "2951cff12cf679f8340781b4320ecd1e",
+      "last_modified": "2013-08-15T06:15:42Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64819/64819.AGXM01000001-AGXM01000024.nuc.fsa",
+      "size": 5507368,
+      "etag": "7197741eabf2c56f967a9ffceb1d2d32",
+      "last_modified": "2013-08-15T06:16:30Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64821/64821.AGXN01000001-AGXN01000035.nuc.fsa",
+      "size": 5524977,
+      "etag": "01bc6d6fcd660ec18d732b3e7c13b905",
+      "last_modified": "2013-08-15T06:17:16Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64823/64823.AGXS01000001-AGXS01000035.nuc.fsa",
+      "size": 5806820,
+      "etag": "caef8f5225e179b0c7a7b67abf7ae145",
+      "last_modified": "2013-08-15T06:18:04Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64825/64825.AGXT01000001-AGXT01000047.nuc.fsa",
+      "size": 8017616,
+      "etag": "2105f98ff17fb4f088544ea98cf7de50",
+      "last_modified": "2013-08-15T06:18:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64827/64827.AGXU01000001-AGXU01000067.nuc.fsa",
+      "size": 7096220,
+      "etag": "d4ad78132084520e87b5978cf5792f5b",
+      "last_modified": "2013-08-15T06:19:42Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64829/64829.AGXV01000001-AGXV01000056.nuc.fsa",
+      "size": 5885224,
+      "etag": "e54e839e5dc5477a8cbe71cbdb512fc6",
+      "last_modified": "2013-08-15T06:20:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64831/64831.AGXW01000001-AGXW01000016.nuc.fsa",
+      "size": 5184638,
+      "etag": "c266bab223e5fbdc92d5b26b1b06534f",
+      "last_modified": "2013-08-15T06:21:20Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64833/64833.AGXX01000001-AGXX01000060.nuc.fsa",
+      "size": 5004254,
+      "etag": "c784ce9717f77e13fac398371ca4574e",
+      "last_modified": "2013-08-15T06:22:06Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64835/64835.AGXY01000001-AGXY01000051.nuc.fsa",
+      "size": 4978540,
+      "etag": "3814130609e1894dbaff58288fa923ee",
+      "last_modified": "2013-08-15T06:22:51Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64837/64837.AGXZ01000001-AGXZ01000041.nuc.fsa",
+      "size": 4987059,
+      "etag": "5541f07a986d25c54b2d03e57e96a907",
+      "last_modified": "2013-08-15T06:23:38Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64839/64839.AGXE01000001-AGXE01000041.nuc.fsa",
+      "size": 6162420,
+      "etag": "1b4f7e73fd64788604e4ecb123c4020d",
+      "last_modified": "2013-08-15T06:24:25Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64883/64883.AGZM01000001-AGZM01000023.nuc.fsa",
+      "size": 5143188,
+      "etag": "94044b9614ee7f2248e257b9cc50fc7c",
+      "last_modified": "2013-08-15T06:25:54Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64885/64885.AGZN01000001-AGZN01000052.nuc.fsa",
+      "size": 5418664,
+      "etag": "2c0db2251f2ab3d145127e7cc515ea46",
+      "last_modified": "2013-08-15T06:26:41Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64887/64887.AGZO01000001-AGZO01000050.nuc.fsa",
+      "size": 6808633,
+      "etag": "00bac0cf06ed07b5c02b1df76285e911",
+      "last_modified": "2013-08-15T06:27:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64889/64889.AGZP01000001-AGZP01000037.nuc.fsa",
+      "size": 4695250,
+      "etag": "b630074a259bf45fcc547db384fa8ef4",
+      "last_modified": "2013-08-15T06:28:21Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64891/64891.AGZQ01000001-AGZQ01000037.nuc.fsa",
+      "size": 5004649,
+      "etag": "164feae3db9f7219fe524838ae5082fb",
+      "last_modified": "2013-08-15T06:29:09Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/64893/64893.AJPU01000001-AJPU01000038.nuc.fsa",
+      "size": 4527463,
+      "etag": "4dbdf7a315d7e7e5f6f58a9a1381a9dd",
+      "last_modified": "2013-08-15T06:29:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/71525/71525.AGXQ01000001-AGXQ01000042.nuc.fsa",
+      "size": 5619922,
+      "etag": "747ac4d5af3ddb94ad0024956876acf1",
+      "last_modified": "2013-08-15T06:48:48Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/71527/71527.AGXR01000001-AGXR01000043.nuc.fsa",
+      "size": 5452505,
+      "etag": "117982c127868cd223a925035638cefe",
+      "last_modified": "2013-08-15T06:49:32Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/71529/71529.ALOB01000001-ALOB01000025.nuc.fsa",
+      "size": 5509736,
+      "etag": "0087493f8a5f2f671e15eb7034f51af0",
+      "last_modified": "2013-08-15T06:50:17Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/78563/78563.ALJM01000001-ALJM01000052.nuc.fsa",
+      "size": 2704423,
+      "etag": "99d0b8a183e623bd8c674e11003620ec",
+      "last_modified": "2013-08-15T07:01:26Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/89645/89645.AJTM01000001-AJTM01000062.nuc.fsa",
+      "size": 2610708,
+      "etag": "7b7c6a143db3b0959aa4f2bd971a9eba",
+      "last_modified": "2013-08-15T08:03:37Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/89647/89647.AJTF01000001-AJTF01000171.nuc.fsa",
+      "size": 2756258,
+      "etag": "907f64fae03d483185ca913d1317b10e",
+      "last_modified": "2013-08-15T08:03:56Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/89649/89649.AJTI01000001-AJTI01000131.nuc.fsa",
+      "size": 2575656,
+      "etag": "c584653dfd0b3cda57e99b457d369f7f",
+      "last_modified": "2013-08-15T08:04:16Z",
+      "sha256": null,
+      "downloaded_at": null
+    },
+    {
+      "key": "reference_genomes/89651/89651.AJTJ01000001-AJTJ01000141.nuc.fsa",
+      "size": 2690543,
+      "etag": "5500807a9f763215c85fc557413e34cd",
+      "last_modified": "2013-08-15T08:04:35Z",
+      "sha256": null,
+      "downloaded_at": null
+    }
+  ],
+  "history": [
+    {
+      "synced_at": "2026-12-04T03:39:02.167156Z",
+      "spec_sha256": "78d93ad6d0b465dca00ed531c290a4bb28272619b157f68ffb77704164f26cc8",
+      "tooling": {
+        "hmp_project": "0.1.0",
+        "python": "3.15.2",
+        "provider": {
+          "type": "s3",
+          "bucket": "human-microbiome-project",
+          "region": "us-west-2",
+          "anonymous": true,
+          "boto3": "1.43.92"
+        }
+      },
+      "files": 146,
+      "bytes": 641032979,
+      "added": [
+        "reference_genomes/18147/18147.AAVO02000001-AAVO02000062.nuc.fsa",
+        "reference_genomes/18153/18153.AAVP02000001-AAVP02000064.nuc.fsa",
+        "reference_genomes/18155/18155.AAXA02000001-AAXA02000016.nuc.fsa",
+        "reference_genomes/18157/18157.AAXB02000001-AAXB02000052.nuc.fsa",
+        "reference_genomes/18159/18159.AAVL02000001-AAVL02000038.nuc.fsa",
+        "reference_genomes/18163/18163.AAVM02000001-AAVM02000021.nuc.fsa",
+        "reference_genomes/18177/18177.ACEP01000001-ACEP01000175.nuc.fsa",
+        "reference_genomes/18179/18179.AAYG02000001-AAYG02000043.nuc.fsa",
+        "reference_genomes/18187/18187.ABEY02000001-ABEY02000032.nuc.gbk",
+        "reference_genomes/18191/18191.AAXF02000001-AAXF02000054.nuc.fsa",
+        "reference_genomes/18193/18193.AAXE02000001-AAXE02000118.nuc.fsa",
+        "reference_genomes/18195/18195.AAYH02000001-AAYH02000049.nuc.fsa",
+        "reference_genomes/18197/18197.AAXD02000001-AAXD02000074.nuc.fsa",
+        "reference_genomes/18199/18199.ACOP02000001-ACOP02000115.nuc.fsa",
+        "reference_genomes/18203/18203.ABED02000001-ABED02000029.nuc.fsa",
+        "reference_genomes/18921/18921.ABCA03000001-ABCA03000055.nuc.fsa",
+        "reference_genomes/18927/18927.ABAW02000001-ABAW02000025.nuc.fsa",
+        "reference_genomes/19655/19655.ABFK02000001-ABFK02000020.nuc.fsa",
+        "reference_genomes/19859/19859.ABFZ02000001-ABFZ02000023.nuc.fsa",
+        "reference_genomes/20521/20521.ABIY02000001-ABIY02000135.nuc.fsa",
+        "reference_genomes/20523/20523.ABJL02000001-ABJL02000008.nuc.fsa",
+        "reference_genomes/20525/20525.ABVR01000001-ABVR01000046.nuc.fsa",
+        "reference_genomes/20555/20555.ABIX02000001-ABIX02000002.nuc.fsa",
+        "reference_genomes/20557/20557.ABOU02000001-ABOU02000062.nuc.fsa",
+        "reference_genomes/27823/27823.ABXI02000001-ABXI02000138.nuc.fsa",
+        "reference_genomes/27825/27825.ABVQ01000001-ABVQ01000037.nuc.fsa",
+        "reference_genomes/27827/27827.ABVO01000001-ABVO01000070.nuc.fsa",
+        "reference_genomes/27829/27829.ABQC02000001-ABQC02000025.nuc.fsa",
+        "reference_genomes/27831/27831.ABWZ01000001-ABWZ01000121.nuc.fsa",
+        "reference_genomes/29259/29259.ACCG02000001-ACCG02000117.nuc.fsa",
+        "reference_genomes/29261/29261.ABYS02000001-ABYS02000017.nuc.fsa",
+        "reference_genomes/29269/29269.ABYT01000001-ABYT01000161.nuc.fsa",
+        "reference_genomes/30005/30005.ABYJ02000001-ABYJ02000409.nuc.fsa",
+        "reference_genomes/30007/30007.ABYH01000001-ABYH01000527.nuc.fsa",
+        "reference_genomes/30027/30027.ACCH01000001-ACCH01000525.nuc.fsa",
+        "reference_genomes/30055/30055.ABQP01000001-ABQP01000033.nuc.fsa",
+        "reference_genomes/30065/30065.ABQQ01000001-ABQQ01000055.nuc.fsa",
+        "reference_genomes/30371/30371.ACBW01000001-ACBW01000285.nuc.fsa",
+        "reference_genomes/30373/30373.ABXX02000001-ABXX02000036.nuc.fsa",
+        "reference_genomes/30749/30749.ABXY01000001-ABXY01000031.nuc.fsa",
+        "reference_genomes/30751/30751.ABXB03000001-ABXB03000027.nuc.fsa",
+        "reference_genomes/30757/30757.ACFY01000001-ACFY01000179.nuc.fsa",
+        "reference_genomes/31395/31395.AEHJ01000001-AEHJ01000035.nuc.fsa",
+        "reference_genomes/31437/31437.ACHI01000001-ACHI01000140.nuc.fsa",
+        "reference_genomes/32047/32047.AP010888.nuc.fsa",
+        "reference_genomes/32049/32049.AP010889.nuc.fsa",
+        "reference_genomes/32051/32051.AP010890.1-AP010892.1.nuc.fsa",
+        "reference_genomes/32433/32433.ABZX01000001-ABZX01000104.nuc.fsa",
+        "reference_genomes/32435/32435.ACIC02000001-ACIC02000097.nuc.fsa",
+        "reference_genomes/32437/32437.ABZY01000001-ABZY01000106.nuc.fsa",
+        "reference_genomes/32439/32439.ABZZ01000001-ABZZ01000204.nuc.fsa",
+        "reference_genomes/32441/32441.ACIB02000001-ACIB02000017.nuc.fsa",
+        "reference_genomes/32443/32443.ACDR02000001-ACDR02000170.nuc.fsa",
+        "reference_genomes/32445/32445.ACAA01000001-ACAA01000121.nuc.fsa",
+        "reference_genomes/32447/32447.ACAB02000001-ACAB02000120.nuc.fsa",
+        "reference_genomes/32449/32449.ACGA02000001-ACGA02000069.nuc.fsa",
+        "reference_genomes/32451/32451.ACDI02000001-ACDI02000045.nuc.fsa",
+        "reference_genomes/32503/32503.ACII01000001-ACII01000200.nuc.fsa",
+        "reference_genomes/33149/33149.GG688422.nuc.fsa",
+        "reference_genomes/38347/38347.ACPP01000001-ACPP01000064.nuc.fsa",
+        "reference_genomes/38349/38349.ACPQ01000001-ACPQ01000133.nuc.fsa",
+        "reference_genomes/38351/38351.ACPR01000001-ACPR01000068.nuc.fsa",
+        "reference_genomes/38353/38353.ACPS01000001-ACPS01000099.nuc.fsa",
+        "reference_genomes/38355/38355.ACPT01000001-ACPT01000062.nuc.fsa",
+        "reference_genomes/38359/38359.ACPW01000001-ACPW01000074.nuc.fsa",
+        "reference_genomes/38765/38765.ACRP01000001-ACRP01000189.nuc.fsa",
+        "reference_genomes/38767/38767.ACRQ01000001-ACRQ01000125.nuc.fsa",
+        "reference_genomes/38771/38771.ACRS01000001-ACRS01000087.nuc.fsa",
+        "reference_genomes/38773/38773.ACRT01000001-ACRT01000186.nuc.fsa",
+        "reference_genomes/39149/39149.FP929053.nuc.fsa",
+        "reference_genomes/39151/39151.FP929046.nuc.fsa",
+        "reference_genomes/39153/39153.FP929051.nuc.fsa",
+        "reference_genomes/39157/39157.FP929044.nuc.fsa",
+        "reference_genomes/39159/39159.FP929042.nuc.fsa",
+        "reference_genomes/39161/39161.FP929043.nuc.fsa",
+        "reference_genomes/39165/39165.FP929049.nuc.fsa",
+        "reference_genomes/39167/39167.FP929054.nuc.fsa",
+        "reference_genomes/39169/39169.FP929055.nuc.fsa",
+        "reference_genomes/39177/39177.FP929033.nuc.fsa",
+        "reference_genomes/39179/39179.FP929052.nuc.fsa",
+        "reference_genomes/39357/39357.ACTC01000001-ACTC01000158.nuc.fsa",
+        "reference_genomes/39375/39375.ACTL01000001-ACTL01000045.nuc.fsa",
+        "reference_genomes/40009/40009.ACWG01000001-ACWG01000085.nuc.fsa",
+        "reference_genomes/40011/40011.ACWH01000001-ACWH01000042.nuc.fsa",
+        "reference_genomes/40013/40013.ACWI01000001-ACWI01000096.nuc.fsa",
+        "reference_genomes/41951/41951.ADCJ01000001-ADCJ01000085.nuc.fsa",
+        "reference_genomes/41953/41953.ADCK01000001-ADCK01000226.nuc.fsa",
+        "reference_genomes/41955/41955.ADCL01000001-ADCL01000171.nuc.fsa",
+        "reference_genomes/41959/41959.ADCN01000001-ADCN01000086.nuc.fsa",
+        "reference_genomes/42763/42763.ADKO01000001-ADKO01000117.nuc.fsa",
+        "reference_genomes/42769/42769.ADMO01000001-ADMO01000156.nuc.fsa",
+        "reference_genomes/42771/42771.ADMP01000001-ADMP01000305.nuc.fsa",
+        "reference_genomes/42773/42773.ADKP01000001-ADKP01000236.nuc.fsa",
+        "reference_genomes/45861/45861.FP929038.nuc.fsa",
+        "reference_genomes/45913/45913.FP929032.nuc.fsa",
+        "reference_genomes/45915/45915.FP929039.nuc.fsa",
+        "reference_genomes/45917/45917.FP929041.nuc.fsa",
+        "reference_genomes/45919/45919.FP929059.nuc.fsa",
+        "reference_genomes/45953/45953.FP929050.nuc.fsa",
+        "reference_genomes/45961/45961.FP929045.nuc.fsa",
+        "reference_genomes/45963/45963.FP929034.nuc.fsa",
+        "reference_genomes/46373/46373.ADLD01000001-ADLD01000018.nuc.fsa",
+        "reference_genomes/46377/46377.ADLF01000001-ADLF01000032.nuc.fsa",
+        "reference_genomes/46407/46407.ADLU01000001-ADLU01000143.nuc.fsa",
+        "reference_genomes/46809/46809.AECU01000001-AECU01000249.nuc.fsa",
+        "reference_genomes/48509/48509.AFBM01000001-AFBM01000034.nuc.fsa",
+        "reference_genomes/48511/48511.AFBN01000001-AFBN01000117.nuc.fsa",
+        "reference_genomes/50511/50511.AEES01000001-AEES01000085.nuc.fsa",
+        "reference_genomes/51077/51077.CP002743.nuc.fsa",
+        "reference_genomes/51373/51373.AEEQ01000001-AEEQ01000024.nuc.fsa",
+        "reference_genomes/52085/52085.AGWI01000001-AGWI01000042.nuc.fsa",
+        "reference_genomes/54031/54031.AENZ01000001-AENZ01000086.nuc.fsa",
+        "reference_genomes/64801/64801.AGXF01000001-AGXF01000027.nuc.fsa",
+        "reference_genomes/64803/64803.AGXG01000001-AGXG01000171.nuc.fsa",
+        "reference_genomes/64805/64805.AGXH01000001-AGXH01000094.nuc.fsa",
+        "reference_genomes/64807/64807.AGXJ01000001-AGXJ01000110.nuc.fsa",
+        "reference_genomes/64809/64809.AGXI01000001-AGXI01000047.nuc.fsa",
+        "reference_genomes/64811/64811.AGXK01000001-AGXK01000035.nuc.fsa",
+        "reference_genomes/64813/64813.AGXL01000001-AGXL01000035.nuc.fsa",
+        "reference_genomes/64815/64815.AGXO01000001-AGXO01000025.nuc.fsa",
+        "reference_genomes/64817/64817.AGXP01000001-AGXP01000059.nuc.fsa",
+        "reference_genomes/64819/64819.AGXM01000001-AGXM01000024.nuc.fsa",
+        "reference_genomes/64821/64821.AGXN01000001-AGXN01000035.nuc.fsa",
+        "reference_genomes/64823/64823.AGXS01000001-AGXS01000035.nuc.fsa",
+        "reference_genomes/64825/64825.AGXT01000001-AGXT01000047.nuc.fsa",
+        "reference_genomes/64827/64827.AGXU01000001-AGXU01000067.nuc.fsa",
+        "reference_genomes/64829/64829.AGXV01000001-AGXV01000056.nuc.fsa",
+        "reference_genomes/64831/64831.AGXW01000001-AGXW01000016.nuc.fsa",
+        "reference_genomes/64833/64833.AGXX01000001-AGXX01000060.nuc.fsa",
+        "reference_genomes/64835/64835.AGXY01000001-AGXY01000051.nuc.fsa",
+        "reference_genomes/64837/64837.AGXZ01000001-AGXZ01000041.nuc.fsa",
+        "reference_genomes/64839/64839.AGXE01000001-AGXE01000041.nuc.fsa",
+        "reference_genomes/64883/64883.AGZM01000001-AGZM01000023.nuc.fsa",
+        "reference_genomes/64885/64885.AGZN01000001-AGZN01000052.nuc.fsa",
+        "reference_genomes/64887/64887.AGZO01000001-AGZO01000050.nuc.fsa",
+        "reference_genomes/64889/64889.AGZP01000001-AGZP01000037.nuc.fsa",
+        "reference_genomes/64891/64891.AGZQ01000001-AGZQ01000037.nuc.fsa",
+        "reference_genomes/64893/64893.AJPU01000001-AJPU01000038.nuc.fsa",
+        "reference_genomes/71525/71525.AGXQ01000001-AGXQ01000042.nuc.fsa",
+        "reference_genomes/71527/71527.AGXR01000001-AGXR01000043.nuc.fsa",
+        "reference_genomes/71529/71529.ALOB01000001-ALOB01000025.nuc.fsa",
+        "reference_genomes/78563/78563.ALJM01000001-ALJM01000052.nuc.fsa",
+        "reference_genomes/89645/89645.AJTM01000001-AJTM01000062.nuc.fsa",
+        "reference_genomes/89647/89647.AJTF01000001-AJTF01000171.nuc.fsa",
+        "reference_genomes/89649/89649.AJTI01000001-AJTI01000131.nuc.fsa",
+        "reference_genomes/89651/89651.AJTJ01000001-AJTJ01000141.nuc.fsa"
+      ],
+      "changed": [],
+      "removed": [],
+      "downloaded": []
+    }
+  ]
+}

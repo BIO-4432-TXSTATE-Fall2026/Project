@@ -1,11 +1,11 @@
 # `hmp-stool-target.tsv`
 
-The genome list behind the proposed spec `reference/hmp-stool-target`: HMP reference
-genomes of ten abundant stool genera, from which the catalog would build TR loci for the
+The genome list behind the spec `reference/hmp-stool-target`: HMP reference
+genomes of ten abundant stool genera, from which the catalog builds TR loci for the
 stool within- versus between-subject test. It parallels
 [`reference/hmp-target`](../../manifests/reference/hmp-target.md), which covers only oral
-genera. Nothing is in `manifests/` yet: the genus set awaits approval, and the spec is made
-only by the command below.
+genera. The user approved the ten genera on 2026-12-03, and the spec was made with the
+command below (see [`hmp-stool-target.md`](../../manifests/reference/hmp-stool-target.md)).
 
 Rebuild the table, never by hand. `list.json` is a copy of the bucket's
 `reference_genomes/list.json` (see [`hmp-list.md`](../../manifests/reference/hmp-list.md)):
