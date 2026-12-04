@@ -6,6 +6,43 @@ differ. The library is `src/python/hmp_project/entropy/`; its thresholds are in
 `params.py` and are repeated as `entropy_*` params in `nextflow.config`, which a test keeps
 equal.
 
+## What the method needs
+
+The claim is that the method detects taxa whose TR allele distribution is shared across
+samples, as expected of a common external source such as a reagent lot, rather than specific
+to each host. It does not identify contaminants with certainty: there are no hard contaminant
+labels to train or validate on. This section explains how the results are read; it changes no
+threshold, class or test below.
+
+Two kinds of diversity are separate:
+
+- **Across species.** A kit's contaminants are a community of many genera. This does not
+  matter here: TR loci are species-specific, so each genus is its own test.
+- **Within a species.** Whether one reagent lot holds one strain of a contaminant species or
+  several is not well known. The method does not assume one strain.
+
+What it needs is that a contaminant is the same in every sample. Samples extracted with one
+lot receive roughly the same mix, one strain or several, so their allele distributions agree
+across samples even when each sample's own distribution is diverse. A genuine taxon differs
+from host to host, because each person carries their own strains. The between-sample metrics
+(`jsd_excess`, `p_perm`) test this property. The within-sample metrics (`within_excess`,
+`within_median`) do not: a contaminant made of several strains is diverse within each sample
+and would read as genuine.
+
+Assumptions:
+
+- **Samples in one batch share a reagent lot.** Different lots carry different mixes, which
+  shows as batch structure, the subject of H2.
+- **Genuine strains are host-specific.** Hosts that share a strain (family members, an
+  outbreak, a widespread lineage) would look like a common source.
+- **Depth is enough to tell a shared mix from per-host strains.** A mix of several strains
+  drawn at a few reads per locus has noisy allele frequencies, so this takes more reads than
+  telling one strain from many.
+
+Not yet tested: the spike-ins and the real clones (the isolates and *S. bongori*) are each one
+strain shared by every sample, the easy case of a common source. A shared mix of several
+strains has not been tested.
+
 ## Pre-registration
 
 The thresholds below were fixed before any tongue, stool or Salter result was seen. They
