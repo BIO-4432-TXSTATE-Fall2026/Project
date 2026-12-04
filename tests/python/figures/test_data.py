@@ -135,7 +135,8 @@ def test_format_prints_negative_zero_unsigned():
 def _ladder(rows: list[dict]) -> pd.DataFrame:
     base = {"analysis": "arm", "arm": "", "arm_b": np.nan, "depth": 0, "loci": "selected",
             "binned": "false", "median_jsd_excess": np.nan, "frac_p05": np.nan,
-            "p_acat": np.nan, "n_measurable": np.nan, "auc": np.nan, "auc_lo": np.nan, "auc_hi": np.nan}  # fmt: skip
+            "p_acat": np.nan, "n_measurable": np.nan, "auc": np.nan, "auc_lo": np.nan,
+            "auc_hi": np.nan}  # fmt: skip
     return pd.DataFrame([{**base, **row} for row in rows])
 
 
@@ -369,6 +370,6 @@ def test_isolate_facet_draws_its_points():
     fig = plots.draw_entropy_by_length(
         data.entropy_by_length(pd.DataFrame(rows), "rep_length"), "x"
     )
-    isolate = next(ax for ax in fig.axes if ax.get_title().startswith("isolate"))
+    isolate = next(ax for ax in fig.axes if ax.get_title("left").startswith("isolate"))
     assert len(isolate.collections) == 1
     assert "isolate" in [t.get_text() for t in fig.legends[0].get_texts()]
