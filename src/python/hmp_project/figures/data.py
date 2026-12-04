@@ -10,6 +10,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hmp_project.entropy.stutter import LENGTH_BINS
+from hmp_project.explore.summary import CONDITIONAL
+
 GENUINE = "genuine"
 CLONE = "clone"
 BONGORI = "*S. bongori* (clone)"
@@ -209,3 +212,197 @@ def h2_pcoa(pcoa: pd.DataFrame, h2: pd.DataFrame, test: str) -> pd.DataFrame:
     out = rows[["sample", "group", "stratum", "pc1", "pc2", "pc1_share", "pc2_share"]].copy()
     out["stratum"] = out["stratum"].map(site_name)
     return out.assign(r2=stat["r2"], p=stat["p"], n=stat["n"]).reset_index(drop=True)
+
+
+ARMS = ("shared_single", "shared_mix", "per_host", "no_spike")
+LADDER_COLUMNS = [
+    "analysis", "arm", "arm_b", "depth", "median_jsd_excess", "frac_p05", "p_acat",
+    "auc", "auc_lo", "auc_hi",
+]  # fmt: skip
+
+
+def ladder_rows(ladder: pd.DataFrame, loci: str = "selected") -> pd.DataFrame:
+    """The ``arm``, ``contrast`` and ``background`` rows of one locus set, unbinned.
+
+    Columns are :data:`LADDER_COLUMNS`, sorted by analysis, arm and depth.
+    """
+    keep = (ladder["loci"] == loci) & ~_flag(ladder["binned"])
+    rows = ladder[keep & ladder["analysis"].isin(["arm", "contrast", "background"])].copy()
+    for column in LADDER_COLUMNS:
+        if column not in rows:
+            rows[column] = np.nan
+    rows["depth"] = pd.to_numeric(rows["depth"], errors="coerce")
+    rows = rows[LADDER_COLUMNS].sort_values(["analysis", "arm", "arm_b", "depth"], kind="stable")
+    return rows.reset_index(drop=True)
+
+
+def ladder_background(rows: pd.DataFrame) -> float | None:
+    """The ``no_spike`` background's median JSD excess, or None if it was not measured."""
+    values = pd.to_numeric(
+        rows.loc[rows["analysis"] == "background", "median_jsd_excess"], errors="coerce"
+    ).dropna()
+    return float(values.iloc[0]) if len(values) else None
+
+
+def candidate_limit(rows: pd.DataFrame, alpha: float) -> int | None:
+    """The lowest depth (> 0) where ``per_host`` is detected and ``shared_mix`` is not.
+
+    Detected means ``p_acat < alpha`` and ``median_jsd_excess > 0`` in the ``arm`` rows. A
+    missing ``shared_mix`` row or a missing value counts as not detected. A candidate only:
+    the criteria are not frozen. None when no depth qualifies.
+    """
+    arms = rows[(rows["analysis"] == "arm") & (rows["depth"] > 0)]
+
+    def detected(arm: str) -> set[int]:
+        part = arms[arms["arm"] == arm]
+        p = pd.to_numeric(part["p_acat"], errors="coerce")
+        m = pd.to_numeric(part["median_jsd_excess"], errors="coerce")
+        return {int(d) for d in part.loc[(p < alpha) & (m > 0), "depth"]}
+
+    depths = sorted(detected("per_host") - detected("shared_mix"))
+    return depths[0] if depths else None
+
+
+def subjects_pairs(pairs: pd.DataFrame, subjects: pd.DataFrame) -> pd.DataFrame:
+    """Per-pair ``jsd_excess`` medians, within and between subjects, with each genus's test.
+
+    A pair's value is the median over the loci both samples share, as ``subjects.py`` does.
+    Columns: ``site``, ``genus``, ``sample_a``, ``sample_b``, ``same_subject``, ``value``,
+    ``auc`` and ``p_subject_perm`` (from the ``jsd_excess`` row of ``subjects``), sorted by
+    site, descending ``auc`` and genus. The pooled ``genus = all`` rows are left out.
+    """
+    rows = pairs.assign(same_subject=_flag(pairs["same_subject"])).dropna(subset=["jsd_excess"])
+    rows = rows[rows["genus"] != "all"]
+    out = (
+        rows.groupby(["site", "genus", "sample_a", "sample_b"], sort=False)
+        .agg(same_subject=("same_subject", "first"), value=("jsd_excess", "median"))
+        .reset_index()
+    )
+    stats = subjects[(subjects["metric"] == "jsd_excess") & (subjects["genus"] != "all")]
+    out = out.merge(
+        stats[["site", "genus", "auc", "p_subject_perm"]], on=["site", "genus"], how="left"
+    )
+    out["_auc"] = out["auc"].fillna(-1.0)
+    out = out.sort_values(
+        ["site", "_auc", "genus", "same_subject"], ascending=[True, False, True, False],
+        kind="stable",
+    )  # fmt: skip
+    return out.drop(columns="_auc").reset_index(drop=True)
+
+
+POINT_COLUMNS = ["kind", "source", "class", "by_construction", "x", "y", "n"]
+
+
+def entropy_by_length(points: pd.DataFrame, x: str, n_bins: int = 8) -> pd.DataFrame:
+    """``chao_shen_units`` against ``x`` (``rep_length`` or ``modal_allele``), plus the null.
+
+    ``kind = point`` rows are the finite (x, y) pairs; ``kind = null_median`` rows are the
+    median ``within_null`` in ``n_bins`` equal-width bins of ``x`` per source (bins with fewer
+    than three points are dropped), at the bin's median ``x``, with ``n`` points. Columns are
+    :data:`POINT_COLUMNS`.
+    """
+    rows = points.assign(
+        x=pd.to_numeric(points[x], errors="coerce"),
+        y=pd.to_numeric(points["chao_shen_units"], errors="coerce"),
+        null=pd.to_numeric(points["within_null"], errors="coerce"),
+    )
+    rows["by_construction"] = pd.to_numeric(rows["by_construction"], errors="coerce").fillna(0)
+    rows = rows[np.isfinite(rows["x"])]
+    point = rows[np.isfinite(rows["y"])]
+    frames = [point.assign(kind="point", n=1)[POINT_COLUMNS]]
+    for source, group in rows.dropna(subset=["null"]).groupby("source", sort=True):
+        if group["x"].nunique() < 2:
+            continue
+        edges = np.linspace(group["x"].min(), group["x"].max(), n_bins + 1)
+        cut = pd.cut(group["x"], edges, include_lowest=True)
+        for _, part in group.groupby(cut, observed=True):
+            if len(part) >= 3:
+                frames.append(
+                    pd.DataFrame(
+                        [
+                            {
+                                "kind": "null_median",
+                                "source": source,
+                                "class": "",
+                                "by_construction": part["by_construction"].max(),
+                                "x": part["x"].median(),
+                                "y": part["null"].median(),
+                                "n": len(part),
+                            }
+                        ]
+                    )
+                )
+    out = pd.concat(frames, ignore_index=True)
+    out["by_construction"] = out["by_construction"].astype(int)
+    return out[POINT_COLUMNS]
+
+
+PANEL_FEATURES = ("rep_length", "motif_length", "purity", "rep_over_motif", "motif_gc")
+
+
+def panel_ecdf(panel: pd.DataFrame) -> pd.DataFrame:
+    """Per panel feature and class, the sorted finite values and their ECDF.
+
+    Columns: ``feature``, ``class``, ``value``, ``ecdf``.
+    """
+    frames = []
+    for feature in PANEL_FEATURES:
+        values = panel[["class", feature]].copy()
+        values[feature] = pd.to_numeric(values[feature], errors="coerce")
+        for kind, group in values.dropna().groupby("class", sort=True):
+            v = np.sort(group[feature].to_numpy(dtype=float))
+            frames.append(
+                pd.DataFrame(
+                    {
+                        "feature": feature,
+                        "class": kind,
+                        "value": v,
+                        "ecdf": np.arange(1, len(v) + 1) / len(v),
+                    }
+                )
+            )
+    if not frames:
+        return pd.DataFrame(columns=["feature", "class", "value", "ecdf"])
+    return pd.concat(frames, ignore_index=True)
+
+
+def nmi_matrices(mi: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The pairwise rows made symmetric, and the conditional rows kept apart.
+
+    The first frame has ``source``, ``class``, ``feature_a``, ``feature_b``, ``nmi``, ``n``
+    with both orders of each pair and the diagonal at 1; the second is the conditional rows.
+    """
+    conditional = mi[mi["class"] == CONDITIONAL].reset_index(drop=True)
+    pairs = mi[mi["class"] != CONDITIONAL].copy()
+    pairs["nmi"] = pd.to_numeric(pairs["nmi"], errors="coerce")
+    swapped = pairs.rename(columns={"feature_a": "feature_b", "feature_b": "feature_a"})
+    both = pd.concat([pairs, swapped], ignore_index=True)
+    diagonal = both[["source", "class", "feature_a"]].drop_duplicates().assign(nmi=1.0)
+    diagonal["feature_b"] = diagonal["feature_a"]
+    diagonal["n"] = np.nan
+    both = pd.concat([both, diagonal[list(pairs.columns)]], ignore_index=True)
+    both = both.drop_duplicates(["source", "class", "feature_a", "feature_b"], keep="first")
+    return both.reset_index(drop=True), conditional
+
+
+def nmi_figure_table(mi: pd.DataFrame) -> pd.DataFrame:
+    """The heatmap cells followed by the conditional rows, for the figure's TSV."""
+    cells, conditional = nmi_matrices(mi)
+    return pd.concat(
+        [cells.assign(kind="heatmap"), conditional.assign(kind="conditional")], ignore_index=True
+    )
+
+
+STRATA = ("all", *LENGTH_BINS)
+
+
+def forest_rows(contrasts: pd.DataFrame) -> pd.DataFrame:
+    """The contrast rows in drawing order: source, feature, then ``all`` and the length bins."""
+    rows = contrasts.copy()
+    for column in ("auc", "auc_lo", "auc_hi"):
+        rows[column] = pd.to_numeric(rows[column], errors="coerce")
+    rows = rows.dropna(subset=["auc"])
+    rows = rows[rows["stratum"].isin(STRATA)].copy()
+    rows["_order"] = rows["stratum"].map({s: i for i, s in enumerate(STRATA)})
+    rows = rows.sort_values(["source", "feature", "_order"], kind="stable")
+    return rows.drop(columns="_order").reset_index(drop=True)
