@@ -126,6 +126,22 @@ lbzip2 = ">=2.5,<3"
 bbmap = ">=40.5,<41"
 sra-tools = ">=3.4.1,<4"
 
+# The pipeline stage's strain-level baseline (`hmp_project strain-map`): bowtie2 to map a
+# streamed run onto one reference genome, samtools to keep the mapped reads in a sorted,
+# indexed BAM, and inStrain to profile and compare those BAMs. Bioconda has no Windows
+# builds, so this drops win-64 like the other bioconda features.
+[tool.pixi.feature.strain]
+channels = ["conda-forge", "bioconda"]
+platforms = ["osx-arm64", "osx-64", "linux-64"]
+
+[tool.pixi.feature.strain.dependencies]
+bowtie2 = "*"
+samtools = "*"
+instrain = "*"
+# strain-map streams a run through fasterq-dump, as the filter stage does.
+sra-tools = ">=3.4.1,<4"
+lbzip2 = ">=2.5,<3"
+
 # The pipeline stage's entropy tables and hypothesis tests (`hmp_project entropy`): numpy and
 # scipy for the estimators, permutation nulls and PERMANOVA, and statsmodels for the mixed
 # model. A stage of its own, not part of `filter`, so the read-streaming image does not change
@@ -206,6 +222,9 @@ test-catalog = { features = ["catalog", "test"] }
 # resolve to the same versions. `catalog` above already serves its stage.
 preprocess = { solve-group = "default" }
 filter = { features = ["filter"] }
+# Mapping and inStrain, in a solve group of its own: the bioconda builds pin their own Python.
+strain = { features = ["strain"], solve-group = "strain" }
+test-strain = { features = ["test", "strain"], solve-group = "strain" }
 # Same solve group as `default`, so the entropy image resolves to the versions the tests ran on.
 entropy = { features = ["entropy"], solve-group = "default" }
 # The classifiers get their own solve group on Python 3.13, so they never constrain `default`.

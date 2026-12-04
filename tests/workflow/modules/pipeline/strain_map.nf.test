@@ -1,0 +1,31 @@
+nextflow_process {
+
+    name "STRAIN_MAP"
+    script "workflows/modules/pipeline/strain_map.nf"
+    process "STRAIN_MAP"
+
+    // Stubbed: the mapping is tests/python/cli/test_strain_map.py's business. This checks
+    // that the source crosses as values, the index files stage together, and a BAM and its
+    // index come back under the sample's name.
+    test("emits the BAM and its index") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = ['SRR1', file("${projectDir}/manifests/reference/isolate-clones.json"), file("${projectDir}/manifests/reference/isolate-clones.lock.json"), 'SRR1/SRR1', 'etag']
+                input[1] = [file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")]
+                input[2] = 'ref'
+                input[3] = 0
+                input[4] = 'auto'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.bam[0]).fileName.toString() == 'SRR1.bam'
+            assert path(process.out.bai[0]).fileName.toString() == 'SRR1.bam.bai'
+        }
+    }
+}
