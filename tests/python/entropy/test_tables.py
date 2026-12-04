@@ -361,3 +361,117 @@ def test_depth_match_without_clones_is_a_no_op_and_without_hmp_is_an_error():
     clone = [s for s in depth_samples() if s.name == "C1"]
     with pytest.raises(ValueError, match="HMP"):
         tables.depth_match(clone, depth_panel(), min_reads=3, seed=1)
+
+
+def ladder_inputs(tmp_path):
+    """Ladder samples of one host: per_host and no_spike reach other loci than the species'."""
+    tmp_path.mkdir(exist_ok=True)
+    write(
+        tmp_path / "panel.tsv",
+        ["locus_id", "genome", "motif_length", "genera", "role", "shared", "poly_status"],
+        [
+            ["P1", "gp", 6, "Streptococcus", "target", "false", "polymorphic"],
+            ["P2", "gp", 6, "Streptococcus", "target", "false", "ineligible"],
+            ["P3", "gp", 6, "Streptococcus", "target", "false", "monomorphic"],
+            ["P4", "gq", 6, "Streptococcus", "target", "false", "polymorphic"],
+            ["P5", "gp", 6, "Streptococcus", "target", "false", "polymorphic"],
+            ["P5", "gq", 6, "Streptococcus", "target", "false", "polymorphic"],
+        ],
+    )
+    write(
+        tmp_path / "taxa.tsv",
+        ["genome", "species", "species_cluster"],
+        [["gp", "Streptococcus pyogenes", "S. pyogenes cluster"], ["gq", "Other", "Other"]],
+    )
+    write(tmp_path / "samples.tsv", list(tables.SAMPLE_COLUMNS), [])
+    write(tmp_path / "filter.tsv", ["sample", "reads_seen"], [])
+    write(tmp_path / "alleles.tsv", ["sample", "locus_id", "allele_bp", "reads"], [])
+    names = {
+        "H1+ladder-per_host@500": ("per_host", 500, ["P1", "P4"], 3),
+        "H1+ladder-shared_mix@500": ("shared_mix", 500, ["P1"], 2),
+        "H1+ladder-no_spike@0": ("no_spike", 0, ["P2", "P4"], 0),
+    }
+    mixed, labels = [], []
+    for name, (arm, d, loci, spike) in names.items():
+        for locus in loci:
+            mixed.append([name, locus, 12, 9])
+            labels.append(
+                [name, "H1", f"ladder-{arm}", d, locus, "run1" if spike else "", spike, 5,
+                 "true", "isolate" if spike else ""]
+            )  # fmt: skip
+    write(tmp_path / "spiked.tsv", ["sample", "locus_id", "allele_bp", "reads"], mixed)
+    write(
+        tmp_path / "labels.tsv",
+        ["sample", "host", "batch", "depth", "locus_id", "genome", "spike_reads", "host_reads",
+         "panel_member", "tier"],
+        labels,
+    )  # fmt: skip
+    return tmp_path
+
+
+def load_ladder(ladder):
+    return tables.load_samples(
+        ladder / "alleles.tsv",
+        ladder / "samples.tsv",
+        ladder / "filter.tsv",
+        ladder / "spiked.tsv",
+        ladder / "labels.tsv",
+    )
+
+
+def test_ladder_labels_make_ladder_cohorts_and_keep_the_simulated_ones(inputs):
+    samples = load_ladder(ladder_inputs(inputs / "ladder"))
+    by_name = {s.name: s for s in samples}
+    assert by_name["H1+ladder-per_host@500"].cohorts == ("ladder:per_host@500",)
+    assert by_name["H1+ladder-no_spike@0"].cohorts == ("ladder:no_spike@0",)
+    assert by_name["H1+ladder-no_spike@0"].contaminant == frozenset()
+    assert by_name["H1+ladder-per_host@500"].contaminant == frozenset({"P1", "P4"})
+    simulated = tables.load_samples(
+        inputs / "alleles.tsv",
+        inputs / "samples.tsv",
+        inputs / "filter.tsv",
+        inputs / "spiked.tsv",
+        inputs / "labels.tsv",
+    )
+    assert any(s.cohorts == ("spike:b1@100",) for s in simulated)
+
+
+def test_ladder_loci_are_the_selected_loci_of_the_species(tmp_path):
+    ladder = ladder_inputs(tmp_path / "ladder")
+    found = tables.ladder_loci(ladder / "panel.tsv", ladder / "taxa.tsv", "S. pyogenes cluster")
+    assert found == frozenset({"P1", "P2", "P5"})
+    write(
+        ladder / "taxa-species.tsv",
+        ["genome", "species"],
+        [["gp", "Streptococcus pyogenes"], ["gq", "Other"]],
+    )
+    by_species = tables.ladder_loci(
+        ladder / "panel.tsv", ladder / "taxa-species.tsv", "Streptococcus pyogenes"
+    )
+    assert by_species == found
+
+
+def test_ladder_cohorts_keep_exactly_the_ladder_loci_including_no_spike(tmp_path):
+    ladder = ladder_inputs(tmp_path / "ladder")
+    samples = load_ladder(ladder)
+    panel = tables.read_panel(ladder / "panel.tsv")
+    keep = tables.ladder_loci(ladder / "panel.tsv", ladder / "taxa.tsv", "S. pyogenes cluster")
+    rows = tables.locus_table(
+        samples, panel, min_samples=1, rng=np.random.default_rng(0), ladder_loci=keep
+    )
+    seen = {}
+    for r in rows:
+        seen.setdefault(r["cohort"], set()).add(r["locus_id"])
+    assert seen == {
+        "ladder:per_host@500": set(keep),
+        "ladder:shared_mix@500": set(keep),
+        "ladder:no_spike@0": set(keep),
+    }
+    by = {(r["cohort"], r["locus_id"]): r for r in rows}
+    assert by[("ladder:no_spike@0", "P2")]["n_samples"] == 1
+    assert by[("ladder:no_spike@0", "P1")]["n_samples"] == 0
+    assert by[("ladder:per_host@500", "P5")]["n_samples"] == 0
+    assert by[("ladder:per_host@500", "P1")]["tier"] == "isolate"
+    assert by[("ladder:no_spike@0", "P2")]["tier"] == ""
+    without = tables.locus_table(samples, panel, min_samples=1, rng=np.random.default_rng(0))
+    assert {r["locus_id"] for r in without if r["cohort"] == "ladder:no_spike@0"} == {"P2", "P4"}

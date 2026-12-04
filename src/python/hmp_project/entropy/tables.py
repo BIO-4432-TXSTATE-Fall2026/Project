@@ -15,9 +15,13 @@ Inputs:
 A sample can belong to several cohorts: ``hmp:<site>``, ``salter:<kit>`` and
 ``salter:all`` for Salter runs, ``water`` for the Salter blanks, ``clone:<site>`` for the deep
 runs of one isolate strain (``site`` is the clone label), ``spike:<batch>@<depth>`` for a
-spiked sample. In a spike cohort only the loci the spike contributed to count, and the
-locus table's ``tier`` column holds the tier of the genome that contributed each locus (blank
-outside spike cohorts).
+simulated spiked sample and ``ladder:<arm>@<depth>`` for a real-read ladder sample (its
+batch is ``ladder-<arm>``). In a spike cohort only the loci the spike contributed to count,
+and the locus table's ``tier`` column holds the tier of the genome that contributed each
+locus (blank outside spike cohorts). A ladder cohort instead keeps exactly the
+:func:`ladder_loci`, whichever loci a draw reached, so the ``no_spike`` arm measures the host
+background on the loci the spiked arms are scored on; its ``tier`` is ``isolate``, or blank
+for ``no_spike``.
 """
 
 from __future__ import annotations
@@ -68,6 +72,9 @@ Loci = dict[str, dict[int, int]]
 
 _STATUS_RANK = {"polymorphic": 2, "ineligible": 1}
 POLYMORPHIC = "polymorphic"
+LADDER_BATCH_PREFIX = "ladder-"
+LADDER_COHORT_PREFIX = "ladder:"
+NO_SPIKE = "no_spike"
 SELECTED_STATUSES = (POLYMORPHIC, "ineligible")
 
 #: Offsets from the modal allele, in motif units, that stay separate alleles in
@@ -163,6 +170,25 @@ def restrict(samples: Iterable[Sample], panel: Mapping[str, PanelLocus]) -> list
     ]
 
 
+def ladder_loci(panel_path: Path, genome_taxa_path: Path, species: str) -> frozenset[str]:
+    """The selected panel loci that have a member genome of ``species``.
+
+    A genome belongs to ``species`` by the ``species_cluster`` column of ``genome-taxa.tsv``
+    when it has one, else by ``species``. A locus is selected as in :func:`read_panel`, and a
+    ``tr-panel.tsv`` row of the species' genome gives it a member. The set depends on neither
+    the arm nor the loci a draw reached.
+    """
+    taxa = list(_rows(genome_taxa_path))
+    column = "species_cluster" if taxa and "species_cluster" in taxa[0] else "species"
+    genomes = {row["genome"] for row in taxa if row[column] == species}
+    selected = selected_loci(read_panel(panel_path))
+    return frozenset(
+        row["locus_id"]
+        for row in _rows(panel_path)
+        if row["genome"] in genomes and row["locus_id"] in selected
+    )
+
+
 def read_sample_table(path: Path) -> dict[str, dict[str, str]]:
     return {row["sample"]: row for row in _rows(path)}
 
@@ -233,7 +259,11 @@ def load_samples(
             if name not in info:
                 raise ValueError(f"{name} is in {spiked} but not in {labels}")
             e = info[name]
-            cohort = f"spike:{e['batch']}@{e['depth']}"
+            if e["batch"].startswith(LADDER_BATCH_PREFIX):
+                arm = e["batch"].removeprefix(LADDER_BATCH_PREFIX)
+                cohort = f"{LADDER_COHORT_PREFIX}{arm}@{e['depth']}"
+            else:
+                cohort = f"spike:{e['batch']}@{e['depth']}"
             out.append(
                 Sample(
                     name, (cohort,), int(e["depth"]), loci, e["contaminant"], e["batch"], e["tiers"]
@@ -243,15 +273,17 @@ def load_samples(
 
 
 def cohort_loci(samples: Iterable[Sample]) -> dict[str, dict[str, dict[str, dict[int, int]]]]:
-    """``{cohort: {locus: {sample: counts}}}``, spike samples only at their spike loci."""
+    """``{cohort: {locus: {sample: counts}}}``, spike samples only at their spike loci.
+    Ladder samples keep every locus; :func:`locus_table` restricts them to the ladder loci."""
     grouped: dict[str, dict[str, dict[str, dict[int, int]]]] = defaultdict(
         lambda: defaultdict(dict)
     )
     for sample in samples:
         for locus, counts in sample.loci.items():
-            if sample.contaminant is not None and locus not in sample.contaminant:
-                continue
+            spike = sample.contaminant is not None and locus not in sample.contaminant
             for cohort in sample.cohorts:
+                if spike and not cohort.startswith(LADDER_COHORT_PREFIX):
+                    continue
                 grouped[cohort][locus][sample.name] = counts
     return grouped
 
@@ -262,9 +294,14 @@ def locus_table(
     *,
     bin_stutter: bool = False,
     rng: np.random.Generator | None = None,
+    ladder_loci: frozenset[str] | None = None,
     **options,
 ) -> list[dict]:
     """One row per cohort and panel locus; ``options`` go to :func:`locus_metrics`.
+
+    With ``ladder_loci`` every ladder cohort gets one row for each of those loci (empty
+    metrics where no sample has reads), and no other locus; without it ladder cohorts keep the
+    loci their samples have.
 
     In a spike cohort ``tier`` is the tier of the locus's contaminant across the cohort's
     samples (``mixed`` if they disagree); elsewhere it is blank.
@@ -273,7 +310,12 @@ def locus_table(
     depth_of = {s.name: s.depth for s in samples}
     tiers_of = {s.name: s.tiers for s in samples}
     rows = []
-    for cohort, loci in sorted(cohort_loci(samples).items()):
+    grouped = cohort_loci(samples)
+    if ladder_loci is not None:
+        for cohort in [c for c in grouped if c.startswith(LADDER_COHORT_PREFIX)]:
+            kept = grouped[cohort]
+            grouped[cohort] = {k: kept.get(k, {}) for k in ladder_loci}
+    for cohort, loci in sorted(grouped.items()):
         for locus, by_sample in sorted(loci.items()):
             if locus not in panel:
                 raise ValueError(f"{locus} is not in the panel")
@@ -296,7 +338,9 @@ def locus_table(
                     "motif_length": info.motif_length,
                     "tier": _tier(cohort, locus, by_sample, tiers_of),
                     "poly_status": info.poly_status,
-                    "median_depth": float(np.median([depth_of[n] for n in by_sample])),
+                    "median_depth": float(np.median([depth_of[n] for n in by_sample]))
+                    if by_sample
+                    else math.nan,
                     **metrics,
                     "binned": str(bin_stutter).lower(),
                 }
@@ -310,6 +354,9 @@ def _tier(
     by_sample: Iterable[str],
     tiers_of: Mapping[str, Mapping[str, str] | None],
 ) -> str:
+    if cohort.startswith(LADDER_COHORT_PREFIX):
+        arm = cohort.removeprefix(LADDER_COHORT_PREFIX).rpartition("@")[0]
+        return "" if arm == NO_SPIKE else "isolate"
     if not cohort.startswith("spike:"):
         return ""
     found = {tiers[locus] for name in by_sample if (tiers := tiers_of[name]) is not None}
