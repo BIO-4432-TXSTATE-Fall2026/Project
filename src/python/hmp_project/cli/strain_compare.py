@@ -28,6 +28,14 @@ own thresholds are passed through with its defaults: ``--min-cov 5`` (profile an
 ``-c``), ``--min-freq 0.05`` (``-f``), ``--fdr 1e-6`` (``-fdr``), ``--min-read-ani 0.95``
 (profile ``-l``), ``--min-mapq -1`` (profile). Plots are skipped. inStrain 1.12+ is assumed
 (``--min_base_quality`` and the genome-wide compare table).
+
+* ``profile`` keeps unpaired reads (``--pairing-filter all_reads``): ``strain-map`` maps an
+  HMP sample single-ended, because its mates arrive one after the other in the stream, so a
+  host's reads are unpaired and inStrain's default ``paired_only`` would drop them all.
+* A BAM with no mapped reads (a host carrying none of the species, as a ``no_spike`` host
+  may) gets an ``EMPTY`` marker in its profile directory instead of an inStrain profile,
+  which inStrain cannot make from no reads. ``compare`` leaves such profiles out of inStrain
+  compare; they still count in ``n_pairs``, and their pairs are not compared.
 """
 
 from __future__ import annotations
@@ -50,6 +58,8 @@ COLUMNS = (
     "median_compared_frac",
 )
 NA = "NA"
+#: The file ``profile`` writes in place of an inStrain profile when the BAM has no reads.
+EMPTY = "EMPTY"
 COMPARE_TABLE = "genomeWide_compare.tsv"
 
 
@@ -69,6 +79,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     _thresholds(profile)
     profile.add_argument("--min-read-ani", type=float, default=0.95)
     profile.add_argument("--min-mapq", type=int, default=-1)
+    profile.add_argument(
+        "--pairing-filter",
+        default="all_reads",
+        choices=("paired_only", "non_discordant", "all_reads"),
+        help="inStrain's --pairing_filter; all_reads because host reads are mapped single-ended",
+    )
     profile.set_defaults(handler=run_profile)
 
     compare = modes.add_parser("compare", help="inStrain compare of one arm x depth, summarised")
@@ -108,13 +124,15 @@ def profile_command(args: argparse.Namespace) -> list[str]:
         "-o", str(args.out_dir), "-s", str(args.stb), "-p", str(args.threads),
         "-c", str(args.min_cov), "-f", str(args.min_freq), "-fdr", str(args.fdr),
         "-l", str(args.min_read_ani), "--min_mapq", str(args.min_mapq),
-        "--skip_plot_generation",
+        "--pairing_filter", args.pairing_filter, "--skip_plot_generation",
     ]  # fmt: skip
 
 
-def compare_command(args: argparse.Namespace, work_dir: Path) -> list[str]:
+def compare_command(
+    args: argparse.Namespace, work_dir: Path, profiles: list[Path] | None = None
+) -> list[str]:
     return [
-        "inStrain", "compare", "-i", *map(str, args.profiles),
+        "inStrain", "compare", "-i", *map(str, profiles or args.profiles),
         "-o", str(work_dir), "-s", str(args.stb), "-p", str(args.threads),
         "-c", str(args.min_cov), "-f", str(args.min_freq), "-fdr", str(args.fdr),
         "--skip_plot_generation",
@@ -126,7 +144,26 @@ def run_profile(args: argparse.Namespace) -> None:
         if not path.is_file():
             raise SystemExit(f"{path}: no such file")
     args.out_dir.parent.mkdir(parents=True, exist_ok=True)
+    if mapped_reads(args.bam) == 0:
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        (args.out_dir / EMPTY).write_text(f"{args.bam.name} has no mapped reads\n")
+        print(f"{args.bam}: no mapped reads; wrote an empty profile")
+        return
     run_tool(profile_command(args))
+
+
+def mapped_reads(bam: Path) -> int:
+    """The mapped reads in ``bam`` (``samtools view -c -F 4``)."""
+    try:
+        done = subprocess.run(
+            ["samtools", "view", "-c", "-F", "4", str(bam)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"samtools view failed on {bam}: {error}") from None
+    return int(done.stdout.strip())
 
 
 def run_compare(args: argparse.Namespace) -> None:
@@ -135,9 +172,10 @@ def run_compare(args: argparse.Namespace) -> None:
         if not profile.is_dir():
             raise SystemExit(f"{profile}: no such inStrain profile")
     work_dir = args.work_dir or Path(f"{args.out}.compare")
+    profiled = [profile for profile in args.profiles if not (profile / EMPTY).exists()]
     rows: list[dict[str, str]] = []
-    if n >= 2:
-        run_tool(compare_command(args, work_dir))
+    if len(profiled) >= 2:
+        run_tool(compare_command(args, work_dir, profiled))
         rows = read_compare_table(find_compare_table(work_dir))
     row = summarize(
         rows,

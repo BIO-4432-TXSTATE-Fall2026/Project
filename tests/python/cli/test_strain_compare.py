@@ -103,6 +103,7 @@ def test_commands():
     assert command[:4] == ["inStrain", "profile", "m.bam", "r.fna"]
     assert command[command.index("-c") + 1] == "7"
     assert command[command.index("-l") + 1] == "0.95"
+    assert command[command.index("--pairing_filter") + 1] == "all_reads"
     assert "--skip_plot_generation" in command
 
     args = parse(
@@ -190,3 +191,63 @@ def test_merge_rejects_wrong_columns(tmp_path):
     bad.write_text("arm\tdepth\n")
     with pytest.raises(SystemExit, match="columns"):
         sc.run(parse("merge", "--tables", str(bad), "--out", str(tmp_path / "o.tsv")))
+
+
+def test_profile_of_an_empty_bam_writes_a_marker(tmp_path, monkeypatch):
+    def fake_run(command, **kwargs):
+        assert command[:2] == ["samtools", "view"], f"ran {command}"
+        return subprocess.CompletedProcess(command, 0, stdout="0\n")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    for name in ("m.bam", "r.fna", "r.stb"):
+        (tmp_path / name).write_text("")
+    out = tmp_path / "m.IS"
+    args = parse(
+        "profile", "--bam", str(tmp_path / "m.bam"), "--fasta", str(tmp_path / "r.fna"),
+        "--stb", str(tmp_path / "r.stb"), "--out-dir", str(out),
+    )  # fmt: skip
+    sc.run(args)
+    assert (out / sc.EMPTY).is_file()
+
+
+def test_compare_leaves_empty_profiles_out(tmp_path, monkeypatch):
+    profiles = []
+    for name in "abcd":
+        profiles.append(tmp_path / f"{name}.IS")
+        profiles[-1].mkdir()
+    (profiles[3] / sc.EMPTY).write_text("")
+    work = tmp_path / "work"
+    seen = []
+
+    def fake_run(command, **kwargs):
+        seen.append(command)
+        (work / "output").mkdir(parents=True)
+        (work / "output" / "work_genomeWide_compare.tsv").write_text(GENOME_WIDE)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    out = tmp_path / "x.tsv"
+    args = parse(
+        "compare", "--arm", "no_spike", "--depth", "0", "--profiles", *map(str, profiles),
+        "--stb", "s", "--out", str(out), "--work-dir", str(work),
+    )  # fmt: skip
+    sc.run(args)
+    assert str(profiles[3]) not in seen[0]
+    row = rows_of(out.read_text())[0]
+    assert (row["n_pairs"], row["n_pairs_compared"]) == ("6", "3")
+
+
+def test_compare_with_one_nonempty_profile_skips_instrain(tmp_path, monkeypatch):
+    profiles = []
+    for name in "ab":
+        profiles.append(tmp_path / f"{name}.IS")
+        profiles[-1].mkdir()
+    (profiles[1] / sc.EMPTY).write_text("")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("ran inStrain"))
+    out = tmp_path / "x.tsv"
+    args = parse(
+        "compare", "--arm", "no_spike", "--depth", "0", "--profiles", *map(str, profiles),
+        "--stb", "s", "--out", str(out),
+    )  # fmt: skip
+    sc.run(args)
+    row = rows_of(out.read_text())[0]
+    assert (row["n_pairs"], row["n_pairs_compared"], row["median_popANI"]) == ("1", "0", "NA")
