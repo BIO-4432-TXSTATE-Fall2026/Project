@@ -274,7 +274,7 @@ workflow CATALOG {
     // Every locus searched in every genome of each spec, for the multicopy and nonspecific
     // labels.
     GENOTYPE(channel.fromList(panel_specs).map { spec -> tuple(spec, specLock(spec)) },
-             TR_LOCI.out.table.first(), params.loci_anchor_mismatches)
+             TR_LOCI.out.table, params.loci_anchor_mismatches)
 
     TR_PANEL(TR_LOCI.out.table, TR_LOCI.out.fasta,
              SCREEN_HUMAN.out.screen, SCREEN_MOCK.out.screen, GENOME_SPECIES.out.table,
@@ -353,7 +353,7 @@ workflow FILTER {
     // Nextflow refuses a null `val` input, so no cap crosses as ''.
     max_reads = params.filter_max_reads == null ? '' : params.filter_max_reads
 
-    TR_FILTER(announceStart(samples, 'TR filter'), gate_fasta.first(),
+    TR_FILTER(announceStart(samples, 'TR filter'), gate_fasta,
               params.filter_k, params.filter_hdist, params.filter_threads,
               params.filter_decompressor, max_reads)
 
@@ -385,7 +385,7 @@ workflow ALLELES {
     samples = reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
         .filter { sample, file -> !(sample in pool_only) }
 
-    TR_ALLELES(announceStart(samples, 'TR alleles'), panel_table.first(), anchor,
+    TR_ALLELES(announceStart(samples, 'TR alleles'), panel_table, anchor,
                params.alleles_mismatches, params.alleles_max_read_length, false)
     ALLELE_TABLE(TR_ALLELES.out.alleles.collect(), TR_ALLELES.out.stats.collect(),
                  params.alleles_table, params.alleles_stats_table)
@@ -417,7 +417,7 @@ workflow POOLS {
         .join(sizes)
         .map { run, file, size -> tuple("${run}@${size}", file) }
 
-    POOL_ALLELES(pooled, panel_table.first(), anchor, params.alleles_mismatches,
+    POOL_ALLELES(pooled, panel_table, anchor, params.alleles_mismatches,
                  params.alleles_max_read_length, true)
 
     emit:
@@ -444,11 +444,11 @@ workflow LADDER_MIXING {
 
     LADDER_DESIGN(file("${derived}/${params.clone_runs_table}", checkIfExists: true),
                   file("${derived}/${params.ladder_host_strains_table}", checkIfExists: true),
-                  alleles.first(), samples.first(), filter_summary.first(),
+                  alleles, samples, filter_summary,
                   site, params.spike_host_pattern, params.ladder_n_hosts, params.ladder_depths,
                   params.ladder_sigma, params.ladder_mix_weights, params.ladder_shared_a,
                   params.ladder_shared_b, params.ladder_seed)
-    LADDER_MIX(LADDER_DESIGN.out.design, panel_table.first(), alleles.first(), pools,
+    LADDER_MIX(LADDER_DESIGN.out.design, panel_table, alleles, pools,
                params.ladder_seed)
 
     emit:
@@ -464,7 +464,7 @@ workflow LADDER_SCORE {
     locus
 
     main:
-    LADDER(locus.first(), params.ladder_n_boot, params.entropy_seed)
+    LADDER(locus, params.ladder_n_boot, params.entropy_seed)
 
     emit:
     tables = announceDone(LADDER.out.ladder, 'Ladder')
@@ -480,7 +480,7 @@ workflow SUBJECTS_STAGE {
     filter_summary
 
     main:
-    SUBJECTS(alleles.first(), samples.first(), panel_table.first(), filter_summary.first(),
+    SUBJECTS(alleles, samples, panel_table, filter_summary,
              params.entropy_min_reads, params.entropy_n_perm, params.entropy_subjects_n_perm,
              params.entropy_seed)
 
@@ -498,8 +498,8 @@ workflow EXPLORE_STAGE {
     profile
 
     main:
-    EXPLORE(panel_table.first(), sample_locus.first(), samples.first(), labels.first(),
-            profile.first(), params.entropy_seed, params.ladder_n_boot)
+    EXPLORE(panel_table, sample_locus, samples, labels,
+            profile, params.entropy_seed, params.ladder_n_boot)
 
     emit:
     tables = announceDone(EXPLORE.out.panel.mix(EXPLORE.out.points, EXPLORE.out.contrasts,
@@ -519,7 +519,7 @@ workflow STRAIN {
     main:
     spec = manifestSpec(params.strain_spec)
     STRAIN_INDEX(spec, specLock(spec), params.strain_reference, params.strain_index)
-    index = STRAIN_INDEX.out.index.first()
+    index = STRAIN_INDEX.out.index
 
     isolates = channel.fromList(isolateRecords())
     ISOLATE_MAP(announceStart(isolates, 'Strain map'), index, params.strain_index,
@@ -545,10 +545,10 @@ workflow STRAIN {
     }
     host_files = HOST_MAP.out.bam.mix(HOST_MAP.out.bai).collect()
     isolate_files = ISOLATE_MAP.out.bam.mix(ISOLATE_MAP.out.bai).collect()
-    STRAIN_MIX(cells, ladder_design.first(), host_files, isolate_files, params.ladder_seed)
+    STRAIN_MIX(cells, ladder_design, host_files, isolate_files, params.ladder_seed)
     bais = STRAIN_MIX.out.bai.flatten().map { bai -> [bai.name - ~/\.bam\.bai$/, bai] }
     mixed = STRAIN_MIX.out.bam.flatten().map { bam -> [bam.baseName, bam] }.join(bais)
-    fasta = STRAIN_INDEX.out.fasta.first()
+    fasta = STRAIN_INDEX.out.fasta
     stb = STRAIN_INDEX.out.index.flatten().filter { it.name.endsWith('.stb') }.first()
     STRAIN_PROFILE(mixed, fasta, stb, params.strain_min_cov, params.strain_min_freq,
                    params.strain_fdr)
@@ -615,19 +615,19 @@ workflow SPIKE {
     simulated = reads.map { file ->
         tuple(file.name.replace('.fastq.gz', ''), file)
     }
-    TR_GATE(simulated, gate_fasta.first(), params.filter_k, params.filter_hdist)
+    TR_GATE(simulated, gate_fasta, params.filter_k, params.filter_hdist)
 
     gated = TR_GATE.out.reads.map { file -> tuple(file.name.replace('.loci.fastq.gz', ''), file) }
-    SPIKE_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches,
+    SPIKE_ALLELES(gated, panel_table, anchor, params.alleles_mismatches,
                   params.alleles_max_read_length, true)
     SPIKE_TABLE(SPIKE_ALLELES.out.alleles.collect(), SPIKE_ALLELES.out.stats.collect(),
                 params.spike_alleles_table, params.spike_stats_table)
 
-    SPIKE_CHECK(panel_table.first(), SPIKE_TABLE.out.alleles, SPIKE_TABLE.out.stats)
+    SPIKE_CHECK(panel_table, SPIKE_TABLE.out.alleles, SPIKE_TABLE.out.stats)
     pools = SPIKE_ALLELES.out.fragments
         .filter { file -> file.name.endsWith("@${params.spike_pool}.fragments.tsv.gz") }
         .collect()
-    SPIKE_MIX(panel_table.first(), host_alleles.first(), pools, taxa_tables.collect(), profile, hosts,
+    SPIKE_MIX(panel_table, host_alleles, pools, taxa_tables.collect(), profile, hosts,
               params.spike_host_pattern, params.spike_reads, params.spike_seed,
               params.spike_duplicates, params.spike_alpha, params.spike_cross)
 
@@ -680,11 +680,11 @@ workflow CONTROLS {
             }
             tuple(name, file)
         }
-    CONTROL_GATE(simulated, gate_fasta.first(), params.filter_k, params.filter_hdist)
+    CONTROL_GATE(simulated, gate_fasta, params.filter_k, params.filter_hdist)
     gated = CONTROL_GATE.out.reads.map { file ->
         tuple(file.name.replace('.loci.fastq.gz', ''), file)
     }
-    CONTROL_ALLELES(gated, panel_table.first(), anchor, params.alleles_mismatches,
+    CONTROL_ALLELES(gated, panel_table, anchor, params.alleles_mismatches,
                     params.alleles_max_read_length, false)
     CONTROL_TABLE(CONTROL_ALLELES.out.alleles.collect(), CONTROL_ALLELES.out.stats.collect(),
                   params.controls_alleles_table, params.controls_stats_table)
@@ -731,8 +731,8 @@ workflow STUTTER_PROFILE {
                                    checkIfExists: true) : [],
                  subjects)
 
-    STUTTER(alleles.first(), panel_table.first(), SAMPLE_TABLE.out.samples,
-            filter_summary.first(), params.entropy_min_reads,
+    STUTTER(alleles, panel_table, SAMPLE_TABLE.out.samples,
+            filter_summary, params.entropy_min_reads,
             params.entropy_stutter_min_locus_samples, params.entropy_seed)
 
     emit:
@@ -761,15 +761,15 @@ workflow ENTROPY_STAGE {
 
     main:
     derived = "${projectDir}/../data/derived"
-    ENTROPY(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
-            samples, filter_summary.first(), ladder_spiked.first(), ladder_labels.first(),
-            taxa.first(),
+    ENTROPY(alleles, spiked, labels, panel_table,
+            samples, filter_summary, ladder_spiked, ladder_labels,
+            taxa,
             params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
             params.entropy_n_rep, params.entropy_n_perm, params.entropy_seed,
             params.ladder_species)
 
-    HYPOTHESES(alleles.first(), spiked.first(), labels.first(), panel_table.first(),
-               samples, filter_summary.first(),
+    HYPOTHESES(alleles, spiked, labels, panel_table,
+               samples, filter_summary,
                file("${derived}/${params.salter_concentration_table}", checkIfExists: true),
                ENTROPY.out.locus, profile,
                params.entropy_min_reads, params.entropy_min_samples, params.entropy_n_match,
@@ -803,7 +803,7 @@ workflow PREMISE_STAGE {
     control_groups
 
     main:
-    PREMISE(alleles.first(), panel_table.first(), taxa.first(), samples.first(),
+    PREMISE(alleles, panel_table, taxa, samples,
             control_alleles, control_groups,
             params.premise_l, params.premise_r, params.premise_min_samples,
             params.premise_n_perm, params.premise_n_boot, params.premise_seed,
@@ -831,8 +831,8 @@ workflow CLASSIFY_STAGE {
 
     main:
     derived = "${projectDir}/../data/derived"
-    CLASSIFY_FEATURES(locus.first(), sample.first(), profile.first(), panel_table.first(),
-                      samples.first(), labels.first(),
+    CLASSIFY_FEATURES(locus, sample, profile, panel_table,
+                      samples, labels,
                       params.classify_n_sim, params.classify_seed)
 
     CLASSIFY_TRAIN(CLASSIFY_FEATURES.out.features,
@@ -840,7 +840,7 @@ workflow CLASSIFY_STAGE {
                    params.classify_min_rows_per_class, params.classify_min_genera_per_class,
                    params.classify_n_boot, params.classify_loci, params.classify_seed)
 
-    SALTER_ABUNDANCE(alleles.first(), panel_table.first(), samples.first(),
+    SALTER_ABUNDANCE(alleles, panel_table, samples,
                      file("${derived}/${params.salter_concentration_table}",
                           checkIfExists: true))
 
@@ -849,7 +849,7 @@ workflow CLASSIFY_STAGE {
              SALTER_ABUNDANCE.out.abundance, SALTER_ABUNDANCE.out.concentration,
              params.classify_decontam_threshold)
 
-    BASELINE_COMPARE(DECONTAM.out.calls, CLASSIFY_TRAIN.out.genus_calls, panel_table.first())
+    BASELINE_COMPARE(DECONTAM.out.calls, CLASSIFY_TRAIN.out.genus_calls, panel_table)
 
     emit:
     tables = CLASSIFY_FEATURES.out.features
@@ -893,6 +893,8 @@ def pipelineParts(selection) {
 }
 
 // A published output of an earlier run, for a part that starts without the part that makes it.
+// A single-file input of a subworkflow is a value channel, whether it is read from here or comes
+// from a process whose inputs are all values, so the subworkflows pair it with a queue as is.
 def published(path) {
     return channel.value(file("${workflow.outputDir}/${path}", checkIfExists: true))
 }
@@ -1132,7 +1134,7 @@ workflow {
                       '--premise_control_alleles or --premise_control_groups')
             }
             def method_controls = controls != null
-                ? [controls.alleles.first(), controls.groups.first()]
+                ? [controls.alleles, controls.groups]
                 : premiseControlFiles()
             premise_tables = PREMISE_STAGE(host_alleles, panel_table, taxa, entropy_samples,
                                            method_controls[0], method_controls[1]).tables
