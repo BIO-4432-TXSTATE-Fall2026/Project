@@ -1,0 +1,31 @@
+nextflow_process {
+
+    name "STRAIN_COMPARE"
+    script "workflows/modules/pipeline/strain_compare.nf"
+    process "STRAIN_COMPARE"
+
+    // Stubbed: the comparison is tests/python/cli/test_strain_compare.py's business.
+    test("emits a summary table named by arm and depth") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = ['per_host', 100, [file("${projectDir}/tests/workflow/fixtures/strain"), file("${projectDir}/tests/workflow/fixtures")]]
+                input[1] = file("${projectDir}/tests/workflow/fixtures/strain/ladder-design.tsv")
+                input[2] = 5
+                input[3] = 0.05
+                input[4] = 1e-6
+                input[5] = 0.99999
+                input[6] = 0.5
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.table[0]).fileName.toString() == 'baseline-per_host@100.tsv'
+            assert path(process.out.table[0]).readLines()[0].startsWith('arm\tdepth\tn_pairs')
+        }
+    }
+}

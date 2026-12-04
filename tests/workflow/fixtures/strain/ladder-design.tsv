@@ -1,0 +1,5 @@
+arm	host	depth	pool	strain	run	multiplier	weight	pairs
+shared_single	H1	100	SRR1@1000	SF370	SRR1	1	1	100
+shared_single	H2	100	SRR2@1000	SF370	SRR2	1	1	100
+no_spike	H1	0				1		0
+no_spike	H2	0				1		0
