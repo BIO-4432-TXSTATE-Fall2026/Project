@@ -325,7 +325,7 @@ def draw_ladder(rows: pd.DataFrame, background: float | None, candidate: int | N
 
 
 def draw_subjects(pairs: pd.DataFrame) -> Figure:
-    """Within against between subjects, per-pair JSD excess medians, a facet per site."""
+    """Within against between subjects, per-pair fraction of differing loci, a facet per site."""
     import numpy as np
 
     sites = list(dict.fromkeys(pairs["site"]))
@@ -353,16 +353,16 @@ def draw_subjects(pairs: pd.DataFrame) -> Figure:
                     v, y + offset + rng.uniform(-0.07, 0.07, len(v)), s=4, color=color,
                     alpha=0.5, linewidths=0,
                 )  # fmt: skip
-            auc, p = rows["auc"].iloc[0], rows["p_subject_perm"].iloc[0]
-            if not (pd.isna(auc) and pd.isna(p)):
+            auc, q = rows["auc"].iloc[0], rows["q"].iloc[0]
+            if not (pd.isna(auc) and pd.isna(q)):
                 ax.text(
-                    1.01, y, f"AUC {auc:.2f}, p {p:.2g}", transform=ax.get_yaxis_transform(),
+                    1.01, y, f"AUC {auc:.2f}, q {q:.2g}", transform=ax.get_yaxis_transform(),
                     fontsize=8, va="center", color=TEXT,
                 )  # fmt: skip
         ax.set_yticks(range(len(genera)), [mathtext(f"*{g}*") for g in genera], fontsize=9)
         ax.set_ylim(len(genera) - 0.5, -0.5)
         ax.set_title(site_name(site), fontsize=10, loc="left")
-        ax.set_xlabel("Pair median JSD excess", fontsize=10)
+        ax.set_xlabel("Fraction of loci with different alleles", fontsize=10)
     handles = [
         plt.Rectangle((0, 0), 1, 1, color=PURPLE, alpha=0.6, label="Within subject"),
         plt.Rectangle((0, 0), 1, 1, color=PINK, alpha=0.6, label="Between subjects"),

@@ -268,24 +268,37 @@ def candidate_limit(rows: pd.DataFrame, alpha: float) -> int | None:
     return depths[0] if depths else None
 
 
-def subjects_pairs(pairs: pd.DataFrame, subjects: pd.DataFrame) -> pd.DataFrame:
-    """Per-pair ``jsd_excess`` medians, within and between subjects, with each genus's test.
+#: Mirrors ``entropy.subjects.DIFF_TOLERANCE``; that module needs scipy, the figures do not.
+SUBJECTS_DIFF_TOLERANCE = 1e-12
 
-    A pair's value is the median over the loci both samples share, as ``subjects.py`` does.
+
+def subjects_pairs(pairs: pd.DataFrame, subjects: pd.DataFrame) -> pd.DataFrame:
+    """Per-pair ``frac_diff``, within and between subjects, with each genus's test.
+
+    A pair's value is the fraction of the loci both samples measure whose JSD is above zero,
+    over every row of ``pairs`` (the ``selected`` loci), as ``subjects.py`` does.
     Columns: ``site``, ``genus``, ``sample_a``, ``sample_b``, ``same_subject``, ``value``,
-    ``auc`` and ``p_subject_perm`` (from the ``jsd_excess`` row of ``subjects``), sorted by
-    site, descending ``auc`` and genus. The pooled ``genus = all`` rows are left out.
+    ``auc``, ``p_subject_perm`` and ``q`` (from the ``frac_diff``, ``selected`` row of
+    ``subjects``), sorted by site, descending ``auc`` and genus. The pooled ``genus = all``
+    rows are left out.
     """
-    rows = pairs.assign(same_subject=_flag(pairs["same_subject"])).dropna(subset=["jsd_excess"])
+    jsd = pd.to_numeric(pairs["jsd"], errors="coerce")
+    rows = pairs.assign(
+        same_subject=_flag(pairs["same_subject"]), diff=jsd > SUBJECTS_DIFF_TOLERANCE
+    )[jsd.notna()]
     rows = rows[rows["genus"] != "all"]
     out = (
         rows.groupby(["site", "genus", "sample_a", "sample_b"], sort=False)
-        .agg(same_subject=("same_subject", "first"), value=("jsd_excess", "median"))
+        .agg(same_subject=("same_subject", "first"), value=("diff", "mean"))
         .reset_index()
     )
-    stats = subjects[(subjects["metric"] == "jsd_excess") & (subjects["genus"] != "all")]
+    stats = subjects[
+        (subjects["metric"] == "frac_diff")
+        & (subjects["loci"] == "selected")
+        & (subjects["genus"] != "all")
+    ]
     out = out.merge(
-        stats[["site", "genus", "auc", "p_subject_perm"]], on=["site", "genus"], how="left"
+        stats[["site", "genus", "auc", "p_subject_perm", "q"]], on=["site", "genus"], how="left"
     )
     out["_auc"] = out["auc"].fillna(-1.0)
     out = out.sort_values(
