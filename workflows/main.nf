@@ -34,6 +34,8 @@ include { EXPLORE } from './modules/pipeline/explore'
 include { STRAIN_INDEX } from './modules/pipeline/strain_index'
 include { STRAIN_MAP as ISOLATE_MAP } from './modules/pipeline/strain_map'
 include { STRAIN_MAP as HOST_MAP } from './modules/pipeline/strain_map'
+include { STRAIN_MIX } from './modules/pipeline/strain_mix'
+include { STRAIN_PROFILE; STRAIN_COMPARE; STRAIN_BASELINE } from './modules/pipeline/strain_compare'
 include { SAMPLE_TABLE } from './modules/pipeline/sample_table'
 include { ENTROPY } from './modules/pipeline/entropy'
 include { STUTTER } from './modules/pipeline/stutter'
@@ -534,11 +536,40 @@ workflow STRAIN {
     }
     HOST_MAP(hosts, index, params.strain_index, params.strain_min_mapq, params.strain_layout)
 
+    // The inStrain baseline on the same arms and loads as the TR ladder: every arm x depth
+    // cell of the design mixes subsampled isolate BAMs into the hosts' BAMs (`pairs` of the
+    // run's `P` pairs, as LADDER_MIX draws them), each mixed sample is profiled, and each
+    // cell's hosts are compared pairwise. See `hmp_project strain-mix` and `strain-compare`.
+    cells = ladder_design.flatMap { design ->
+        design.splitCsv(sep: '\t', header: true).collect { row -> [row.arm, row.depth] }.unique()
+    }
+    host_files = HOST_MAP.out.bam.mix(HOST_MAP.out.bai).collect()
+    isolate_files = ISOLATE_MAP.out.bam.mix(ISOLATE_MAP.out.bai).collect()
+    STRAIN_MIX(cells, ladder_design.first(), host_files, isolate_files, params.ladder_seed)
+    bais = STRAIN_MIX.out.bai.flatten().map { bai -> [bai.name - ~/\.bam\.bai$/, bai] }
+    mixed = STRAIN_MIX.out.bam.flatten().map { bam -> [bam.baseName, bam] }.join(bais)
+    fasta = STRAIN_INDEX.out.fasta.first()
+    stb = STRAIN_INDEX.out.index.flatten().filter { it.name.endsWith('.stb') }.first()
+    STRAIN_PROFILE(mixed, fasta, stb, params.strain_min_cov, params.strain_min_freq,
+                   params.strain_fdr)
+    // <host>+ladder-<arm>@<D>: group the profiles by arm and depth.
+    by_cell = STRAIN_PROFILE.out.profile.map { sample, profile ->
+        def match = (sample =~ /\+ladder-(.+)@(\d+)$/)
+        if (!match) {
+            error("'${sample}' is not a ladder sample name")
+        }
+        [match[0][1], match[0][2], profile]
+    }.groupTuple(by: [0, 1])
+    STRAIN_COMPARE(by_cell, stb, params.strain_min_cov, params.strain_min_freq, params.strain_fdr,
+                   params.strain_popani_threshold, params.strain_min_compared_frac)
+    STRAIN_BASELINE(STRAIN_COMPARE.out.table.collect())
+
     emit:
     index = STRAIN_INDEX.out.index
     isolate_bams = ISOLATE_MAP.out.bam
     host_bams = HOST_MAP.out.bam
     ladder_design = ladder_design
+    baseline = announceDone(STRAIN_BASELINE.out.table, 'Strain baseline')
     bams = announceDone(ISOLATE_MAP.out.bam.mix(ISOLATE_MAP.out.bai, HOST_MAP.out.bam,
                                                 HOST_MAP.out.bai),
                         'Strain map')
@@ -900,6 +931,7 @@ workflow {
     explore_tables = channel.empty()
     strain_index = channel.empty()
     strain_bams = channel.empty()
+    strain_baseline = channel.empty()
     if (params.stage == 'preprocess') {
         if (!(params.preprocess in ['all', 'tables', 'catalog', 'sweep'])) {
             error("unknown --preprocess '${params.preprocess}'; " +
@@ -1086,6 +1118,7 @@ workflow {
             strained = STRAIN(ladder_design)
             strain_index = strained.index
             strain_bams = strained.bams
+            strain_baseline = strained.baseline
         }
         controls = null
         if ('controls' in parts) {
@@ -1149,6 +1182,7 @@ workflow {
     explore_tables = explore_tables
     strain_index = strain_index
     strain_bams = strain_bams
+    strain_baseline = strain_baseline
 }
 
 output {
@@ -1291,6 +1325,11 @@ output {
     }
     strain_bams {
         path 'strain/bam'
+        mode 'copy'
+    }
+    // baseline-ladder.tsv, inStrain compare on the ladder's arms and depths.
+    strain_baseline {
+        path 'strain'
         mode 'copy'
     }
 }

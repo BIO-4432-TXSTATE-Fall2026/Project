@@ -85,6 +85,10 @@ Two properties of the tarballs shape the pipe:
 | `EXPLORE`        | `entropy` | The exploratory contaminant-against-genuine tract comparison | `results/entropy/explore-{panel,points,contrasts,mi}.tsv` |
 | `STRAIN_INDEX`   | `strain`  | The bowtie2 index and `.stb` of the reference genome        | `results/strain/<strain_index>.*`           |
 | `STRAIN_MAP`     | `strain`  | One run or sample streamed onto the reference as a BAM (aliases `ISOLATE_MAP`, `HOST_MAP`) | `results/strain/bam/<sample>.bam{,.bai}`    |
+| `STRAIN_MIX`     | `strain`  | One arm × depth cell's isolate draws merged into its hosts' BAMs | — |
+| `STRAIN_PROFILE` | `strain`  | `inStrain profile` of one mixed ladder sample               | — |
+| `STRAIN_COMPARE` | `strain`  | `inStrain compare` over one cell's hosts, summarised        | — |
+| `STRAIN_BASELINE`| `strain`  | The cells' summaries merged                                 | `results/strain/baseline-ladder.tsv`        |
 | `CLASSIFY_FEATURES` | `classify` | The per-cohort, per-locus feature table                   | `results/classify/features.tsv`             |
 | `CLASSIFY_TRAIN` | `classify` | Cross-validated models, SHAP, ablation, genus calls and the Gihawi transfer test | `results/classify/{cv,scores,shap,shap-summary,genus-calls,ablation,transfer}.tsv` |
 | `SALTER_ABUNDANCE` | `classify` | The Salter runs as a genus fragment-count matrix, with their concentrations | `results/classify/{salter-abundance,salter-concentration-used}.tsv` |
@@ -115,6 +119,7 @@ ladder  : TR_FILTER counts + reads → POOL_ALLELES (pools) ─┐
 subjects: alleles, samples (with subject), panel, filter-summary → SUBJECTS
 explore : panel, sample-locus-entropy, samples, spike labels, stutter profile → EXPLORE
 strain  : STRAIN_INDEX → ISOLATE_MAP (pool-source runs), HOST_MAP (the ladder design's hosts)
+          → STRAIN_MIX (per arm × depth) → STRAIN_PROFILE → STRAIN_COMPARE → STRAIN_BASELINE
 ```
 
 `--pipeline` takes one part or a comma-separated list. A part that runs without the one
@@ -199,12 +204,21 @@ no claim.
 
 `STRAIN_INDEX` syncs `strain_spec` (`reference/strains`) into its task, indexes the genome
 `strain_reference` (*S. pyogenes* NGAS322, `GCF_001267805.1`, not an arm strain) with
-`strain-map --build-index`, and keeps the bowtie2 index and the `.stb` that inStrain reads. Then
+`strain-map --build-index`, and keeps the bowtie2 index, the `.stb` and the FASTA that inStrain reads. Then
 `STRAIN_MAP` streams each pool-source run (the shared strains' clone runs, `ISOLATE_MAP`) and each
 host of the ladder design (`HOST_MAP`, found in the HMP lockfiles of `filter_body_sites`) onto it
-as a BAM of mapped reads, under `results/strain/bam/`. The workflow's `STRAIN` emits
-`isolate_bams`, `host_bams` and `ladder_design` for the inStrain mixing and comparison, which
-are not wired yet.
+as a BAM of mapped reads, under `results/strain/bam/`.
+
+The inStrain baseline then runs on the same arms and loads as the TR ladder. `STRAIN_MIX`
+runs once per arm × depth cell of `ladder-design.tsv`: it subsamples each isolate BAM to the
+row's `pairs` out of the run's `P` pairs (`samtools view --subsample`, seeded by
+`ladder_seed`) and merges the draws into the host's BAM as `<host>+ladder-<arm>@<D>.bam`.
+`STRAIN_PROFILE` runs `inStrain profile` on each mixed sample (`strain_min_cov`,
+`strain_min_freq`, `strain_fdr`), `STRAIN_COMPARE` runs `inStrain compare` over each cell's
+hosts and summarises it (a pair is one strain at popANI ≥ `strain_popani_threshold` over at
+least `strain_min_compared_frac` of the genome), and `STRAIN_BASELINE` writes
+`results/strain/baseline-ladder.tsv` (`arm, depth, n_pairs, n_pairs_compared, median_popANI,
+frac_same_strain, median_compared_frac`).
 
 ### The premise part
 
@@ -548,7 +562,7 @@ caller judge each read on its own.
 | `ladder`     | `POOL_ALLELES`, `LADDER_DESIGN`, `LADDER_MIX` and `LADDER`, over the published panel, alleles, `samples.tsv`, filter summary and locus table; with `entropy` in the run its cohorts are scored |
 | `subjects`   | `SUBJECTS`, over the published alleles, panel, `samples.tsv` and filter summary |
 | `explore`    | `EXPLORE`, over the published panel, entropy tables, `samples.tsv`, spike labels and stutter profile |
-| `strain`     | `STRAIN_INDEX` and `STRAIN_MAP`, over the published `results/ladder/ladder-design.tsv` |
+| `strain`     | `STRAIN_INDEX`, `STRAIN_MAP` and the inStrain baseline, over the published `results/ladder/ladder-design.tsv` |
 | `premise`    | `PREMISE`, over the published alleles, panel, genome taxa and `results/entropy/samples.tsv` |
 | `classify`   | `CLASSIFY_FEATURES`, `CLASSIFY_TRAIN`, `SALTER_ABUNDANCE`, `DECONTAM` and `BASELINE_COMPARE`, over the published entropy tables, spike labels, alleles and panel |
 
@@ -610,6 +624,8 @@ reads to the caller directly.
 | `strain_reference`     | `GCF_001267805.1`    | The reference genome (*S. pyogenes* NGAS322), not an arm strain |
 | `strain_index`         | `pyogenes-ref`       | Prefix of the bowtie2 index and the `.stb` |
 | `strain_min_mapq`, `strain_layout` | 0, `auto` | Alignments below this MAPQ are dropped; `auto`, `paired` or `single` |
+| `strain_min_cov`, `strain_min_freq`, `strain_fdr` | 5, 0.05, 1e-6 | `inStrain profile` and `compare` thresholds (inStrain's defaults) |
+| `strain_popani_threshold`, `strain_min_compared_frac` | 0.99999, 0.5 | A compared host pair is one strain at this popANI over this fraction of the genome; not frozen |
 | `premise_*`            | pre-registered       | The premise gate's thresholds and seed, described in `docs/pipeline/premise.md`; `premise_control_alleles` and `premise_control_groups` (null) name the method controls' files |
 | `gihawi_labels_table`  | `gihawi-labels.tsv`  | The file of `data/derived/` holding Gihawi's inflated and other genera, for the transfer test |
 | `classify_seed`        | 1                    | Seed of every stochastic step of the classifier |

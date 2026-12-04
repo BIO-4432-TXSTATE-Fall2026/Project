@@ -4,7 +4,7 @@
 // `hmp_project strain-map --build-index`. STRAIN_MAP maps each run onto it.
 //
 // Same sync, reduce, delete shape as SIMULATE_READS: the spec is synced into the task, the one
-// genome is indexed, and the genomes are deleted. The strain image, which has bowtie2.
+// genome is indexed and kept as the FASTA inStrain profile reads, and the rest are deleted. The strain image, which has bowtie2.
 process STRAIN_INDEX {
     tag "${reference}"
     label 'strain'
@@ -20,6 +20,7 @@ process STRAIN_INDEX {
 
     output:
     path "${prefix}.*", emit: index
+    path "${reference}.fna", emit: fasta     // the reference itself, which inStrain profile reads
 
     script:
     """
@@ -32,11 +33,12 @@ process STRAIN_INDEX {
 
     ${params.cli} strain-map --build-index ${reference}.fna --index ${prefix} --threads ${task.cpus}
 
-    rm -rf ./${spec.simpleName} ${reference}.fna .cache
+    rm -rf ./${spec.simpleName} .cache
     """
 
     stub:
     """
     for part in 1.bt2 2.bt2 3.bt2 4.bt2 rev.1.bt2 rev.2.bt2 stb ; do touch ${prefix}.\$part ; done
+    touch ${reference}.fna
     """
 }

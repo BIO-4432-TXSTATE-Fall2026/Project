@@ -558,6 +558,11 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:STRAIN_INDEX') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:ISOLATE_MAP') } == 40
             assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:HOST_MAP') } == 1
+            // The stub design is one no_spike row: one arm x depth cell.
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:STRAIN_MIX') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:STRAIN_PROFILE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:STRAIN_COMPARE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:STRAIN_BASELINE') } == 1
         }
     }
 
