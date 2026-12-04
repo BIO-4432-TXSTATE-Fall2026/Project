@@ -13,6 +13,11 @@ contaminant classifier on the entropy tables, scores it against Gihawi's labels,
 `decontam` on the Salter dilution series as the baseline (`docs/pipeline/classify.md`). A
 further part, `controls`, simulates the premise gate's method-control pseudo-samples, and
 `premise` runs the premise gate (G2) on the allele tables (`docs/pipeline/premise.md`).
+Protocol v2 adds four parts, each named in `--pipeline` and none in `all`: `ladder` mixes
+real isolate reads into HMP hosts and scores them, `subjects` tests HMP within- against
+between-subject divergence, `explore` is the exploratory tract-feature comparison, and
+`strain` maps the isolate runs and the ladder's hosts onto one reference for inStrain
+(`docs/protocol-v2.md`, `docs/pipeline/ladder.md`).
 
 ```sh
 pixi run pipeline --stage pipeline -profile slurm,apptainer --slurm_queue shared
@@ -72,6 +77,14 @@ Two properties of the tarballs shape the pipe:
 | `HYPOTHESES`     | `entropy` | H1, H2 and the sensitivity grid                              | `results/entropy/{h1.tsv,h2.tsv,h2-pcoa.tsv,sensitivity.tsv}` |
 | `CONTROL_GROUPS` | `filter`  | Each pseudo-sample's control group (`clonal`, `diverse:<species>`) | `results/controls/control-groups.tsv`       |
 | `PREMISE`        | `entropy` | The premise gate: per-sample discordance, per-cohort tests and the G2 verdict | `results/premise/{premise-samples,premise-cohorts,premise-gate}.tsv` |
+| `POOL_ALLELES`   | `filter`  | `TR_ALLELES` by alias over the ladder's isolate runs, fragments kept: one pool `<run>@<reads_seen>` each | `results/alleles/pools/<run>@<P>.fragments.tsv.gz` |
+| `LADDER_DESIGN`  | `entropy` | The ladder's hosts, runs, loads and read pairs per arm and depth | `results/ladder/ladder-design.tsv`          |
+| `LADDER_MIX`     | `entropy` | The pools' fragments drawn into the hosts' alleles by that design | `results/ladder/{ladder-alleles-spiked,ladder-spike-labels}.tsv` |
+| `LADDER`         | `entropy` | The ladder's arm, contrast and background table             | `results/ladder/ladder.tsv`                 |
+| `SUBJECTS`       | `entropy` | HMP within- against between-subject divergence              | `results/entropy/{subjects-pairs,subjects}.tsv` |
+| `EXPLORE`        | `entropy` | The exploratory contaminant-against-genuine tract comparison | `results/entropy/explore-{panel,points,contrasts,mi}.tsv` |
+| `STRAIN_INDEX`   | `strain`  | The bowtie2 index and `.stb` of the reference genome        | `results/strain/<strain_index>.*`           |
+| `STRAIN_MAP`     | `strain`  | One run or sample streamed onto the reference as a BAM (aliases `ISOLATE_MAP`, `HOST_MAP`) | `results/strain/bam/<sample>.bam{,.bai}`    |
 | `CLASSIFY_FEATURES` | `classify` | The per-cohort, per-locus feature table                   | `results/classify/features.tsv`             |
 | `CLASSIFY_TRAIN` | `classify` | Cross-validated models, SHAP, ablation, genus calls and the Gihawi transfer test | `results/classify/{cv,scores,shap,shap-summary,genus-calls,ablation,transfer}.tsv` |
 | `SALTER_ABUNDANCE` | `classify` | The Salter runs as a genus fragment-count matrix, with their concentrations | `results/classify/{salter-abundance,salter-concentration-used}.tsv` |
@@ -96,6 +109,12 @@ controls: SIMULATE_READS ×2 → TR_GATE (CONTROL_GATE) → TR_ALLELES (CONTROL_
 premise : (controls tables), alleles, panel, genome-taxa, samples.tsv → PREMISE
 classify: ENTROPY, STUTTER, SPIKE_MIX labels, panel → CLASSIFY_FEATURES → CLASSIFY_TRAIN ─┐
           alleles, panel, samples → SALTER_ABUNDANCE → DECONTAM ──────────────────────────┴→ BASELINE_COMPARE
+ladder  : TR_FILTER counts + reads → POOL_ALLELES (pools) ─┐
+          alleles, samples, filter-summary → LADDER_DESIGN → LADDER_MIX → (ENTROPY, with the
+          simulated tables and genome-taxa) → LADDER
+subjects: alleles, samples (with subject), panel, filter-summary → SUBJECTS
+explore : panel, sample-locus-entropy, samples, spike labels, stutter profile → EXPLORE
+strain  : STRAIN_INDEX → ISOLATE_MAP (pool-source runs), HOST_MAP (the ladder design's hosts)
 ```
 
 `--pipeline` takes one part or a comma-separated list. A part that runs without the one
@@ -105,7 +124,11 @@ before it reads that part's published output under `results/`: `filter` the pane
 `results/alleles/alleles.tsv`, `results/spike/{alleles-spiked.tsv,spike-labels.tsv}` and
 `results/filter/filter-summary.tsv`, `controls` the panel, `premise` the panel, `results/alleles/alleles.tsv`,
 `results/catalog/genome-taxa.tsv` and `results/entropy/samples.tsv`, `classify` the entropy tables, the spike labels, the
-alleles, the panel and `samples.tsv`.
+alleles, the panel and `samples.tsv`, `ladder` the panel, the alleles, `samples.tsv`, the filter
+summary and (without `filter` or `alleles`) the pools under `results/alleles/pools/` and the
+locus table `results/entropy/locus-entropy.tsv`, `subjects` the alleles, the panel, `samples.tsv`
+and the filter summary, `explore` the panel, `sample-locus-entropy.tsv`, `samples.tsv`,
+`spike-labels.tsv` and the stutter profile, `strain` `results/ladder/ladder-design.tsv`.
 
 The filter itself is three processes, which is as far as it divides. The one boundary that
 must not exist is between decompressing and gating, because a process emitting
@@ -123,6 +146,65 @@ it with the published alleles, spike mixes, panel and `filter-summary.tsv` (whos
 project CLI with numpy, scipy and statsmodels, and is separate from `filter` so that
 changing the analysis does not change the image the read run uses. The commands and
 parameters are in `docs/pipeline/entropy.md`.
+
+### The ladder part
+
+The protocol v2 positive control: real reads of isolate runs of one species mixed into the same
+HMP hosts in four arms (`shared_single`, `shared_mix`, `per_host`, `no_spike`), so that only the
+arrangement of strains across hosts differs. The names, columns and arms are fixed in
+`docs/pipeline/ladder.md`.
+
+- **Pools.** With `ladder` and `filter` or `alleles` in the run, `POOL_ALLELES` (the
+  `TR_ALLELES` module by alias, fragments on) calls the gated reads of the two shared strains'
+  runs (`ladder_shared_a`, `ladder_shared_b`, from `data/derived/clone-runs.tsv`) and of the
+  per-host strains' runs (`ladder_strain_spec`, `reference/pyogenes-strains`, 16 runs). A pool
+  is named `<run>@<P>.fragments.tsv.gz`, with `P` the run's `reads_seen` from its filter counts,
+  and is published to `results/alleles/pools/`, so `ladder` alone can redraw the mix.
+- **Per-host runs are pool sources only.** Add `reference/pyogenes-strains` to
+  `filter_sra_specs` as the isolate clones are. `ALLELES` skips those 16 runs, so they are never in
+  `alleles.tsv`, and `SAMPLE_TABLE` never lists them (the clone table has only the clone
+  spec's runs), so they enter no HMP cohort, no clone cohort and no H1 test. They stay in
+  `filter-summary.tsv`, whose `reads_seen` is the pool size.
+- **Design and mix.** `LADDER_DESIGN` (`hmp_project ladder-design`) picks `ladder_n_hosts`
+  hosts at random from the allele table's samples in `ladder_site` that match
+  `spike_host_pattern` (samples.tsv names a site without its `-discovery` suffix, so the
+  workflow drops it), a load multiplier per host (lognormal, median 1, log-sd `ladder_sigma`),
+  and `pairs = round(depth * multiplier * weight)` per row. `LADDER_MIX` (`spike-mix
+  --design`) draws those pairs from each pool into the host's alleles. Both are published to
+  `results/ladder/` with the mixed tables, named `ladder-alleles-spiked.tsv` and
+  `ladder-spike-labels.tsv` so they cannot be mistaken for the simulated ones.
+- **Scoring.** When `entropy` runs in the same invocation, `ENTROPY` concatenates the simulated
+  and ladder tables (same headers) before `entropy tables`, and passes `genome-taxa.tsv` and
+  `--ladder-species`, so every ladder cohort is scored on the ladder species' loci. `LADDER`
+  then reads `locus-entropy.tsv` and writes `results/ladder/ladder.tsv`. `entropy` without
+  `ladder` runs the simulated tables alone, as before.
+- **Open decisions.** The `ladder_*` parameters are the protocol's open decisions and are not
+  hard-coded: change them, never the code.
+
+### The subjects part
+
+`SUBJECTS` runs `entropy subjects` on the allele table and `samples.tsv`, whose `subject`
+column `SAMPLE_TABLE` takes from the `hmp/subjects` table (`samples_subjects_table`, synced
+by `pixi run sync hmp/subjects`; without it each HMP sample is its own subject and the part
+refuses to run). It writes `subjects-pairs.tsv` and `subjects.tsv` to `results/entropy/`;
+`--n-subject-perm` is `entropy_subjects_n_perm`.
+
+### The explore part
+
+`EXPLORE` runs `entropy explore` and writes `explore-{panel,points,contrasts,mi}.tsv` to
+`results/entropy/`. It is exploratory and confounded by depth, genus and source: it feeds
+no claim.
+
+### The strain part
+
+`STRAIN_INDEX` syncs `strain_spec` (`reference/strains`) into its task, indexes the genome
+`strain_reference` (*S. pyogenes* NGAS322, `GCF_001267805.1`, not an arm strain) with
+`strain-map --build-index`, and keeps the bowtie2 index and the `.stb` that inStrain reads. Then
+`STRAIN_MAP` streams each pool-source run (the shared strains' clone runs, `ISOLATE_MAP`) and each
+host of the ladder design (`HOST_MAP`, found in the HMP lockfiles of `filter_body_sites`) onto it
+as a BAM of mapped reads, under `results/strain/bam/`. The workflow's `STRAIN` emits
+`isolate_bams`, `host_bams` and `ladder_design` for the inStrain mixing and comparison, which
+are not wired yet.
 
 ### The premise part
 
@@ -457,12 +539,16 @@ caller judge each read on its own.
 
 | `--pipeline` | Runs                                                                         |
 | ------------ | ---------------------------------------------------------------------------- |
-| `all`        | `catalog`, `filter`, `alleles`, `spike`, `entropy`, `premise` and `classify`, each against the ones before |
+| `all`        | `catalog`, `filter`, `alleles`, `spike`, `entropy`, `controls`, `premise` and `classify`, each against the ones before; not the protocol v2 parts below |
 | `catalog`    | The catalogs, `TR_LOCI`, both screens and `TR_PANEL`                         |
 | `filter`     | `TR_FILTER` and the summary, against the published `results/catalog/tr-gate.fa` |
 | `alleles`    | `TR_ALLELES` and `ALLELE_TABLE`, over the published `results/filter/reads/`  |
 | `spike`      | `SIMULATE_READS` to `SPIKE_MIX`, over the published panel and `results/alleles/alleles.tsv` |
 | `entropy`    | `SAMPLE_TABLE`, `ENTROPY`, `STUTTER` and `HYPOTHESES`, over the published alleles, spike mixes, panel and filter summary |
+| `ladder`     | `POOL_ALLELES`, `LADDER_DESIGN`, `LADDER_MIX` and `LADDER`, over the published panel, alleles, `samples.tsv`, filter summary and locus table; with `entropy` in the run its cohorts are scored |
+| `subjects`   | `SUBJECTS`, over the published alleles, panel, `samples.tsv` and filter summary |
+| `explore`    | `EXPLORE`, over the published panel, entropy tables, `samples.tsv`, spike labels and stutter profile |
+| `strain`     | `STRAIN_INDEX` and `STRAIN_MAP`, over the published `results/ladder/ladder-design.tsv` |
 | `premise`    | `PREMISE`, over the published alleles, panel, genome taxa and `results/entropy/samples.tsv` |
 | `classify`   | `CLASSIFY_FEATURES`, `CLASSIFY_TRAIN`, `SALTER_ABUNDANCE`, `DECONTAM` and `BASELINE_COMPARE`, over the published entropy tables, spike labels, alleles and panel |
 
@@ -487,7 +573,7 @@ reads to the caller directly.
 | `filter_body_sites`    | `subgingival-plaque` | Comma-separated lockfiles under `manifests/hmp/`; a sample of a `*-confirmation` lock is refused unless `filter_confirmation` |
 | `filter_confirmation`  | `false`              | Allows the samples of `*-confirmation` locks, from any lock in `filter_body_sites` or `filter_sample_locks` |
 | `filter_sample_locks`  | null                 | A glob of lockfiles; overrides the body sites   |
-| `filter_sra_specs`     | `''`                 | Comma-separated `sra` specs under `manifests/`; each run is a sample |
+| `filter_sra_specs`     | `''`                 | Comma-separated `sra` specs under `manifests/`; each run is a sample. `reference/pyogenes-strains` adds the ladder's per-host runs as pool sources |
 | `filter_k`, `filter_hdist` | 25, 1            | bbduk's k-mer length and Hamming distance, for the gate and the screens |
 | `filter_threads`       | 2                    | bbduk's threads; the decompressor gets the rest |
 | `filter_decompressor`  | `lbzip2`             | `bzip2` is the single-core fallback             |
@@ -506,7 +592,24 @@ reads to the caller directly.
 | `spike_host_pattern`   | `^SRS`               | Regex choosing the hosts when `spike_hosts` is null: HMP samples only |
 | `samples_salter_spec`  | `contaminants/salter-reads` | The spec whose lockfile lists Salter's runs for `SAMPLE_TABLE`; the HMP samples are `hmp_sample_locks` |
 | `samples_clone_spec`   | `null` | The spec whose lockfile lists the clone runs for `SAMPLE_TABLE`, e.g. `reference/isolate-clones`; `null` adds none |
+| `samples_subjects_table` | `data/hmp/subjects/inst/curated/HMP_2012/HMP_2012_sample.tsv` | The `hmp/subjects` table for `samples.tsv`'s `subject` column; missing means every sample its own subject |
 | `entropy_*`            | pre-registered       | The entropy thresholds and seed; each is described in `docs/pipeline/entropy.md` |
+| `entropy_subjects_n_perm` | 1000              | Subject-label shuffles of `SUBJECTS`; equals `SUBJECT_N_PERM` in `entropy/params.py` |
+| `ladder_site`          | `tongue-dorsum-discovery` | Body site of the ladder hosts; the `-discovery` or `-confirmation` suffix is dropped to match `samples.tsv` |
+| `ladder_n_hosts`       | 12                   | Hosts per arm, at most 12 (each shared strain has 12 runs) |
+| `ladder_depths`        | `1000,3000,10000,30000,100000` | Nominal read pairs of contamination, comma-separated (spaces are accepted) |
+| `ladder_sigma`         | 0.7                  | Log-sd of the hosts' lognormal load multiplier (median 1) |
+| `ladder_mix_weights`   | `0.5,0.5`            | Proportions of strains A and B in `shared_mix` |
+| `ladder_shared_a`, `ladder_shared_b` | `Spyogenes-SF370`, `Spyogenes-M3B` | The shared strains, as labelled in `clone-runs.tsv` |
+| `ladder_strain_spec`   | `reference/pyogenes-strains` | The spec of the per-host strains' runs; `null` leaves them out |
+| `ladder_host_strains_table` | `pyogenes-host-strains.tsv` | The file of `data/derived/` giving each host's run and strain for `per_host` |
+| `ladder_seed`          | 1                    | Seed of the host choice, the loads and the draws |
+| `ladder_species`       | `Streptococcus pyogenes` | The species whose loci every ladder cohort is scored on; equals `LADDER_SPECIES` |
+| `ladder_n_boot`        | 2000                 | Bootstrap resamples of the contrasts' AUC and of `EXPLORE`'s; equals `LADDER_N_BOOT` |
+| `strain_spec`          | `reference/strains`  | The spec holding the reference genome |
+| `strain_reference`     | `GCF_001267805.1`    | The reference genome (*S. pyogenes* NGAS322), not an arm strain |
+| `strain_index`         | `pyogenes-ref`       | Prefix of the bowtie2 index and the `.stb` |
+| `strain_min_mapq`, `strain_layout` | 0, `auto` | Alignments below this MAPQ are dropped; `auto`, `paired` or `single` |
 | `premise_*`            | pre-registered       | The premise gate's thresholds and seed, described in `docs/pipeline/premise.md`; `premise_control_alleles` and `premise_control_groups` (null) name the method controls' files |
 | `gihawi_labels_table`  | `gihawi-labels.tsv`  | The file of `data/derived/` holding Gihawi's inflated and other genera, for the transfer test |
 | `classify_seed`        | 1                    | Seed of every stochastic step of the classifier |

@@ -1,0 +1,34 @@
+nextflow_process {
+
+    name "SUBJECTS"
+    script "workflows/modules/pipeline/subjects.nf"
+    process "SUBJECTS"
+
+    // Stubbed: the test is tests/python/entropy/test_subjects.py's business. This checks that
+    // the inputs are staged and both tables come back with their columns.
+    test("emits the pair and summary tables") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/filter-summary.tsv")
+                input[4] = 3
+                input[5] = 200
+                input[6] = 1000
+                input[7] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.pairs[0]).text.startsWith('site\tgenus\tlocus_id\tsample_a\tsample_b')
+            assert path(process.out.summary[0]).text.startsWith('site\tgenus\tmetric\tn_loci')
+            assert path(process.out.summary[0]).text.contains('p_subject_perm')
+        }
+    }
+}

@@ -51,6 +51,22 @@ def test_config_sets_no_other_premise_param():
     assert names == {*PREMISE, "premise_control_alleles", "premise_control_groups"}
 
 
+LADDER = {
+    "entropy_subjects_n_perm": params.SUBJECT_N_PERM,
+    "ladder_species": params.LADDER_SPECIES,
+    "ladder_n_boot": params.LADDER_N_BOOT,
+}
+
+
+@pytest.mark.parametrize("name", LADDER)
+def test_config_matches_ladder_params(name):
+    match = re.search(rf"^\s*{name}\s*=\s*(.+?)\s*$", CONFIG.read_text(), re.MULTILINE)
+    assert match, f"{name} is not set in nextflow.config"
+    raw = match.group(1).strip("'\"")
+    expected = LADDER[name]
+    assert (raw if isinstance(expected, str) else float(raw)) == expected
+
+
 def config_value(name: str) -> int | tuple[float, ...]:
     match = re.search(rf"^\s*{name}\s*=\s*(.+?)\s*$", CONFIG.read_text(), re.MULTILINE)
     assert match, f"{name} is not set in nextflow.config"
@@ -73,7 +89,7 @@ def test_config_matches_params(name):
 
 def test_config_sets_no_other_entropy_param():
     names = set(re.findall(r"^\s*(entropy_\w+)\s*=", CONFIG.read_text(), re.MULTILINE))
-    assert names == set(EXPECTED)
+    assert names == {*EXPECTED, "entropy_subjects_n_perm"}
 
 
 def test_library_defaults_use_params():

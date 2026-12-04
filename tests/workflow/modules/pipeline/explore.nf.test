@@ -1,0 +1,34 @@
+nextflow_process {
+
+    name "EXPLORE"
+    script "workflows/modules/pipeline/explore.nf"
+    process "EXPLORE"
+
+    // Stubbed: the tables are tests/python/explore's business. This checks that the inputs are
+    // staged and the four tables come back with their columns.
+    test("emits the four exploratory tables") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/classify/sample-locus-entropy.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/entropy/samples.tsv")
+                input[3] = file("${projectDir}/tests/workflow/fixtures/entropy/spike-labels.tsv")
+                input[4] = file("${projectDir}/tests/workflow/fixtures/entropy/stutter-profile.tsv")
+                input[5] = 1
+                input[6] = 2000
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.panel[0]).text.startsWith('locus_id\tgenus\trole\tclass')
+            assert path(process.out.points[0]).text.startsWith('source\tclass\tby_construction')
+            assert path(process.out.contrasts[0]).text.startsWith('source\tfeature\tstratum')
+            assert path(process.out.mi[0]).text.startsWith('source\tclass\tfeature_a\tfeature_b\tnmi')
+        }
+    }
+}

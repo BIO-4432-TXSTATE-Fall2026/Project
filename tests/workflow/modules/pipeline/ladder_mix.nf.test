@@ -1,0 +1,32 @@
+nextflow_process {
+
+    name "LADDER_MIX"
+    script "workflows/modules/pipeline/ladder_mix.nf"
+    process "LADDER_MIX"
+
+    // Stubbed: the mixing is tests/python/cli/test_spike.py's business. This checks that the
+    // design, the panel, the hosts and the pool files are staged and both tables come back.
+    test("emits the ladder's mixed alleles and labels") {
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/tests/workflow/fixtures/ladder/ladder-design.tsv")
+                input[1] = file("${projectDir}/tests/workflow/fixtures/filter/tr-loci.tsv")
+                input[2] = file("${projectDir}/tests/workflow/fixtures/alleles/S1.alleles.tsv")
+                input[3] = [file("${projectDir}/tests/workflow/fixtures/ladder/SRR1@5000.fragments.tsv.gz")]
+                input[4] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.alleles[0].endsWith('ladder-alleles-spiked.tsv')
+            assert path(process.out.alleles[0]).text.startsWith('sample\tlocus_id\tallele_bp\treads')
+            assert path(process.out.labels[0]).text.startsWith(
+                'sample\thost\tbatch\tdepth\tlocus_id\tgenome\tspike_reads\thost_reads\tpanel_member\ttier')
+        }
+    }
+}

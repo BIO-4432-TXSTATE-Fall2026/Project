@@ -50,11 +50,11 @@ nextflow_pipeline {
 
         then {
             assert workflow.success
-            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 5
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 6
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_LOCI') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_HUMAN') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:SCREEN_MOCK') } == 1
-            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:GENOTYPE') } == 5
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:GENOTYPE') } == 6
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:TR_FILTER') } == 7
             assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:FILTER_SUMMARY') } == 1
@@ -149,7 +149,7 @@ nextflow_pipeline {
     }
 
     // The catalog part stops at the panel: no read is streamed. The default specs are
-    // the target, kit, misclassified and bongori genomes: four catalogs.
+    // the two target specs, strains, kit, misclassified and bongori genomes: six catalogs.
     test("builds the panel without streaming reads") {
         options "-stub"
 
@@ -164,7 +164,7 @@ nextflow_pipeline {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_PANEL') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:') } == 0
-            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 5
+            assert workflow.trace.succeeded().count { it.name.startsWith('CATALOG:TR_CATALOG') } == 6
         }
     }
 
@@ -522,6 +522,79 @@ nextflow_pipeline {
             assert workflow.success
             assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:CLASSIFY_TRAIN') } == 1
             assert workflow.trace.succeeded().count { it.name.startsWith('CLASSIFY_STAGE:BASELINE_COMPARE') } == 1
+        }
+    }
+
+    // The protocol v2 parts, together and stubbed. The isolate clones and the per-host strains are
+    // filtered as SRA specs; the per-host runs are pool sources only, so ALLELES does not call
+    // them (7 plaque samples and 41 clone runs) while POOLS calls the two shared clones' 24
+    // runs and the 16 per-host ones with fragments kept. One design and one mix, the ladder
+    // cohorts joining the entropy part, the ladder's score, the subject test, the exploration,
+    // and the strain part: one index, one map per pool-source run, one per ladder host.
+    test("runs the ladder, subjects, explore and strain parts") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,spike,entropy,ladder,subjects,explore,strain'
+                filter_sra_specs = 'reference/isolate-clones,reference/pyogenes-strains'
+                samples_clone_spec = 'reference/isolate-clones'
+                samples_subjects_table = "${projectDir}/tests/workflow/fixtures/entropy/HMP_2012_sample.tsv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('FILTER:TR_FILTER') } == 64
+            assert workflow.trace.succeeded().count { it.name.startsWith('ALLELES:TR_ALLELES') } == 48
+            assert workflow.trace.succeeded().count { it.name.startsWith('POOLS:POOL_ALLELES') } == 40
+            assert workflow.trace.succeeded().count { it.name.startsWith('LADDER_MIXING:LADDER_DESIGN') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('LADDER_MIXING:LADDER_MIX') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('ENTROPY_STAGE:ENTROPY') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('LADDER_SCORE:LADDER') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('SUBJECTS_STAGE:SUBJECTS') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('EXPLORE_STAGE:EXPLORE') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:STRAIN_INDEX') } == 1
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:ISOLATE_MAP') } == 40
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:HOST_MAP') } == 1
+        }
+    }
+
+    // `all` is the original eight parts: the protocol v2 ones need inputs a default run lacks.
+    test("leaves the protocol v2 parts out of all") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'all'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.startsWith('POOLS:') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('LADDER_MIXING:') } == 0
+            assert workflow.trace.succeeded().count { it.name.startsWith('STRAIN:') } == 0
+        }
+    }
+
+    // The subjects part is vacuous without the subject table, so it refuses to run.
+    test("stops the subjects part when the subject table is missing") {
+        options "-stub"
+
+        when {
+            params {
+                stage = 'pipeline'
+                pipeline = 'catalog,filter,alleles,subjects'
+                samples_subjects_table = "${projectDir}/tests/workflow/fixtures/entropy/none.tsv"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('needs the hmp/subjects table') }
         }
     }
 }
