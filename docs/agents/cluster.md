@@ -17,3 +17,10 @@ Heavy pipeline steps run on the leap2 SLURM cluster (`leap2.txstate.edu`). For t
   session.
 - When polling, use `ssh -o ConnectTimeout=15` and treat an ssh or DNS failure as  
   "unknown, retry later", not as a job failure.
+## Container extraction fills a node's /tmp
+
+- Leap2's Apptainer has no `squashfuse`, so every task extracts its image into a sandbox
+  under `/tmp` (about 20 GB per node). Several tasks extracting a large image at once fill
+  it, and the tasks exit 255 with "no space left on device".
+- Pass `--apptainer_tmpdir /scratch/$USER/apptainer-tmp` to every `slurm,apptainer` run, so
+  extraction goes to the shared scratch filesystem instead (see `conf/apptainer.config`).

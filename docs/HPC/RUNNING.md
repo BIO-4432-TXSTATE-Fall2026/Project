@@ -73,6 +73,11 @@ the profiles and `--slurm_account <account>` if you have no default account:
 pixi run pipeline --stage preprocess -stub -profile slurm,apptainer --slurm_queue shared
 ```
 
+Without `squashfuse`, Apptainer extracts each image into `/tmp` for every task, and a node's
+`/tmp` fills when several tasks extract a large image at once (exit 255, "no space left on
+device"). Add `--apptainer_tmpdir /scratch/$USER/apptainer-tmp` to every real run to extract
+on the shared scratch filesystem instead.
+
 The job is visible in `squeue -u $USER` while it runs.
 
 ## Preprocessing
