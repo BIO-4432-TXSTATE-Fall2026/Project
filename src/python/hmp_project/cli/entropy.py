@@ -18,6 +18,9 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
   ``stutter-profile.tsv``.
 - ``sensitivity``: ``sensitivity.tsv``, the H1 headline across the ``min_reads`` by
   ``min_samples`` grid.
+- ``explore``: ``explore-panel.tsv``, ``explore-points.tsv``, ``explore-contrasts.tsv`` and
+  ``explore-mi.tsv``, the exploratory comparison of contaminant and genuine loci. It is
+  confounded by depth, genus and source and feeds no claim (see :mod:`hmp_project.explore`).
 - ``premise``: the premise gate (G2): ``premise-samples.tsv``, ``premise-cohorts.tsv`` and
   ``premise-gate.tsv`` from the alleles, the panel, ``genome-taxa.tsv`` and ``samples.tsv``,
   and the method controls' pseudo-samples when given (see :mod:`hmp_project.entropy.premise`).
@@ -41,6 +44,7 @@ import argparse
 import csv
 from pathlib import Path
 
+from hmp_project import explore
 from hmp_project.cli.taxa import SPECIES_CLUSTER
 from hmp_project.entropy import params
 
@@ -161,6 +165,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p.add_argument("--out-pairs", type=Path, default=Path("subjects-pairs.tsv"))
     p.add_argument("--out", type=Path, default=Path("subjects.tsv"))
     p.set_defaults(handler=run_subjects)
+
+    p = sub.add_parser(
+        "explore", help="exploratory TR comparison of contaminant and genuine loci (no claim)"
+    )
+    explore.add_arguments(p)
+    p.set_defaults(handler=explore.run)
 
     p = sub.add_parser("premise", help="the premise gate (G2)")
     p.add_argument("--alleles", type=Path, required=True, metavar="TSV")

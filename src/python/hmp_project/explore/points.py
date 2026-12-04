@@ -18,7 +18,9 @@ Each cohort is capped at ``max_per_cohort`` rows by a subsample seeded from the 
 cohort name, so a rerun, or a change to another cohort, gives the same rows.
 
 ``within_null`` is the stutter null of :func:`hmp_project.entropy.stutter.simulate_within_null`
-at the row's ``reads`` and motif length (cached by that pair), ``NA`` below
+at the row's ``reads``, motif length and modal allele's length bin, as
+:func:`~hmp_project.entropy.stutter.add_within_excess` computes it (cached by that triple),
+``NA`` below
 ``entropy.params.MIN_READS`` fragments or without a profile; ``within_excess`` is
 ``chao_shen_units - within_null``.
 
@@ -167,9 +169,12 @@ def add_within_null(
     for row in rows:
         null = NAN
         if profile is not None and row["reads"] >= params.MIN_READS:
-            key = (row["reads"], int(row["motif_length"]))
+            modal = int(row["modal_allele"])
+            key = (row["reads"], int(row["motif_length"]), stutter.length_bin(modal))
             if key not in cache:
-                cache[key] = stutter.simulate_within_null(profile, key[0], key[1], n_sim, rng)
+                cache[key] = stutter.simulate_within_null(
+                    profile, key[0], key[1], n_sim, rng, allele_bp=modal
+                )
             null = cache[key]
         out.append({**row, "within_null": null, "within_excess": row["chao_shen_units"] - null})
     return out
