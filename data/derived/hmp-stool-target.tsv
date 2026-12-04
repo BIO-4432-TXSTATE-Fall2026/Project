@@ -1,0 +1,147 @@
+genome_dir	organism	genus	species	body_site	file	format	size_bytes	reason
+19655	Alistipes putredinis DSM 17216	Alistipes	Alistipes putredinis	Gastrointestinal_tract	19655/19655.ABFK02000001-ABFK02000020.nuc.fsa	fasta	2595128	contig fasta
+45913	Alistipes shahii WAL 8301	Alistipes	Alistipes shahii	Gastrointestinal_tract	45913/45913.FP929032.nuc.fsa	fasta	3826117	only fasta
+46373	Alistipes indistinctus YIT 12060	Alistipes	Alistipes indistinctus	Gastrointestinal_tract	46373/46373.ADLD01000001-ADLD01000018.nuc.fsa	fasta	2900708	contig fasta
+54031	Alistipes sp. HGB5	Alistipes	Alistipes sp. HGB5	z	54031/54031.AENZ01000001-AENZ01000086.nuc.fsa	fasta	3530828	contig fasta
+18163	Bacteroides caccae ATCC 43185	Bacteroides	Bacteroides caccae	Gastrointestinal_tract	18163/18163.AAVM02000001-AAVM02000021.nuc.fsa	fasta	4643646	contig fasta
+18191	Bacteroides ovatus ATCC 8483	Bacteroides	Bacteroides ovatus	Gastrointestinal_tract	18191/18191.AAXF02000001-AAXF02000054.nuc.fsa	fasta	6577835	contig fasta
+18195	Bacteroides uniformis ATCC 8492	Bacteroides	Bacteroides uniformis	Gastrointestinal_tract	18195/18195.AAYH02000001-AAYH02000049.nuc.fsa	fasta	4802911	contig fasta
+19859	Bacteroides stercoris ATCC 43183	Bacteroides	Bacteroides stercoris	Gastrointestinal_tract	19859/19859.ABFZ02000001-ABFZ02000023.nuc.fsa	fasta	4079283	contig fasta
+20521	Bacteroides coprocola DSM 17136	Bacteroides	Bacteroides coprocola	Gastrointestinal_tract	20521/20521.ABIY02000001-ABIY02000135.nuc.fsa	fasta	4385986	contig fasta
+20523	Bacteroides intestinalis DSM 17393	Bacteroides	Bacteroides intestinalis	Gastrointestinal_tract	20523/20523.ABJL02000001-ABJL02000008.nuc.fsa	fasta	6154653	contig fasta
+27823	Bacteroides finegoldii DSM 17565	Bacteroides	Bacteroides finegoldii	Gastrointestinal_tract	27823/27823.ABXI02000001-ABXI02000138.nuc.fsa	fasta	4982874	contig fasta
+27825	[Bacteroides] pectinophilus ATCC 43243	Bacteroides	Bacteroides pectinophilus	Gastrointestinal_tract	27825/27825.ABVQ01000001-ABVQ01000037.nuc.fsa	fasta	3082310	contig fasta
+27827	Bacteroides eggerthii DSM 20697	Bacteroides	Bacteroides eggerthii	Gastrointestinal_tract	27827/27827.ABVO01000001-ABVO01000070.nuc.fsa	fasta	4236877	contig fasta
+27829	Bacteroides plebeius DSM 17135	Bacteroides	Bacteroides plebeius	Gastrointestinal_tract	27829/27829.ABQC02000001-ABQC02000025.nuc.fsa	fasta	4498416	contig fasta
+27831	Bacteroides dorei DSM 17855	Bacteroides	Bacteroides dorei	Gastrointestinal_tract	27831/27831.ABWZ01000001-ABWZ01000121.nuc.fsa	fasta	5594376	contig fasta
+30027	Bacteroides cellulosilyticus DSM 14838	Bacteroides	Bacteroides cellulosilyticus	Gastrointestinal_tract	30027/30027.ACCH01000001-ACCH01000525.nuc.fsa	fasta	6921560	contig fasta
+30371	Bacteroides coprophilus DSM 18228	Bacteroides	Bacteroides coprophilus	Gastrointestinal_tract	30371/30371.ACBW01000001-ACBW01000285.nuc.fsa	fasta	3960582	contig fasta
+32433	Bacteroides fragilis 3_1_12	Bacteroides	Bacteroides fragilis	Gastrointestinal_tract	32433/32433.ABZX01000001-ABZX01000104.nuc.fsa	fasta	5589492	contig fasta
+32435	Bacteroides sp. 1_1_6	Bacteroides	Bacteroides sp. 1_1_6	Gastrointestinal_tract	32435/32435.ACIC02000001-ACIC02000097.nuc.fsa	fasta	6874913	contig fasta
+32437	Bacteroides sp. 2_1_7	Bacteroides	Bacteroides sp. 2_1_7	Gastrointestinal_tract	32437/32437.ABZY01000001-ABZY01000106.nuc.fsa	fasta	5233602	contig fasta
+32439	Bacteroides sp. 2_2_4	Bacteroides	Bacteroides sp. 2_2_4	Gastrointestinal_tract	32439/32439.ABZZ01000001-ABZZ01000204.nuc.fsa	fasta	7142551	contig fasta
+32441	Bacteroides sp. 3_2_5	Bacteroides	Bacteroides sp. 3_2_5	Gastrointestinal_tract	32441/32441.ACIB02000001-ACIB02000017.nuc.fsa	fasta	5202048	contig fasta
+32443	Bacteroides sp. 4_3_47FAA	Bacteroides	Bacteroides sp. 4_3_47FAA	Gastrointestinal_tract	32443/32443.ACDR02000001-ACDR02000170.nuc.fsa	fasta	5539004	contig fasta
+32445	Bacteroides sp. 9_1_42FAA	Bacteroides	Bacteroides sp. 9_1_42FAA	Gastrointestinal_tract	32445/32445.ACAA01000001-ACAA01000121.nuc.fsa	fasta	5683841	contig fasta
+32447	Bacteroides sp. D1	Bacteroides	Bacteroides sp. D1	Gastrointestinal_tract	32447/32447.ACAB02000001-ACAB02000120.nuc.fsa	fasta	6075642	contig fasta
+32449	Bacteroides sp. D2	Bacteroides	Bacteroides sp. D2	Gastrointestinal_tract	32449/32449.ACGA02000001-ACGA02000069.nuc.fsa	fasta	7036585	contig fasta
+32451	Bacteroides dorei 5_1_36/D4	Bacteroides	Bacteroides dorei	Gastrointestinal_tract	32451/32451.ACDI02000001-ACDI02000045.nuc.fsa	fasta	5632090	contig fasta
+38347	Bacteroides sp. 2_1_16	Bacteroides	Bacteroides sp. 2_1_16	Gastrointestinal_tract	38347/38347.ACPP01000001-ACPP01000064.nuc.fsa	fasta	5303138	contig fasta
+38349	Bacteroides sp. 2_1_22	Bacteroides	Bacteroides sp. 2_1_22	Gastrointestinal_tract	38349/38349.ACPQ01000001-ACPQ01000133.nuc.fsa	fasta	6025313	contig fasta
+38351	Bacteroides sp. 2_1_33B	Bacteroides	Bacteroides sp. 2_1_33B	Gastrointestinal_tract	38351/38351.ACPR01000001-ACPR01000068.nuc.fsa	fasta	4980389	contig fasta
+38353	Bacteroides sp. 3_1_33FAA	Bacteroides	Bacteroides sp. 3_1_33FAA	Gastrointestinal_tract	38353/38353.ACPS01000001-ACPS01000099.nuc.fsa	fasta	5483492	contig fasta
+38355	Bacteroides sp. D20	Bacteroides	Bacteroides sp. D20	Gastrointestinal_tract	38355/38355.ACPT01000001-ACPT01000062.nuc.fsa	fasta	4532756	contig fasta
+38765	Bacteroides sp. 1_1_14	Bacteroides	Bacteroides sp. 1_1_14	Gastrointestinal_tract	38765/38765.ACRP01000001-ACRP01000189.nuc.fsa	fasta	6514060	contig fasta
+38767	Bacteroides sp. 20_3	Bacteroides	Bacteroides sp. 20_3	Gastrointestinal_tract	38767/38767.ACRQ01000001-ACRQ01000125.nuc.fsa	fasta	5830024	contig fasta
+38771	Bacteroides sp. 3_1_23	Bacteroides	Bacteroides sp. 3_1_23	Gastrointestinal_tract	38771/38771.ACRS01000001-ACRS01000087.nuc.fsa	fasta	6607044	contig fasta
+38773	Bacteroides sp. 3_1_40A	Bacteroides	Bacteroides sp. 3_1_40A	Gastrointestinal_tract	38773/38773.ACRT01000001-ACRT01000186.nuc.fsa	fasta	5550065	contig fasta
+39177	Bacteroides xylanisolvens XB1A	Bacteroides	Bacteroides xylanisolvens	Gastrointestinal_tract	39177/39177.FP929033.nuc.fsa	fasta	6075836	only fasta
+39357	Bacteroides sp. 4_1_36	Bacteroides	Bacteroides sp. 4_1_36	Gastrointestinal_tract	39357/39357.ACTC01000001-ACTC01000158.nuc.fsa	fasta	4678917	contig fasta
+40009	Bacteroides eggerthii 1_2_48FAA	Bacteroides	Bacteroides eggerthii	Gastrointestinal_tract	40009/40009.ACWG01000001-ACWG01000085.nuc.fsa	fasta	4657913	contig fasta
+40011	Bacteroides ovatus 3_8_47FAA	Bacteroides	Bacteroides ovatus	Gastrointestinal_tract	40011/40011.ACWH01000001-ACWH01000042.nuc.fsa	fasta	6659167	contig fasta
+40013	Bacteroides sp. 2_1_56FAA	Bacteroides	Bacteroides sp. 2_1_56FAA	Gastrointestinal_tract	40013/40013.ACWI01000001-ACWI01000096.nuc.fsa	fasta	5736689	contig fasta
+41951	Bacteroides sp. 3_1_19	Bacteroides	Bacteroides sp. 3_1_19	Gastrointestinal_tract	41951/41951.ADCJ01000001-ADCJ01000085.nuc.fsa	fasta	5323946	contig fasta
+41953	Bacteroides sp. D22	Bacteroides	Bacteroides sp. D22	Gastrointestinal_tract	41953/41953.ADCK01000001-ADCK01000226.nuc.fsa	fasta	6418732	contig fasta
+41955	Bacteroides sp. 1_1_30	Bacteroides	Bacteroides sp. 1_1_30	Gastrointestinal_tract	41955/41955.ADCL01000001-ADCL01000171.nuc.fsa	fasta	6566845	contig fasta
+42763	Bacteroides vulgatus PC510	Bacteroides	Bacteroides vulgatus	Gastrointestinal_tract	42763/42763.ADKO01000001-ADKO01000117.nuc.fsa	fasta	4874793	contig fasta
+42769	Bacteroides ovatus SD CMC 3f	Bacteroides	Bacteroides ovatus	Gastrointestinal_tract	42769/42769.ADMO01000001-ADMO01000156.nuc.fsa	fasta	6906682	contig fasta
+42771	Bacteroides ovatus SD CC 2a	Bacteroides	Bacteroides ovatus	Gastrointestinal_tract	42771/42771.ADMP01000001-ADMP01000305.nuc.fsa	fasta	6186563	contig fasta
+42773	Bacteroides xylanisolvens SD CC 1b	Bacteroides	Bacteroides xylanisolvens	Gastrointestinal_tract	42773/42773.ADKP01000001-ADKP01000236.nuc.fsa	fasta	6191606	contig fasta
+46377	Bacteroides oleiciplenus YIT 12058	Bacteroides	Bacteroides oleiciplenus	Gastrointestinal_tract	46377/46377.ADLF01000001-ADLF01000032.nuc.fsa	fasta	7193036	contig fasta
+48509	Bacteroides clarus YIT 12056	Bacteroides	Bacteroides clarus	Gastrointestinal_tract	48509/48509.AFBM01000001-AFBM01000034.nuc.fsa	fasta	3813762	contig fasta
+48511	Bacteroides fluxus YIT 12057	Bacteroides	Bacteroides fluxus	Gastrointestinal_tract	48511/48511.AFBN01000001-AFBN01000117.nuc.fsa	fasta	4418970	contig fasta
+64801	Bacteroides caccae CL03T12C61	Bacteroides	Bacteroides caccae	z	64801/64801.AGXF01000001-AGXF01000027.nuc.fsa	fasta	5573601	contig fasta
+64803	Bacteroides cellulosilyticus CL02T12C19	Bacteroides	Bacteroides cellulosilyticus	z	64803/64803.AGXG01000001-AGXG01000171.nuc.fsa	fasta	7829546	contig fasta
+64805	Bacteroides dorei CL02T00C15	Bacteroides	Bacteroides dorei	z	64805/64805.AGXH01000001-AGXH01000094.nuc.fsa	fasta	6121763	contig fasta
+64807	Bacteroides dorei CL02T12C06	Bacteroides	Bacteroides dorei	z	64807/64807.AGXJ01000001-AGXJ01000110.nuc.fsa	fasta	6109976	contig fasta
+64809	Bacteroides dorei CL03T12C01	Bacteroides	Bacteroides dorei	z	64809/64809.AGXI01000001-AGXI01000047.nuc.fsa	fasta	5482451	contig fasta
+64811	Bacteroides fragilis CL03T00C08	Bacteroides	Bacteroides fragilis	z	64811/64811.AGXK01000001-AGXK01000035.nuc.fsa	fasta	5317176	contig fasta
+64813	Bacteroides fragilis CL03T12C07	Bacteroides	Bacteroides fragilis	z	64813/64813.AGXL01000001-AGXL01000035.nuc.fsa	fasta	5305169	contig fasta
+64815	Bacteroides fragilis CL05T00C42	Bacteroides	Bacteroides fragilis	z	64815/64815.AGXO01000001-AGXO01000025.nuc.fsa	fasta	5370432	contig fasta
+64817	Bacteroides fragilis CL05T12C13	Bacteroides	Bacteroides fragilis	z	64817/64817.AGXP01000001-AGXP01000059.nuc.fsa	fasta	5367486	contig fasta
+64819	Bacteroides fragilis CL07T00C01	Bacteroides	Bacteroides fragilis	z	64819/64819.AGXM01000001-AGXM01000024.nuc.fsa	fasta	5507368	contig fasta
+64821	Bacteroides fragilis CL07T12C05	Bacteroides	Bacteroides fragilis	z	64821/64821.AGXN01000001-AGXN01000035.nuc.fsa	fasta	5524977	contig fasta
+64823	Bacteroides nordii CL02T12C05	Bacteroides	Bacteroides nordii	z	64823/64823.AGXS01000001-AGXS01000035.nuc.fsa	fasta	5806820	contig fasta
+64825	Bacteroides ovatus CL02T12C04	Bacteroides	Bacteroides ovatus	z	64825/64825.AGXT01000001-AGXT01000047.nuc.fsa	fasta	8017616	contig fasta
+64827	Bacteroides ovatus CL03T12C18	Bacteroides	Bacteroides ovatus	z	64827/64827.AGXU01000001-AGXU01000067.nuc.fsa	fasta	7096220	contig fasta
+64829	Bacteroides salyersiae CL02T12C01	Bacteroides	Bacteroides salyersiae	z	64829/64829.AGXV01000001-AGXV01000056.nuc.fsa	fasta	5885224	contig fasta
+64831	Bacteroides finegoldii CL09T03C10	Bacteroides	Bacteroides finegoldii	z	64831/64831.AGXW01000001-AGXW01000016.nuc.fsa	fasta	5184638	contig fasta
+64833	Bacteroides uniformis CL03T00C23	Bacteroides	Bacteroides uniformis	z	64833/64833.AGXX01000001-AGXX01000060.nuc.fsa	fasta	5004254	contig fasta
+64835	Bacteroides uniformis CL03T12C37	Bacteroides	Bacteroides uniformis	z	64835/64835.AGXY01000001-AGXY01000051.nuc.fsa	fasta	4978540	contig fasta
+64837	Bacteroides vulgatus CL09T03C04	Bacteroides	Bacteroides vulgatus	z	64837/64837.AGXZ01000001-AGXZ01000041.nuc.fsa	fasta	4987059	contig fasta
+64839	Bacteroides xylanisolvens CL03T12C04	Bacteroides	Bacteroides xylanisolvens	z	64839/64839.AGXE01000001-AGXE01000041.nuc.fsa	fasta	6162420	contig fasta
+71525	Bacteroides fragilis HMW 610	Bacteroides	Bacteroides fragilis	z	71525/71525.AGXQ01000001-AGXQ01000042.nuc.fsa	fasta	5619922	contig fasta
+71527	Bacteroides fragilis HMW 615	Bacteroides	Bacteroides fragilis	z	71527/71527.AGXR01000001-AGXR01000043.nuc.fsa	fasta	5452505	contig fasta
+71529	Bacteroides fragilis HMW 616	Bacteroides	Bacteroides fragilis	z	71529/71529.ALOB01000001-ALOB01000025.nuc.fsa	fasta	5509736	contig fasta
+18197	Bifidobacterium adolescentis L2-32	Bifidobacterium	Bifidobacterium adolescentis	Gastrointestinal_tract	18197/18197.AAXD02000001-AAXD02000074.nuc.fsa	fasta	2436831	contig fasta
+20555	Bifidobacterium dentium ATCC 27678	Bifidobacterium	Bifidobacterium dentium	Gastrointestinal_tract	20555/20555.ABIX02000001-ABIX02000002.nuc.fsa	fasta	2686401	contig fasta
+29259	Bifidobacterium breve DSM 20213 = JCM 1192	Bifidobacterium	Bifidobacterium breve	Gastrointestinal_tract	29259/29259.ACCG02000001-ACCG02000117.nuc.fsa	fasta	2389214	contig fasta
+29261	Bifidobacterium angulatum DSM 20098 = JCM 7096	Bifidobacterium	Bifidobacterium angulatum	Gastrointestinal_tract	29261/29261.ABYS02000001-ABYS02000017.nuc.fsa	fasta	2043714	contig fasta
+30055	Bifidobacterium bifidum NCIMB 41171	Bifidobacterium	Bifidobacterium bifidum	Gastrointestinal_tract	30055/30055.ABQP01000001-ABQP01000033.nuc.fsa	fasta	2226838	contig fasta
+30065	Bifidobacterium longum subsp. infantis CCUG 52486	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	30065/30065.ABQQ01000001-ABQQ01000055.nuc.fsa	fasta	2502923	contig fasta
+30373	Bifidobacterium pseudocatenulatum DSM 20438 = JCM 1200	Bifidobacterium	Bifidobacterium pseudocatenulatum	Gastrointestinal_tract	30373/30373.ABXX02000001-ABXX02000036.nuc.fsa	fasta	2350787	contig fasta
+30749	Bifidobacterium catenulatum DSM 16992 = JCM 1194	Bifidobacterium	Bifidobacterium catenulatum	Gastrointestinal_tract	30749/30749.ABXY01000001-ABXY01000031.nuc.fsa	fasta	2098636	contig fasta
+30751	Bifidobacterium gallicum DSM 20093	Bifidobacterium	Bifidobacterium gallicum	Gastrointestinal_tract	30751/30751.ABXB03000001-ABXB03000027.nuc.fsa	fasta	2057358	contig fasta
+31395	Bifidobacterium dentium JCVIHMP022	Bifidobacterium	Bifidobacterium dentium	Urogenital_tract	31395/31395.AEHJ01000001-AEHJ01000035.nuc.fsa	fasta	2685054	contig fasta
+31437	Bifidobacterium longum subsp. longum ATCC 55813	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	31437/31437.ACHI01000001-ACHI01000140.nuc.fsa	fasta	2434326	contig fasta
+32047	Bifidobacterium longum subsp. longum JCM 1217	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	32047/32047.AP010888.nuc.fsa	fasta	2425043	only fasta
+32049	Bifidobacterium longum subsp. infantis ATCC 15697 = JCM 1222	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	32049/32049.AP010889.nuc.fsa	fasta	2876251	only fasta
+32051	Bifidobacterium longum subsp. infantis 157F	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	32051/32051.AP010890.1-AP010892.1.nuc.fsa	fasta	2449386	only fasta
+41959	Bifidobacterium sp. 12_1_47BFAA	Bifidobacterium	Bifidobacterium sp. 12_1_47BFAA	Gastrointestinal_tract	41959/41959.ADCN01000001-ADCN01000086.nuc.fsa	fasta	2451897	contig fasta
+45963	Bifidobacterium longum subsp. longum F8	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	45963/45963.FP929034.nuc.fsa	fasta	2424843	only fasta
+51077	Bifidobacterium breve ACS-071-V-Sch8b	Bifidobacterium	Bifidobacterium breve	Urogenital_tract	51077/51077.CP002743.nuc.fsa	fasta	2366390	only fasta
+51373	Bifidobacterium dentium ATCC 27679	Bifidobacterium	Bifidobacterium dentium	Urogenital_tract	51373/51373.AEEQ01000001-AEEQ01000024.nuc.fsa	fasta	2680804	contig fasta
+89645	Bifidobacterium longum subsp. longum 44B	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	89645/89645.AJTM01000001-AJTM01000062.nuc.fsa	fasta	2610708	contig fasta
+89647	Bifidobacterium longum subsp. longum 1-6B	Bifidobacterium	Bifidobacterium longum	z	89647/89647.AJTF01000001-AJTF01000171.nuc.fsa	fasta	2756258	contig fasta
+89649	Bifidobacterium longum subsp. longum 35B	Bifidobacterium	Bifidobacterium longum	z	89649/89649.AJTI01000001-AJTI01000131.nuc.fsa	fasta	2575656	contig fasta
+89651	Bifidobacterium longum subsp. longum 2-2B	Bifidobacterium	Bifidobacterium longum	Gastrointestinal_tract	89651/89651.AJTJ01000001-AJTJ01000141.nuc.fsa	fasta	2690543	contig fasta
+18187	Coprococcus eutactus ATCC 27759	Coprococcus	Coprococcus eutactus	Gastrointestinal_tract	18187/18187.ABEY02000001-ABEY02000032.nuc.gbk	genbank	7956114	contig genbank; no fasta
+20525	Coprococcus comes ATCC 27758	Coprococcus	Coprococcus comes	Gastrointestinal_tract	20525/20525.ABVR01000001-ABVR01000046.nuc.fsa	fasta	3298856	contig fasta
+45861	Coprococcus catus GD/7	Coprococcus	Coprococcus catus	Gastrointestinal_tract	45861/45861.FP929038.nuc.fsa	fasta	3581488	only fasta
+45915	Coprococcus sp. ART55/1	Coprococcus	Coprococcus sp. ART55/1	Gastrointestinal_tract	45915/45915.FP929039.nuc.fsa	fasta	3175132	only fasta
+18155	Dorea formicigenerans ATCC 27755	Dorea	Dorea formicigenerans	Gastrointestinal_tract	18155/18155.AAXA02000001-AAXA02000016.nuc.fsa	fasta	3241477	contig fasta
+18157	Dorea longicatena DSM 13814	Dorea	Dorea longicatena	Gastrointestinal_tract	18157/18157.AAXB02000001-AAXB02000052.nuc.fsa	fasta	2969251	contig fasta
+46407	Dorea formicigenerans 4_6_53AFAA	Dorea	Dorea formicigenerans	Gastrointestinal_tract	46407/46407.ADLU01000001-ADLU01000143.nuc.fsa	fasta	3907156	contig fasta
+18159	Eubacterium ventriosum ATCC 27560	Eubacterium	Eubacterium ventriosum	Gastrointestinal_tract	18159/18159.AAVL02000001-AAVL02000038.nuc.fsa	fasta	2922941	contig fasta
+18177	Eubacterium hallii DSM 3353	Eubacterium	Eubacterium hallii	Gastrointestinal_tract	18177/18177.ACEP01000001-ACEP01000175.nuc.fsa	fasta	3368053	contig fasta
+18921	Eubacterium siraeum DSM 15702	Eubacterium	Eubacterium siraeum	Gastrointestinal_tract	18921/18921.ABCA03000001-ABCA03000055.nuc.fsa	fasta	2748174	contig fasta
+18927	Eubacterium dolichum DSM 3991	Eubacterium	Eubacterium dolichum	Gastrointestinal_tract	18927/18927.ABAW02000001-ABAW02000025.nuc.fsa	fasta	2230304	contig fasta
+29269	Eubacterium biforme DSM 3989	Eubacterium	Eubacterium biforme	Gastrointestinal_tract	29269/29269.ABYT01000001-ABYT01000161.nuc.fsa	fasta	2477302	contig fasta
+33149	Eubacterium saphenum ATCC 49989	Eubacterium	Eubacterium saphenum	Oral	33149/33149.GG688422.nuc.fsa	fasta	1103115	only fasta
+39157	Eubacterium siraeum 70/3	Eubacterium	Eubacterium siraeum	Gastrointestinal_tract	39157/39157.FP929044.nuc.fsa	fasta	2992546	only fasta
+39159	Eubacterium rectale DSM 17629	Eubacterium	Eubacterium rectale	Gastrointestinal_tract	39159/39159.FP929042.nuc.fsa	fasta	3400787	only fasta
+39161	Eubacterium rectale M104/1	Eubacterium	Eubacterium rectale	Gastrointestinal_tract	39161/39161.FP929043.nuc.fsa	fasta	3760140	only fasta
+39375	Eubacterium sp. 3_1_31	Eubacterium	Eubacterium sp. 3_1_31	Gastrointestinal_tract	39375/39375.ACTL01000001-ACTL01000045.nuc.fsa	fasta	3121531	contig fasta
+45917	Eubacterium cylindroides T2-87	Eubacterium	Eubacterium cylindroides	Gastrointestinal_tract	45917/45917.FP929041.nuc.fsa	fasta	1999618	only fasta
+45919	Eubacterium siraeum V10Sc8a	Eubacterium	Eubacterium siraeum	Gastrointestinal_tract	45919/45919.FP929059.nuc.fsa	fasta	2883474	only fasta
+50511	Eubacterium yurii subsp. margaretiae ATCC 43715	Eubacterium	Eubacterium yurii	Oral	50511/50511.AEES01000001-AEES01000085.nuc.fsa	fasta	2524525	contig fasta
+52085	Eubacterium infirmum F0142	Eubacterium	Eubacterium infirmum	Oral	52085/52085.AGWI01000001-AGWI01000042.nuc.fsa	fasta	1937178	contig fasta
+78563	Eubacterium sp. AS15	Eubacterium	Eubacterium sp. AS15	Oral	78563/78563.ALJM01000001-ALJM01000052.nuc.fsa	fasta	2704423	contig fasta
+18199	Faecalibacterium prausnitzii A2-165	Faecalibacterium	Faecalibacterium prausnitzii	Gastrointestinal_tract	18199/18199.ACOP02000001-ACOP02000115.nuc.fsa	fasta	3149324	contig fasta
+18203	Faecalibacterium prausnitzii M21/2	Faecalibacterium	Faecalibacterium prausnitzii	Gastrointestinal_tract	18203/18203.ABED02000001-ABED02000029.nuc.fsa	fasta	3183501	contig fasta
+39151	Faecalibacterium prausnitzii SL3/3	Faecalibacterium	Faecalibacterium prausnitzii	Gastrointestinal_tract	39151/39151.FP929046.nuc.fsa	fasta	3268088	only fasta
+45961	Faecalibacterium prausnitzii L2-6	Faecalibacterium	Faecalibacterium prausnitzii	Gastrointestinal_tract	45961/45961.FP929045.nuc.fsa	fasta	3376818	only fasta
+46809	Faecalibacterium cf. prausnitzii KLE1255	Faecalibacterium	Faecalibacterium cf. prausnitzii KLE1255	Gastrointestinal_tract	46809/46809.AECU01000001-AECU01000249.nuc.fsa	fasta	3017480	contig fasta
+18193	Parabacteroides merdae ATCC 43184	Parabacteroides	Parabacteroides merdae	Gastrointestinal_tract	18193/18193.AAXE02000001-AAXE02000118.nuc.fsa	fasta	4522127	contig fasta
+30007	Parabacteroides johnsonii DSM 18315	Parabacteroides	Parabacteroides johnsonii	Gastrointestinal_tract	30007/30007.ABYH01000001-ABYH01000527.nuc.fsa	fasta	4765929	contig fasta
+38359	Parabacteroides sp. D13	Parabacteroides	Parabacteroides sp. D13	Gastrointestinal_tract	38359/38359.ACPW01000001-ACPW01000074.nuc.fsa	fasta	5423817	contig fasta
+64883	Parabacteroides distasonis CL03T12C09	Parabacteroides	Parabacteroides distasonis	z	64883/64883.AGZM01000001-AGZM01000023.nuc.fsa	fasta	5143188	contig fasta
+64885	Parabacteroides distasonis CL09T03C24	Parabacteroides	Parabacteroides distasonis	z	64885/64885.AGZN01000001-AGZN01000052.nuc.fsa	fasta	5418664	contig fasta
+64887	Parabacteroides goldsteinii CL02T12C30	Parabacteroides	Parabacteroides goldsteinii	z	64887/64887.AGZO01000001-AGZO01000050.nuc.fsa	fasta	6808633	contig fasta
+64889	Parabacteroides johnsonii CL02T12C29	Parabacteroides	Parabacteroides johnsonii	z	64889/64889.AGZP01000001-AGZP01000037.nuc.fsa	fasta	4695250	contig fasta
+64891	Parabacteroides merdae CL03T12C32	Parabacteroides	Parabacteroides merdae	z	64891/64891.AGZQ01000001-AGZQ01000037.nuc.fsa	fasta	5004649	contig fasta
+64893	Parabacteroides merdae CL09T00C40	Parabacteroides	Parabacteroides merdae	z	64893/64893.AJPU01000001-AJPU01000038.nuc.fsa	fasta	4527463	contig fasta
+30005	Roseburia intestinalis L1-82	Roseburia	Roseburia intestinalis	Gastrointestinal_tract	30005/30005.ABYJ02000001-ABYJ02000409.nuc.fsa	fasta	4509444	contig fasta
+30757	Roseburia inulinivorans DSM 16841	Roseburia	Roseburia inulinivorans	Gastrointestinal_tract	30757/30757.ACFY01000001-ACFY01000179.nuc.fsa	fasta	4142448	contig fasta
+39165	Roseburia intestinalis M50/1	Roseburia	Roseburia intestinalis	Gastrointestinal_tract	39165/39165.FP929049.nuc.fsa	fasta	4212694	only fasta
+45953	Roseburia intestinalis XB6B4	Roseburia	Roseburia intestinalis	Gastrointestinal_tract	45953/45953.FP929050.nuc.fsa	fasta	4357815	only fasta
+18147	Ruminococcus obeum ATCC 29174	Ruminococcus	Ruminococcus obeum	Gastrointestinal_tract	18147/18147.AAVO02000001-AAVO02000062.nuc.fsa	fasta	3693177	contig fasta
+18153	Ruminococcus torques ATCC 27756	Ruminococcus	Ruminococcus torques	Gastrointestinal_tract	18153/18153.AAVP02000001-AAVP02000064.nuc.fsa	fasta	2794343	contig fasta
+18179	Ruminococcus gnavus ATCC 29149	Ruminococcus	Ruminococcus gnavus	Gastrointestinal_tract	18179/18179.AAYG02000001-AAYG02000043.nuc.fsa	fasta	3566030	contig fasta
+20557	Ruminococcus lactaris ATCC 29176	Ruminococcus	Ruminococcus lactaris	Gastrointestinal_tract	20557/20557.ABOU02000001-ABOU02000062.nuc.fsa	fasta	2783893	contig fasta
+32503	Ruminococcus sp. 5_1_39BFAA	Ruminococcus	Ruminococcus sp. 5_1_39BFAA	Gastrointestinal_tract	32503/32503.ACII01000001-ACII01000200.nuc.fsa	fasta	3890989	contig fasta
+39149	Ruminococcus sp. SR1/5	Ruminococcus	Ruminococcus sp. SR1/5	Gastrointestinal_tract	39149/39149.FP929053.nuc.fsa	fasta	3604772	only fasta
+39153	Ruminococcus bromii L2-63	Ruminococcus	Ruminococcus bromii	Gastrointestinal_tract	39153/39153.FP929051.nuc.fsa	fasta	2286648	only fasta
+39167	Ruminococcus obeum A2-162	Ruminococcus	Ruminococcus obeum	Gastrointestinal_tract	39167/39167.FP929054.nuc.fsa	fasta	3820194	only fasta
+39169	Ruminococcus torques L2-14	Ruminococcus	Ruminococcus torques	Gastrointestinal_tract	39169/39169.FP929055.nuc.fsa	fasta	3397456	only fasta
+39179	Ruminococcus champanellensis 18P13	Ruminococcus	Ruminococcus champanellensis	Gastrointestinal_tract	39179/39179.FP929052.nuc.fsa	fasta	2616204	only fasta
