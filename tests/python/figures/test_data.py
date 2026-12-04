@@ -135,12 +135,16 @@ def test_format_prints_negative_zero_unsigned():
 def _ladder(rows: list[dict]) -> pd.DataFrame:
     base = {"analysis": "arm", "arm": "", "arm_b": np.nan, "depth": 0, "loci": "selected",
             "binned": "false", "median_jsd_excess": np.nan, "frac_p05": np.nan,
-            "p_acat": np.nan, "auc": np.nan, "auc_lo": np.nan, "auc_hi": np.nan}  # fmt: skip
+            "p_acat": np.nan, "n_measurable": np.nan, "auc": np.nan, "auc_lo": np.nan, "auc_hi": np.nan}  # fmt: skip
     return pd.DataFrame([{**base, **row} for row in rows])
 
 
-def _arm(arm: str, depth: int, p: float, m: float) -> dict:
-    return {"arm": arm, "depth": depth, "p_acat": p, "median_jsd_excess": m}
+def _arm(arm: str, depth: int, p: float, m: float, n: int = 10) -> dict:
+    return {"arm": arm, "depth": depth, "p_acat": p, "median_jsd_excess": m, "n_measurable": n}
+
+
+def _quiet(depth: int) -> list[dict]:
+    return [_arm("shared_mix", depth, 0.6, 0.0), _arm("shared_single", depth, 0.6, 0.0)]
 
 
 def test_ladder_rows_filters_locus_set_and_binning():
@@ -160,15 +164,16 @@ def test_candidate_limit_lowest_depth_where_only_per_host_detects():
             [
                 _arm("per_host", 100, 0.01, 0.1),
                 _arm("shared_mix", 100, 0.01, 0.1),
+                _arm("shared_single", 100, 0.6, 0.0),
                 _arm("per_host", 1000, 0.01, 0.1),
-                _arm("shared_mix", 1000, 0.6, 0.0),
+                *_quiet(1000),
                 _arm("per_host", 10000, 0.01, 0.1),
-                _arm("shared_mix", 10000, 0.7, 0.0),
+                *_quiet(10000),
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05) == 1000
-    assert data.candidate_limit(rows, 0.001) is None
+    assert data.candidate_limit(rows, 0.05, 10) == 1000
+    assert data.candidate_limit(rows, 0.001, 10) is None
 
 
 def test_candidate_limit_none_when_no_depth_qualifies():
@@ -177,15 +182,57 @@ def test_candidate_limit_none_when_no_depth_qualifies():
         _ladder(
             [
                 _arm("per_host", 100, 0.5, 0.1),
+                *_quiet(100),
                 _arm("per_host", 1000, 0.01, -0.1),
+                *_quiet(1000),
                 _arm("per_host", 10000, 0.01, 0.1),
                 _arm("shared_mix", 10000, 0.01, 0.1),
+                _arm("shared_single", 10000, 0.6, 0.0),
                 _arm("per_host", 0, 0.01, 0.1),
+                *_quiet(0),
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05) is None
-    assert data.candidate_limit(rows.iloc[0:0], 0.05) is None
+    assert data.candidate_limit(rows, 0.05, 10) is None
+    assert data.candidate_limit(rows.iloc[0:0], 0.05, 10) is None
+
+
+def test_candidate_limit_needs_enough_measurable_loci():
+    # per_host is rejected at 100 on 9 loci and at 1000 on 10; shared_mix has 9 at 10000
+    rows = data.ladder_rows(
+        _ladder(
+            [
+                _arm("per_host", 100, 0.01, 0.1, n=9),
+                *_quiet(100),
+                _arm("per_host", 1000, 0.01, 0.1),
+                _arm("shared_mix", 1000, 0.6, 0.0, n=9),
+                _arm("shared_single", 1000, 0.6, 0.0),
+                _arm("per_host", 10000, 0.01, 0.1),
+                *_quiet(10000),
+            ]
+        )
+    )
+    assert data.candidate_limit(rows, 0.05, 10) == 10000
+    assert data.candidate_limit(rows, 0.05, 9) == 100
+    assert data.candidate_limit(rows.assign(n_measurable=np.nan), 0.05, 10) is None
+
+
+def test_candidate_limit_needs_shared_single_measured_and_not_rejected():
+    rows = data.ladder_rows(
+        _ladder(
+            [
+                _arm("per_host", 100, 0.01, 0.1),  # shared_single absent
+                _arm("shared_mix", 100, 0.6, 0.0),
+                _arm("per_host", 1000, 0.01, 0.1),  # shared_single rejected
+                _arm("shared_mix", 1000, 0.6, 0.0),
+                _arm("shared_single", 1000, 0.01, 0.1),
+                _arm("per_host", 10000, 0.01, 0.1),  # shared_single unmeasurable
+                _arm("shared_mix", 10000, 0.6, 0.0),
+                _arm("shared_single", 10000, float("nan"), float("nan")),
+            ]
+        )
+    )
+    assert data.candidate_limit(rows, 0.05, 10) is None
 
 
 def test_ladder_background():
@@ -278,11 +325,45 @@ def test_candidate_limit_needs_a_measured_shared_mix():
         _ladder(
             [
                 _arm("per_host", 100, 0.01, 0.1),
+                _arm("shared_single", 100, 0.6, 0.0),
                 _arm("per_host", 1000, 0.01, 0.1),
                 _arm("shared_mix", 1000, float("nan"), float("nan")),
+                _arm("shared_single", 1000, 0.6, 0.0),
                 _arm("per_host", 10000, 0.01, 0.1),
-                _arm("shared_mix", 10000, 0.6, 0.0),
+                *_quiet(10000),
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05) == 10000
+    assert data.candidate_limit(rows, 0.05, 10) == 10000
+
+
+def test_entropy_by_length_keeps_isolate_rows():
+    n = 12
+    points = pd.DataFrame(
+        {
+            "source": ["isolate"] * n, "class": ["isolate"] * n, "by_construction": [0] * n,
+            "rep_length": list(range(10, 10 + n)), "modal_allele": range(10, 10 + n),
+            "chao_shen_units": [1.0] * n, "within_null": [2.0] * n,
+        }
+    )  # fmt: skip
+    out = data.entropy_by_length(points, "rep_length", n_bins=2)
+    assert set(out["source"]) == {"isolate"}
+    assert (out[out["kind"] == "point"]["class"] == "isolate").all()
+    assert (out["kind"] == "null_median").sum() == 2
+
+
+def test_isolate_facet_draws_its_points():
+    pytest.importorskip("matplotlib")
+    from hmp_project.figures import plots
+
+    rows = [
+        {"source": src, "class": cls, "by_construction": 0, "rep_length": 10 + i % 20,
+         "modal_allele": 10 + i % 20, "chao_shen_units": 1.0 + i % 5, "within_null": 1.0}
+        for src, cls in (("hmp", "genuine"), ("isolate", "isolate")) for i in range(40)
+    ]  # fmt: skip
+    fig = plots.draw_entropy_by_length(
+        data.entropy_by_length(pd.DataFrame(rows), "rep_length"), "x"
+    )
+    isolate = next(ax for ax in fig.axes if ax.get_title().startswith("isolate"))
+    assert len(isolate.collections) == 1
+    assert "isolate" in [t.get_text() for t in fig.legends[0].get_texts()]

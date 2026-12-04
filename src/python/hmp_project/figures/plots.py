@@ -233,6 +233,7 @@ def draw_pcoa(points: pd.DataFrame) -> Figure:
 
 EXPLORATORY = "Exploratory; confounded by depth, genus and source"
 CLASS_COLORS = {"genuine": PURPLE, "contaminant": PINK}
+POINT_COLORS = {**CLASS_COLORS, "isolate": "#6BA5A0"}
 ARM_COLORS = {
     "shared_single": CENTER_COLORS[2],
     "shared_mix": CENTER_COLORS[3],
@@ -374,12 +375,12 @@ def draw_subjects(pairs: pd.DataFrame) -> Figure:
 def _tint(color: str):
     from matplotlib.colors import LinearSegmentedColormap
 
-    light = "#EEE9F4" if color == PURPLE else "#F8E6EC"
+    light = {PURPLE: "#EEE9F4", PINK: "#F8E6EC"}.get(color, "#E5F0EF")
     return LinearSegmentedColormap.from_list("tint", [light, color])
 
 
 def draw_entropy_by_length(frame: pd.DataFrame, xlabel: str) -> Figure:
-    """A hexbin per source: genuine and contaminant layers, with the stutter-null medians.
+    """A hexbin per source: genuine, contaminant and isolate layers, with the stutter-null medians.
 
     Facets whose rows are simulated (``by_construction``) are hatched and titled so.
     """
@@ -392,7 +393,7 @@ def draw_entropy_by_length(frame: pd.DataFrame, xlabel: str) -> Figure:
     for ax, source in zip(axes, sources, strict=True):
         part = points[points["source"] == source]
         simulated = bool(frame.loc[frame["source"] == source, "by_construction"].max())
-        for kind, color in CLASS_COLORS.items():
+        for kind, color in POINT_COLORS.items():
             sub = part[part["class"] == kind]
             if len(sub):
                 ax.hexbin(
@@ -410,7 +411,12 @@ def draw_entropy_by_length(frame: pd.DataFrame, xlabel: str) -> Figure:
             ax.patch.set_alpha(1)
         ax.set_xlabel(xlabel, fontsize=10)
     axes[0].set_ylabel("Chao-Shen entropy (units)", fontsize=10)
-    handles = [plt.Rectangle((0, 0), 1, 1, color=c, label=k) for k, c in CLASS_COLORS.items()]
+    present = set(points["class"])
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, color=c, label=k)
+        for k, c in POINT_COLORS.items()
+        if k in present
+    ]
     handles.append(plt.Line2D([], [], color=TEXT, marker="o", markersize=3, label="stutter null"))
     fig.legend(handles=handles, loc="outside lower center", ncols=3, frameon=False, fontsize=9)
     _caption(fig, EXPLORATORY)

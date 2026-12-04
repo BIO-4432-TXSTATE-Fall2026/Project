@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from hmp_project.entropy.params import MIN_SAMPLES
+from hmp_project.entropy.params import LADDER_MIN_MEASURABLE, MIN_SAMPLES
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -85,6 +85,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         default=LADDER_ALPHA,
         help="p_acat threshold of the ladder's candidate detection limit",
     )
+    p.add_argument(
+        "--ladder-min-measurable",
+        type=int,
+        default=LADDER_MIN_MEASURABLE,
+        help="loci that must be measurable in per_host and shared_mix for a ladder candidate",
+    )
     p.set_defaults(handler=run)
 
 
@@ -143,9 +149,13 @@ def run(args: argparse.Namespace) -> None:
         rows = data.ladder_rows(ladder)
         if rows.empty:
             return plots.plt.figure(), rows
-        candidate = data.candidate_limit(rows, args.ladder_alpha)
+        candidate = data.candidate_limit(rows, args.ladder_alpha, args.ladder_min_measurable)
         fig = plots.draw_ladder(rows, data.ladder_background(rows), candidate)
-        out = rows.assign(candidate_depth=candidate, alpha=args.ladder_alpha)
+        out = rows.assign(
+            candidate_depth=candidate,
+            alpha=args.ladder_alpha,
+            min_measurable=args.ladder_min_measurable,
+        )
         return fig, out
 
     def subjects_figure():
