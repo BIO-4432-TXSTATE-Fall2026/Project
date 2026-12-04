@@ -54,3 +54,7 @@ PREMISE_SEED = 1
 PREMISE_ALPHA = 0.05
 PREMISE_MIN_COHORTS = 3
 PREMISE_PASS_SHARE = 0.5
+
+#: Subject-label shuffles of the HMP within- against between-subject test's p value
+#: (``entropy subjects``). ``nextflow.config`` carries it as ``entropy_subjects_n_perm``.
+SUBJECT_N_PERM = 1_000

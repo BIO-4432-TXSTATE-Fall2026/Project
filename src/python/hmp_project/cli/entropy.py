@@ -20,6 +20,10 @@ Subcommands, all reading the allele tables (``--alleles``, and except ``stutter`
   ``premise-gate.tsv`` from the alleles, the panel, ``genome-taxa.tsv`` and ``samples.tsv``,
   and the method controls' pseudo-samples when given (see :mod:`hmp_project.entropy.premise`).
 
+- ``subjects``: ``subjects-pairs.tsv`` and ``subjects.tsv``, HMP within- against
+  between-subject divergence (see :mod:`hmp_project.entropy.subjects`); needs the ``subject``
+  column of ``samples.tsv``.
+
 Defaults are the pre-registered values in :mod:`hmp_project.entropy.params`. Every subcommand
 takes ``--seed``. numpy, scipy and statsmodels are imported when a subcommand runs, so
 the other subcommands work in an environment without them.
@@ -112,6 +116,26 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     )
     p.add_argument("--out", type=Path, default=Path("sensitivity.tsv"))
     p.set_defaults(handler=run_sensitivity)
+
+    p = sub.add_parser("subjects", help="HMP within- against between-subject test")
+    p.add_argument("--alleles", type=Path, required=True, metavar="TSV")
+    p.add_argument("--samples", type=Path, required=True, metavar="TSV")
+    p.add_argument("--panel", type=Path, required=True, metavar="TSV", help="tr-panel.tsv")
+    p.add_argument("--filter-summary", type=Path, required=True, metavar="TSV")
+    p.add_argument("--min-reads", type=int, default=params.MIN_READS)
+    p.add_argument("--n-perm", type=int, default=params.N_PERM, help="per pair and locus")
+    p.add_argument(
+        "--n-subject-perm",
+        type=int,
+        default=params.SUBJECT_N_PERM,
+        help="subject-label shuffles",
+    )
+    p.add_argument("--seed", type=int, default=params.SEED)
+    p.add_argument("--sites", nargs="+", help="default: every HMP site present")
+    p.add_argument("--bin-stutter", action="store_true")
+    p.add_argument("--out-pairs", type=Path, default=Path("subjects-pairs.tsv"))
+    p.add_argument("--out", type=Path, default=Path("subjects.tsv"))
+    p.set_defaults(handler=run_subjects)
 
     p = sub.add_parser("premise", help="the premise gate (G2)")
     p.add_argument("--alleles", type=Path, required=True, metavar="TSV")
@@ -268,6 +292,12 @@ def run_sensitivity(args: argparse.Namespace) -> None:
     )
     n = analysis.write_rows(args.out, analysis.SENSITIVITY_COLUMNS, rows)
     print(f"{n} sensitivity rows -> {args.out}")
+
+
+def run_subjects(args: argparse.Namespace) -> None:
+    from hmp_project.entropy import subjects
+
+    subjects.run(args)
 
 
 def _tsv_rows(path: Path) -> list[dict[str, str]]:

@@ -34,7 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
-from hmp_project.entropy import params, tables
+from hmp_project.entropy import tables
 from hmp_project.entropy.decompose import bin_alleles, jsd, permutation_jsd, to_matrix
 from hmp_project.entropy.hypotheses import auc
 
@@ -261,21 +261,6 @@ def run_subjects(
             rng=rng,
         )
     return pairs, summary_rows(pairs, subject_of, n_subject_perm, rng)
-
-
-def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--alleles", type=Path, required=True, metavar="TSV")
-    parser.add_argument("--samples", type=Path, required=True, metavar="TSV")
-    parser.add_argument("--panel", type=Path, required=True, metavar="TSV", help="tr-panel.tsv")
-    parser.add_argument("--filter-summary", type=Path, required=True, metavar="TSV")
-    parser.add_argument("--min-reads", type=int, default=params.MIN_READS)
-    parser.add_argument("--n-perm", type=int, default=params.N_PERM, help="per pair and locus")
-    parser.add_argument("--n-subject-perm", type=int, default=1000, help="subject-label shuffles")
-    parser.add_argument("--seed", type=int, default=params.SEED)
-    parser.add_argument("--sites", nargs="+", help="default: every HMP site present")
-    parser.add_argument("--bin-stutter", action="store_true")
-    parser.add_argument("--out-pairs", type=Path, default=Path("subjects-pairs.tsv"))
-    parser.add_argument("--out", type=Path, default=Path("subjects.tsv"))
 
 
 def run(args: argparse.Namespace) -> None:

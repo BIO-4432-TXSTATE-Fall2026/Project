@@ -1,4 +1,3 @@
-import argparse
 import csv
 
 import numpy as np
@@ -6,6 +5,7 @@ import pytest
 
 pytest.importorskip("scipy")
 
+from hmp_project.cli import main
 from hmp_project.entropy import subjects
 
 LOCI = [f"L{i}" for i in range(6)]
@@ -149,10 +149,9 @@ def test_sites_option_filters_and_missing_subject_column_is_rejected(tmp_path):
 
 def test_cli_round_trip(tmp_path):
     design(tmp_path, [2] * 6, planted=True)
-    parser = argparse.ArgumentParser()
-    subjects.add_arguments(parser)
-    args = parser.parse_args(
+    main(
         [
+            "entropy", "subjects",
             "--alleles", str(tmp_path / "alleles.tsv"),
             "--samples", str(tmp_path / "samples.tsv"),
             "--panel", str(tmp_path / "panel.tsv"),
@@ -163,7 +162,6 @@ def test_cli_round_trip(tmp_path):
             "--out", str(tmp_path / "out.tsv"),
         ]
     )  # fmt: skip
-    subjects.run(args)
     pairs = read(tmp_path / "pairs.tsv")
     out = read(tmp_path / "out.tsv")
     assert list(pairs[0]) == list(subjects.PAIR_COLUMNS)
