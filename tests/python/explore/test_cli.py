@@ -112,7 +112,7 @@ def test_round_trip_writes_all_four_tables(inputs):
     assert {"panel", "isolate", "salter", "spike"} == {r["source"] for r in contrasts}
     mi = read(out / "explore-mi.tsv")
     assert tuple(mi[0]) == summary.MI_COLUMNS
-    assert summary.CONDITIONAL in {r["class"] for r in mi}
+    assert explore.CONDITIONAL in {r["class"] for r in mi}
     rows = read(out / "explore-panel.tsv")
     assert {(r["role"], r["class"]) for r in rows} == {
         ("target", "genuine"),

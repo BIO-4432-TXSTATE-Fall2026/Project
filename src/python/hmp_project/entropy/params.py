@@ -64,3 +64,9 @@ SUBJECT_N_PERM = 1_000
 #: the contrast AUC interval. ``nextflow.config`` carries them as ``ladder_*`` params.
 LADDER_SPECIES = "Streptococcus pyogenes"
 LADDER_N_BOOT = 2_000
+
+#: Upper bounds (bp, inclusive) of the modal-allele length bins of the stutter profile, and
+#: their labels; the last bin is open. Here rather than in ``stutter`` so that readers of
+#: the tables (``figures``, ``explore``) need no numpy or scipy to name the bins.
+LENGTH_BIN_EDGES = (24, 36, 60)
+LENGTH_BINS = ("<=24", "25-36", "37-60", ">60")

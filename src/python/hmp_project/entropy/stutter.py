@@ -66,15 +66,13 @@ import numpy as np
 from hmp_project.entropy import params
 from hmp_project.entropy.decompose import modal_allele
 from hmp_project.entropy.estimators import chao_shen
+from hmp_project.entropy.params import LENGTH_BIN_EDGES, LENGTH_BINS
 from hmp_project.entropy.tables import UNIT_OFFSETS, PanelLocus, write_tsv
 
 OFFSETS = UNIT_OFFSETS
 #: Offset columns, in order: ``OFFSETS`` then everything else.
 OFFSET_NAMES = ("m2", "m1", "0", "p1", "p2", "other")
 MAX_MOTIF_CLASS = 6
-#: Upper bounds (bp, inclusive) of the modal-allele length bins; the last bin is open.
-LENGTH_BIN_EDGES = (24, 36, 60)
-LENGTH_BINS = ("<=24", "25-36", "37-60", ">60")
 HIGH_TEMPLATE_STEPS = (1, 2, 3)
 BONGORI_ROLE = "bongori"
 ALL = "all"

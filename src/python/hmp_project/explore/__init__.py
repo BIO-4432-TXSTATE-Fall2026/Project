@@ -25,6 +25,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+#: The ``class`` of the conditional rows of ``explore-mi.tsv``: I(entropy; class | length bin).
+CONDITIONAL = "conditional_on_length_bin"
 DEFAULT_SEED = 1
 DEFAULT_N_BOOT = 500
 DEFAULT_MI_BINS = 8

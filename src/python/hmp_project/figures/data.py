@@ -10,8 +10,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from hmp_project.entropy.stutter import LENGTH_BINS
-from hmp_project.explore.summary import CONDITIONAL
+from hmp_project.entropy.params import LENGTH_BINS
+from hmp_project.explore import CONDITIONAL
 
 GENUINE = "genuine"
 CLONE = "clone"

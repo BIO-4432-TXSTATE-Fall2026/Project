@@ -7,7 +7,7 @@ The positive side of a source is its contaminant rows, or its isolate rows for t
 ``isolate`` source (a real clone, the counterpart of a shared contaminant); the genuine side
 is the panel's target loci for the ``panel`` source and the ``hmp`` rows for the others, so
 a point source is compared with HMP, not pooled with it. ``stratum`` is ``all`` or a
-:data:`hmp_project.entropy.stutter.LENGTH_BINS` bin of ``rep_length`` (the modal allele for
+:data:`hmp_project.entropy.params.LENGTH_BINS` bin of ``rep_length`` (the modal allele for
 points), the bins of the stutter null. The interval is a cluster bootstrap: in each class
 the genera are resampled with replacement and all of a drawn genus's rows come with it, so
 loci of one genus do not count as independent. With one genus in each class every resample
@@ -42,11 +42,12 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 from scipy.stats import rankdata
 
-from hmp_project.entropy.stutter import LENGTH_BINS, length_bin
+from hmp_project.entropy.params import LENGTH_BINS
+from hmp_project.entropy.stutter import length_bin
+from hmp_project.explore import CONDITIONAL
 
 NAN = float("nan")
 ALL = "all"
-CONDITIONAL = "conditional_on_length_bin"
 ENTROPY_FEATURES = ("chao_shen_units", "within_excess")
 CONTRAST_COLUMNS = (
     "source",
