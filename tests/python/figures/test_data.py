@@ -270,3 +270,19 @@ def test_forest_rows_order_and_drops_missing_auc():
          "auc": [0.6, 0.5, np.nan, 0.7], "auc_lo": 0.4, "auc_hi": 0.8}
     )  # fmt: skip
     assert data.forest_rows(contrasts)["stratum"].tolist() == ["all", "all", ">60"]
+
+
+def test_candidate_limit_needs_a_measured_shared_mix():
+    # per_host detects at every depth; shared_mix is absent at 100 and unmeasurable at 1000
+    rows = data.ladder_rows(
+        _ladder(
+            [
+                _arm("per_host", 100, 0.01, 0.1),
+                _arm("per_host", 1000, 0.01, 0.1),
+                _arm("shared_mix", 1000, float("nan"), float("nan")),
+                _arm("per_host", 10000, 0.01, 0.1),
+                _arm("shared_mix", 10000, 0.6, 0.0),
+            ]
+        )
+    )
+    assert data.candidate_limit(rows, 0.05) == 10000

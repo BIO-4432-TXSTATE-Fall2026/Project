@@ -247,19 +247,24 @@ def ladder_background(rows: pd.DataFrame) -> float | None:
 def candidate_limit(rows: pd.DataFrame, alpha: float) -> int | None:
     """The lowest depth (> 0) where ``per_host`` is detected and ``shared_mix`` is not.
 
-    Detected means ``p_acat < alpha`` and ``median_jsd_excess > 0`` in the ``arm`` rows. A
-    missing ``shared_mix`` row or a missing value counts as not detected. A candidate only:
-    the criteria are not frozen. None when no depth qualifies.
+    Detected means ``p_acat < alpha`` and ``median_jsd_excess > 0`` in the ``arm`` rows.
+    ``shared_mix`` counts as not detected only where it was measured (both values present):
+    a depth with no ``shared_mix`` row, or an unmeasurable one, is never a candidate, since
+    an absent arm says nothing about false calls. A candidate only: the criteria are not
+    frozen. None when no depth qualifies.
     """
     arms = rows[(rows["analysis"] == "arm") & (rows["depth"] > 0)]
 
-    def detected(arm: str) -> set[int]:
+    def calls(arm: str) -> tuple[set[int], set[int]]:
         part = arms[arms["arm"] == arm]
         p = pd.to_numeric(part["p_acat"], errors="coerce")
         m = pd.to_numeric(part["median_jsd_excess"], errors="coerce")
-        return {int(d) for d in part.loc[(p < alpha) & (m > 0), "depth"]}
+        measured = {int(d) for d in part.loc[p.notna() & m.notna(), "depth"]}
+        return {int(d) for d in part.loc[(p < alpha) & (m > 0), "depth"]}, measured
 
-    depths = sorted(detected("per_host") - detected("shared_mix"))
+    per_host, _ = calls("per_host")
+    shared, shared_measured = calls("shared_mix")
+    depths = sorted((per_host & shared_measured) - shared)
     return depths[0] if depths else None
 
 
