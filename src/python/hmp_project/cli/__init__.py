@@ -30,7 +30,9 @@ from hmp_project.cli import (
     spike_check,
     spike_mix,
     split,
+    strain_compare,
     strain_map,
+    strain_mix,
     sync,
     taxa,
 )
@@ -55,6 +57,8 @@ SUBCOMMANDS = (
     spike_mix,
     ladder_design,
     strain_map,
+    strain_mix,
+    strain_compare,
     samples,
     split,
     entropy,
