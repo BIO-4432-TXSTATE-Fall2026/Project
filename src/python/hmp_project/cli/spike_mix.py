@@ -47,6 +47,15 @@ two hosts drawing ``k`` of ``P`` pairs share ``k^2 / P`` on average, which is 5,
 at ``k = 100,000`` and ``P = 2,000,000``. Hosts are independent draws, not disjoint ones,
 and each draw must fit in the pool (the depth is at most ``P``).
 
+**Real-read design.** ``--design ladder-design.tsv`` (from ``hmp_project ladder-design``)
+replaces the batches: each row names a pool of real isolate reads (``<run>@<P>``, no panel
+genome or ``--taxa`` row needed) and the ``pairs`` to draw from it, seeded from ``(--seed,
+host, ladder-<arm>, run, depth)``. A host's rows for one arm and depth are mixed into its
+alleles as sample ``<host>+ladder-<arm>@<D>``; a ``no_spike`` row keeps the host's alleles
+unchanged. The labels have ``batch`` ``ladder-<arm>``, ``genome`` the run and ``tier``
+``isolate``. The reads already carry stutter, so ``--stutter`` is rejected; the batch outputs
+(``--batches``, ``--recruitment``) are not written.
+
 Outputs:
 
 - ``--out``: ``alleles-spiked.tsv``, ``sample, locus_id, allele_bp, reads`` in the shape of
@@ -119,6 +128,8 @@ RECRUITMENT_COLUMNS = (
     "loci",
 )
 CATALOG, STRAIN, SPECIES = "catalog", "strain", "species"
+ISOLATE = "isolate"
+LADDER_PREFIX = "ladder-"
 Counts = Counter[tuple[str, int]]
 
 
@@ -157,7 +168,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser = commands.add_parser(
         "spike-mix", help="mix kit-like batches of simulated genomes into hosts' allele counts"
     )
-    parser.add_argument("--panel", type=Path, required=True, metavar="TSV", help="tr-panel.tsv")
+    parser.add_argument(
+        "--panel",
+        type=Path,
+        metavar="TSV",
+        help="tr-panel.tsv; required unless --design is given, where it only sets panel_member",
+    )
     parser.add_argument("--hosts", type=Path, required=True, metavar="TSV", help="alleles.tsv")
     parser.add_argument(
         "--host-samples",
@@ -184,9 +200,16 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         "--taxa",
         type=Path,
         nargs="+",
-        required=True,
         metavar="TSV",
-        help="genome-taxa.tsv tables covering every pool's genome, for the genera and species",
+        help="genome-taxa.tsv tables covering every pool's genome, for the genera and species; "
+        "required unless --design is given",
+    )
+    parser.add_argument(
+        "--design",
+        type=Path,
+        metavar="TSV",
+        help="ladder-design.tsv: mix real isolate reads by its rows instead of simulated "
+        "batches (excludes --cross and --stutter)",
     )
     parser.add_argument(
         "--depths",
@@ -220,6 +243,10 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
+    if args.design is not None:
+        return run_design(args)
+    if args.panel is None or args.taxa is None:
+        raise SystemExit("--panel and --taxa are required without --design")
     hosts = read_table(args.hosts)
     wanted = [h.strip() for h in args.host_samples.split(",")] if args.host_samples else None
     try:
@@ -268,6 +295,61 @@ def run(args: argparse.Namespace) -> None:
     except ValueError as error:
         raise SystemExit(str(error)) from None
     print(f"{count} spiked samples in {len(design)} batches -> {args.out}, {args.labels}")
+
+
+def run_design(args: argparse.Namespace) -> None:
+    """``spike-mix --design``: mix real isolate reads by ``ladder-design.tsv``."""
+    if args.cross or args.stutter is not None:
+        raise SystemExit("--design cannot be combined with --cross or --stutter")
+    try:
+        hosts = read_table(args.hosts)
+        design = read_ladder_design(args.design)
+        if missing := sorted({row["host"] for row in design} - set(hosts)):
+            raise ValueError(f"not in {args.hosts}: {', '.join(missing)}")
+        paths = {path.name.removesuffix(FRAGMENTS_SUFFIX): path for path in args.fragments}
+        needed = {row["pool"] for row in design if row["pool"]}
+        if absent := sorted(needed - set(paths)):
+            raise ValueError(f"no --fragments file for pool: {', '.join(absent)}")
+        pools = {stem: read_pool(paths[stem]) for stem in sorted(needed)}
+        expected = defaultdict(dict, read_expected(args.panel) if args.panel else {})
+        tiers: defaultdict[str, str] = defaultdict(lambda: ISOLATE)
+        count = write(
+            args.out,
+            args.labels,
+            mix_design(hosts, pools, design, args.seed),
+            expected,
+            tiers,
+        )
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+    print(f"{count} ladder samples -> {args.out}, {args.labels}")
+
+
+def read_ladder_design(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def mix_design(
+    hosts: dict[str, Counts],
+    pools: Mapping[str, Pool],
+    design: Sequence[Mapping[str, str]],
+    seed: int,
+) -> Iterator[tuple[str, str, str, int, Counts, dict[str, Counts]]]:
+    """Like :func:`mix` for a ladder design: one ``(sample, host, batch, depth, host counts,
+    {run: its draw})`` per host, arm and depth, in the design's order, the sample named
+    ``<host>+ladder-<arm>@<depth>``. A row with no pool (``no_spike``) draws nothing."""
+    groups: dict[tuple[str, str, int], list[Mapping[str, str]]] = {}
+    for row in design:
+        groups.setdefault((row["host"], row["arm"], int(row["depth"])), []).append(row)
+    for (host, arm, depth), rows in groups.items():
+        batch = f"{LADDER_PREFIX}{arm}"
+        draws = {
+            row["run"]: draw(pools[row["pool"]], int(row["pairs"]), seed, host, batch, depth)
+            for row in rows
+            if row["pool"]
+        }
+        yield f"{host}+{batch}@{depth}", host, batch, depth, hosts[host], draws
 
 
 def read_pool(path: Path) -> Pool:
