@@ -25,7 +25,7 @@ and source".
 
 ## Tables
 
-Columns are listed in [ladder.md](ladder.md#contracts) and below.
+The tables and their columns:
 
 - `explore-panel.tsv`: `locus_id, genus, role, class, rep_length, motif_length, purity,
   rep_over_motif, motif_gc, n_calls`. One row per panel locus and genus; 20,277 rows.
