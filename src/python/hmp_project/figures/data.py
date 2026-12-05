@@ -216,8 +216,8 @@ def h2_pcoa(pcoa: pd.DataFrame, h2: pd.DataFrame, test: str) -> pd.DataFrame:
 
 ARMS = ("shared_single", "shared_mix", "per_host", "no_spike")
 LADDER_COLUMNS = [
-    "analysis", "arm", "arm_b", "depth", "n_measurable", "median_jsd_excess", "frac_p05",
-    "p_acat", "auc", "auc_lo", "auc_hi",
+    "analysis", "arm", "arm_b", "depth", "n_measurable", "n_informative", "median_jsd_excess",
+    "median_informative_excess", "frac_p05", "p_acat", "auc", "auc_lo", "auc_hi",
 ]  # fmt: skip
 
 
@@ -244,16 +244,20 @@ def ladder_background(rows: pd.DataFrame) -> float | None:
     return float(values.iloc[0]) if len(values) else None
 
 
-def candidate_limit(rows: pd.DataFrame, alpha: float, min_measurable: int) -> int | None:
-    """The lowest depth (> 0) where ``per_host`` is detected and both shared arms are not.
+def candidate_limit(
+    rows: pd.DataFrame, alpha: float, min_informative: int, min_excess: float
+) -> int | None:
+    """The lowest depth (> 0) where ``per_host`` is rejected and both shared arms are not.
 
-    At that depth, all of these hold in the ``arm`` rows:
+    An arm is rejected at a depth when ``p_acat < alpha`` and ``median_informative_excess >
+    min_excess``. At the candidate depth, in the ``arm`` rows:
 
-    - ``per_host`` is detected: ``p_acat < alpha`` and ``median_jsd_excess > 0``;
+    - ``per_host`` is rejected;
     - ``shared_mix`` and ``shared_single`` are each measured (both ``p_acat`` and
-      ``median_jsd_excess`` present) and not detected, since an absent arm says nothing
-      about false calls;
-    - ``n_measurable`` is at least ``min_measurable`` in both ``per_host`` and ``shared_mix``.
+      ``median_informative_excess`` present) and not rejected, since an absent arm says
+      nothing about false calls;
+    - ``n_informative`` is at least ``min_informative`` in both ``per_host`` and
+      ``shared_mix``.
 
     A candidate only: the criteria are not frozen. None when no depth qualifies.
     """
@@ -262,12 +266,12 @@ def candidate_limit(rows: pd.DataFrame, alpha: float, min_measurable: int) -> in
     def calls(arm: str) -> tuple[set[int], set[int], set[int]]:
         part = arms[arms["arm"] == arm]
         p = pd.to_numeric(part["p_acat"], errors="coerce")
-        m = pd.to_numeric(part["median_jsd_excess"], errors="coerce")
-        n = pd.to_numeric(part["n_measurable"], errors="coerce")
+        m = pd.to_numeric(part["median_informative_excess"], errors="coerce")
+        n = pd.to_numeric(part["n_informative"], errors="coerce")
         measured = {int(d) for d in part.loc[p.notna() & m.notna(), "depth"]}
-        detected = {int(d) for d in part.loc[(p < alpha) & (m > 0), "depth"]}
-        enough = {int(d) for d in part.loc[n >= min_measurable, "depth"]}
-        return detected, measured, enough
+        rejected = {int(d) for d in part.loc[(p < alpha) & (m > min_excess), "depth"]}
+        enough = {int(d) for d in part.loc[n >= min_informative, "depth"]}
+        return rejected, measured, enough
 
     per_host, _, per_host_enough = calls("per_host")
     mix, mix_measured, mix_enough = calls("shared_mix")

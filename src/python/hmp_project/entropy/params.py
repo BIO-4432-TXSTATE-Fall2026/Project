@@ -64,10 +64,14 @@ SUBJECT_N_PERM = 1_000
 #: the contrast AUC interval. ``nextflow.config`` carries them as ``ladder_*`` params.
 LADDER_SPECIES = "Streptococcus pyogenes"
 LADDER_N_BOOT = 2_000
-#: Fewest measurable loci both ``per_host`` and ``shared_mix`` need at a depth for it to set
-#: the candidate detection limit, so a 3-locus result cannot set it (adopted 2026-12-04 for
-#: the freeze, not yet frozen).
-LADDER_MIN_MEASURABLE = 10
+#: Fewest informative loci (``jsd_obs > 0``) both ``per_host`` and ``shared_mix`` need at a
+#: depth for it to set the candidate detection limit, so a 3-locus result cannot set it
+#: (adopted 2026-12-04 for the freeze, not yet frozen).
+LADDER_MIN_INFORMATIVE = 10
+#: Smallest median JSD excess over the informative loci for an arm to count as rejected, so a
+#: significant but negligible excess does not (adopted 2026-12-04 for the freeze, not yet
+#: frozen).
+LADDER_MIN_EXCESS = 0.05
 
 #: Upper bounds (bp, inclusive) of the modal-allele length bins of the stutter profile, and
 #: their labels; the last bin is open. Here rather than in ``stutter`` so that readers of

@@ -267,11 +267,13 @@ def _caption(fig: Figure, text: str) -> None:
     fig.suptitle(text, fontsize=9, color=MUTED, x=0.0, ha="left")
 
 
-def draw_ladder(rows: pd.DataFrame, background: float | None, candidate: int | None) -> Figure:
-    """Median JSD excess and ``frac_p05`` against depth per arm, then the contrast AUC.
+def draw_ladder(
+    rows: pd.DataFrame, background: float | None, candidate: int | None, min_excess: float
+) -> Figure:
+    """Median informative JSD excess and ``frac_p05`` against depth per arm, then the AUC.
 
-    The no_spike background is a dashed horizontal line in panel A. The candidate limit, if
-    any, is a vertical line labelled as not frozen.
+    The no_spike background is a dashed horizontal line in panel A, ``min_excess`` a faint
+    solid one. The candidate limit, if any, is a vertical line labelled as not frozen.
     """
     arms = rows[(rows["analysis"] == "arm") & (rows["depth"] > 0)]
     contrast = rows[(rows["analysis"] == "contrast") & (rows["depth"] > 0)]
@@ -280,7 +282,7 @@ def draw_ladder(rows: pd.DataFrame, background: float | None, candidate: int | N
     fig, axes = _grid(1, n, (4.0 * n, 3.4), sharex=True)
     for arm in [a for a in ARM_COLORS if a != "no_spike"]:
         part = arms[arms["arm"] == arm].sort_values("depth")
-        for ax, column in zip(axes[:2], ("median_jsd_excess", "frac_p05"), strict=True):
+        for ax, column in zip(axes[:2], ("median_informative_excess", "frac_p05"), strict=True):
             ax.plot(
                 part["depth"], part[column], marker="o", markersize=4, linewidth=1.4,
                 color=ARM_COLORS[arm], label=arm,
@@ -291,7 +293,8 @@ def draw_ladder(rows: pd.DataFrame, background: float | None, candidate: int | N
             0.02, background, "no_spike background", transform=axes[0].get_yaxis_transform(),
             fontsize=8, color=MUTED, va="bottom",
         )  # fmt: skip
-    axes[0].set_ylabel("Median JSD excess", fontsize=10)
+    axes[0].axhline(min_excess, color=AXIS, linewidth=0.8, zorder=0, alpha=0.6)
+    axes[0].set_ylabel("Median JSD excess, informative loci", fontsize=10)
     axes[1].set_ylabel("Fraction of loci, p < 0.05", fontsize=10)
     if n == 3:
         for arm_b, part in contrast.groupby("arm_b", sort=True):

@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from hmp_project.entropy.params import LADDER_MIN_MEASURABLE, MIN_SAMPLES
+from hmp_project.entropy.params import LADDER_MIN_EXCESS, LADDER_MIN_INFORMATIVE, MIN_SAMPLES
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -53,8 +53,8 @@ H2_COLUMNS = {"test", "n", "r2", "p"}
 H2_PCOA_COLUMNS = {"test", "sample", "group", "stratum", "pc1", "pc2", "pc1_share", "pc2_share"}
 SCORE_COLUMNS = {"cohort", "genus", "split", "label", "score_gb"}
 LADDER_COLUMNS = {
-    "analysis", "arm", "arm_b", "depth", "loci", "binned", "median_jsd_excess", "frac_p05",
-    "p_acat", "auc", "auc_lo", "auc_hi",
+    "analysis", "arm", "arm_b", "depth", "loci", "binned", "median_jsd_excess",
+    "median_informative_excess", "n_informative", "frac_p05", "p_acat", "auc", "auc_lo", "auc_hi",
 }  # fmt: skip
 SUBJECTS_COLUMNS = {"site", "genus", "metric", "loci", "auc", "p_subject_perm", "q"}
 SUBJECTS_PAIRS_COLUMNS = {"site", "genus", "sample_a", "sample_b", "same_subject", "jsd"}
@@ -86,10 +86,16 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         help="p_acat threshold of the ladder's candidate detection limit",
     )
     p.add_argument(
-        "--ladder-min-measurable",
+        "--ladder-min-informative",
         type=int,
-        default=LADDER_MIN_MEASURABLE,
-        help="loci that must be measurable in per_host and shared_mix for a ladder candidate",
+        default=LADDER_MIN_INFORMATIVE,
+        help="informative loci that per_host and shared_mix need for a ladder candidate",
+    )
+    p.add_argument(
+        "--ladder-min-excess",
+        type=float,
+        default=LADDER_MIN_EXCESS,
+        help="median informative JSD excess an arm must exceed to count as rejected",
     )
     p.set_defaults(handler=run)
 
@@ -149,12 +155,17 @@ def run(args: argparse.Namespace) -> None:
         rows = data.ladder_rows(ladder)
         if rows.empty:
             return plots.plt.figure(), rows
-        candidate = data.candidate_limit(rows, args.ladder_alpha, args.ladder_min_measurable)
-        fig = plots.draw_ladder(rows, data.ladder_background(rows), candidate)
+        candidate = data.candidate_limit(
+            rows, args.ladder_alpha, args.ladder_min_informative, args.ladder_min_excess
+        )
+        fig = plots.draw_ladder(
+            rows, data.ladder_background(rows), candidate, args.ladder_min_excess
+        )
         out = rows.assign(
             candidate_depth=candidate,
             alpha=args.ladder_alpha,
-            min_measurable=args.ladder_min_measurable,
+            min_informative=args.ladder_min_informative,
+            min_excess=args.ladder_min_excess,
         )
         return fig, out
 

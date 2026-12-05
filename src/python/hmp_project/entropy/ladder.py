@@ -11,10 +11,14 @@ Rows of ``ladder.tsv`` (columns in :data:`COLUMNS`):
 - ``arm``: one per spiked arm, depth, ``loci`` (``selected`` is every locus of the table,
   ``polymorphic`` those whose ``poly_status`` is ``polymorphic``) and ``binned``.
   ``n_loci`` counts the locus rows, ``n_measurable`` those with a ``jsd_excess`` and a
-  ``p_perm`` (not NA), ``median_reads`` is the median over all locus rows of the ``reads``
-  column, ``median_jsd_excess`` and the ``within`` medians are over the measurable (finite)
-  loci, ``frac_p05`` is the fraction of measurable loci with ``p_perm < 0.05`` and ``p_acat``
-  is the Cauchy combination (:func:`acat`) of their ``p_perm``.
+  ``p_perm`` (not NA), ``n_informative`` the measurable loci with ``jsd_obs > 0`` (more than
+  one allele across the cohort's pooled reads; a single-allele locus ties every shuffle, so
+  its ``p_perm`` is 1 and it says nothing about sharing), ``median_reads`` is the median over
+  all locus rows of the ``reads`` column, ``median_jsd_excess`` and the ``within`` medians are
+  over the measurable (finite) loci, ``median_informative_excess`` is the median
+  ``jsd_excess`` over the informative loci, ``frac_p05`` is the fraction of measurable loci
+  with ``p_perm < 0.05`` and ``p_acat`` is the Cauchy combination (:func:`acat`, with the
+  permutation resolution ``n_perm``) of the informative loci's ``p_perm`` only.
 - ``contrast``: ``per_host`` (``arm``) against each other arm (``arm_b``) at one depth, with
   ``no_spike`` (depth 0) contrasted at every depth. ``u`` and ``p`` are a one-sided
   Mann-Whitney test of per-locus ``jsd_excess`` (``per_host`` greater); ``auc`` is P(per_host
@@ -27,7 +31,8 @@ Not applicable cells are empty; a statistic that cannot be computed is ``NA``.
 
 The pass and fail criteria are not in this code. They are parameters frozen in
 ``docs/protocol-v2.md``. The recommended criterion is the lowest depth at which ``per_host``
-is rejected (``p_acat < alpha`` and median ``jsd_excess > 0``) while ``shared_mix`` is not.
+is rejected (``p_acat < alpha`` and ``median_informative_excess > min_excess``) while
+``shared_mix`` and ``shared_single`` are not.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
+from hmp_project.entropy.params import N_PERM
 from hmp_project.entropy.tables import LADDER_COHORT_PREFIX, NO_SPIKE, POLYMORPHIC
 
 COLUMNS = (
@@ -49,8 +55,10 @@ COLUMNS = (
     "binned",
     "n_loci",
     "n_measurable",
+    "n_informative",
     "median_reads",
     "median_jsd_excess",
+    "median_informative_excess",
     "frac_p05",
     "p_acat",
     "median_within_median",
@@ -63,19 +71,21 @@ COLUMNS = (
 )
 FOCAL_ARM = "per_host"
 NAN = math.nan
-_P_CLIP = 1e-15
 
 
-def acat(pvalues: Iterable[float]) -> float:
+def acat(pvalues: Iterable[float], n_perm: int = N_PERM) -> float:
     """The Cauchy combination of ``pvalues`` with equal weights.
 
     ``T = mean(tan((0.5 - p) * pi))`` and ``p = 0.5 - arctan(T) / pi``, with each p-value
-    clipped to ``[1e-15, 1 - 1e-15]``. It stays valid under arbitrary dependence between the
-    p-values and is dominated by the smallest. One p-value returns itself; none returns NaN.
+    capped to ``[1/(n_perm+1), 1 - 1/(n_perm+1)]``, the resolution of an ``n_perm``-shuffle
+    permutation p-value (a p of 1 would otherwise add ``-3e14`` and swamp the rest). It stays valid
+    under arbitrary dependence between the p-values and is dominated by the smallest. One
+    p-value within the cap returns itself; none returns NaN.
     """
     import numpy as np
 
-    p = np.clip(np.asarray(list(pvalues), dtype=float), _P_CLIP, 1 - _P_CLIP)
+    floor = 1 / (n_perm + 1)
+    p = np.clip(np.asarray(list(pvalues), dtype=float), floor, 1 - floor)
     if p.size == 0:
         return NAN
     statistic = float(np.mean(np.tan((0.5 - p) * np.pi)))
@@ -111,17 +121,20 @@ def _measurable(rows: Iterable[Mapping]) -> list[Mapping]:
     ]
 
 
-def _summary(rows: Sequence[Mapping]) -> dict:
+def _summary(rows: Sequence[Mapping], n_perm: int) -> dict:
     """``n_loci`` to ``median_within_excess`` of :data:`COLUMNS` for one group of locus rows."""
     good = _measurable(rows)
     p = [_num(r["p_perm"]) for r in good]
+    informative = [r for r in good if _num(r["jsd_obs"]) > 0]
     return {
         "n_loci": len(rows),
         "n_measurable": len(good),
+        "n_informative": len(informative),
         "median_reads": _median([_num(r["reads"]) for r in rows]),
         "median_jsd_excess": _median([_num(r["jsd_excess"]) for r in good]),
+        "median_informative_excess": _median([_num(r["jsd_excess"]) for r in informative]),
         "frac_p05": sum(v < 0.05 for v in p) / len(p) if p else NAN,
-        "p_acat": acat(p),
+        "p_acat": acat((_num(r["p_perm"]) for r in informative), n_perm),
         "median_within_median": _median(_finite(_num(r["within_median"]) for r in good)),
         "median_within_excess": _median(_finite(_num(r.get("within_excess")) for r in good)),
     }
@@ -150,9 +163,12 @@ def _contrast(focal: Sequence[float], other: Sequence[float], n_boot: int, rng) 
     return out
 
 
-def ladder_rows(locus_rows: Iterable[Mapping], *, n_boot: int = 2000, seed: int = 0) -> list[dict]:
+def ladder_rows(
+    locus_rows: Iterable[Mapping], *, n_boot: int = 2000, seed: int = 0, n_perm: int = N_PERM
+) -> list[dict]:
     """The ``arm``, ``contrast`` and ``background`` rows of ``ladder.tsv`` from locus-table
-    rows. Rows of other cohorts are ignored. The bootstrap is seeded from ``seed``."""
+    rows. Rows of other cohorts are ignored. The bootstrap is seeded from ``seed``;
+    ``n_perm`` is the permutation count the locus table's ``p_perm`` came from."""
     import numpy as np
 
     rng = np.random.default_rng(seed)
@@ -170,7 +186,7 @@ def ladder_rows(locus_rows: Iterable[Mapping], *, n_boot: int = 2000, seed: int 
         analysis = "background" if arm == NO_SPIKE else "arm"
         out.append(
             {**_empty(), "analysis": analysis, "arm": arm, "depth": depth, "loci": loci}
-            | {"binned": binned, **_summary(rows)}
+            | {"binned": binned, **_summary(rows, n_perm)}
         )
     for (arm, depth, loci, binned), rows in sorted(cells.items(), key=_cell_order):
         if arm != FOCAL_ARM:
@@ -214,7 +230,9 @@ def read_locus_rows(path: Path) -> list[dict[str, str]]:
 def run(args: argparse.Namespace) -> None:
     from hmp_project.entropy import tables
 
-    rows = ladder_rows(read_locus_rows(args.locus_entropy), n_boot=args.n_boot, seed=args.seed)
+    rows = ladder_rows(
+        read_locus_rows(args.locus_entropy), n_boot=args.n_boot, seed=args.seed, n_perm=args.n_perm
+    )
     if not rows:
         raise SystemExit(f"no ladder cohorts in {args.locus_entropy}")
     n = tables.write_tsv(args.out, COLUMNS, rows)

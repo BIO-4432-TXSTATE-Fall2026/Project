@@ -89,7 +89,9 @@ def _fixture_v2(results: Path) -> None:
             strong = arm == "per_host" and depth == 10000
             ladder.append({
                 "analysis": "arm", "arm": arm, "depth": depth, "loci": "selected",
-                "binned": "false", "n_measurable": 12, "median_jsd_excess": 0.2 if strong else 0.01,
+                "binned": "false", "n_measurable": 12, "n_informative": 12,
+                "median_jsd_excess": 0.2 if strong else 0.01,
+                "median_informative_excess": 0.2 if strong else 0.01,
                 "frac_p05": 0.6 if strong else 0.05, "p_acat": 0.001 if strong else 0.5,
             })  # fmt: skip
     for depth in (1000, 10000):
@@ -191,9 +193,14 @@ def test_ladder_candidate_and_alpha(tmp_path):
     assert (frame["candidate_depth"] == 10000).all()
     main(["figures", "--results", str(results), "--out", str(out), "--ladder-alpha", "0.0001"])
     assert pd.read_csv(out / "ladder.tsv", sep="\t")["candidate_depth"].isna().all()
-    main(["figures", "--results", str(results), "--out", str(out), "--ladder-min-measurable", "13"])
+    main(["figures", "--results", str(results), "--out", str(out), "--ladder-min-excess", "0.3"])
     frame = pd.read_csv(out / "ladder.tsv", sep="\t")
-    assert frame["candidate_depth"].isna().all() and (frame["min_measurable"] == 13).all()
+    assert frame["candidate_depth"].isna().all() and (frame["min_excess"] == 0.3).all()
+    main(
+        ["figures", "--results", str(results), "--out", str(out), "--ladder-min-informative", "13"]
+    )
+    frame = pd.read_csv(out / "ladder.tsv", sep="\t")
+    assert frame["candidate_depth"].isna().all() and (frame["min_informative"] == 13).all()
 
 
 def test_nmi_tsv_keeps_conditional_rows(tmp_path):
