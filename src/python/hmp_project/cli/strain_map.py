@@ -152,8 +152,10 @@ def run(args: argparse.Namespace) -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     partial_index = Path(f"{partial}.bai")
     # The mapper's stdout is empty -- the BAM goes to its own file -- so the stream's FASTQ
-    # writer receives no reads; its output file is a placeholder that is thrown away.
-    with tempfile.TemporaryDirectory(prefix="strain-map-") as scratch:
+    # writer receives no reads; its output file is a placeholder that is thrown away. The
+    # scratch holds the fetched archive and fasterq-dump's temporary files, so it sits next to
+    # the output (the task directory), not in a node's small shared /tmp.
+    with tempfile.TemporaryDirectory(prefix="strain-map-", dir=args.out.parent) as scratch:
         placeholder = Path(scratch) / f"{sample}.fastq.gz"
         try:
             if spec.dataset == "sra":

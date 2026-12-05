@@ -206,6 +206,27 @@ def test_a_sample_streams_through_the_mapper_into_an_indexed_bam(tmp_path, shims
     assert "streamed 10 reads" in capsys.readouterr().out
 
 
+def test_the_scratch_sits_next_to_the_output_not_in_tmp(tmp_path, shims, sample, monkeypatch):
+    if shutil.which("bzip2") is None:
+        pytest.skip("bzip2 is not installed")
+    spec, _ = sample
+    out = tmp_path / "out" / "SRS013950.bam"
+    made = []
+    real = strain_map.tempfile.TemporaryDirectory
+
+    def recording(*args, **kwargs):
+        made.append(kwargs.get("dir"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(strain_map.tempfile, "TemporaryDirectory", recording)
+    strain_map.run(
+        parse(str(spec.path), "--source", KEY, "--index", "idx", "--out", str(out),
+              "--decompressor", "bzip2")
+    )  # fmt: skip
+    assert made == [out.parent]
+    assert not list(out.parent.glob("strain-map-*"))
+
+
 def test_a_failing_stage_leaves_no_bam(tmp_path, shims, sample):
     if shutil.which("bzip2") is None:
         pytest.skip("bzip2 is not installed")
