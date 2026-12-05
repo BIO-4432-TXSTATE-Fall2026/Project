@@ -178,8 +178,10 @@ every row. The same-strain threshold is popANI 0.99999.
 - `shared_mix` stays below the same-strain threshold (popANI 0.99996 at 4e5, 0 same-strain
   pairs), as expected for a two-strain mix.
 - `no_spike` covers 2.0% of the reference, a background from oral streptococci. The plan's
-  fallback (mapping to several streptococcal genomes) was to be used if `no_spike` stayed
-  above about 1% compared. It is 2.0%. This is an open item for the user, not decided.
+  fallback (mapping to several streptococcal genomes) applies above about 1% compared, so the
+  reference now carries one genome of each other streptococcal species in `reference/strains`
+  (`strain_competitors`) and inStrain compares the reference bin only. The table above
+  predates that change; the rerun with the competitive reference is pending.
 
 ### Mapping fixes found in the rerun
 
@@ -189,9 +191,24 @@ every row. The same-strain threshold is popANI 0.99999.
 - `strain-map` now probes the layout (single, paired or paired-local) and fails loudly on
   near-zero concordant pairing.
 
-Open caveat for the TR side, not investigated: the mis-split NGAS reads may add artefactual
-alleles to the `per_host` arm, and the single-end SF370 runs give their hosts half the bases
-per fragment in `shared_single`.
+### The same runs on the TR side
+
+A check of the isolate pools at the 25 ladder loci (2026-12-05) found no artefact:
+
+- **Mis-split NGAS runs add no alleles.** `alleles` cuts reads to 100 bases
+  (`--max-read-length 100`), which drops read 1's 50 foreign bases before any call. Per run and
+  locus, the mis-split runs have 1.07 alleles and a modal share of 0.992, against 1.22 and
+  0.991 for the good per-host runs.
+- **They cost yield.** Read 2 is 51 bases and rarely spans a locus, so a mis-split host gives
+  about 0.55 times the spanning fragments per drawn pair (0.107 against 0.194 per 1,000 pairs)
+  and measures fewer ladder loci (10.3 against 13.8 at 4e5). This lowers `per_host`'s
+  measurability; it does not add divergence.
+- **The `per_host` signal does not rest on them.** The hosts with good runs alone give
+  p <= 0.02 at 5 of 12 locus-depth tests. One host, SRS024375 (NGAS769), carries distinct
+  modal alleles at L000198, L000953 and L018008, read as a real strain difference.
+- **Single-end SF370 runs are not under-yielded.** Their hosts give 0.213 spanning fragments
+  per 1,000 drawn pairs against 0.193 for the paired hosts, and reach the same number of loci
+  (13.75 against 13.25 at 4e5).
 
 ## HMP within- against between-subject results
 
@@ -223,10 +240,8 @@ subjects, with AUC and `q` printed beside each genus.
 
 - **Species and panel for a detection limit.** A species with more genomes (so more panel
   loci), or pooled runs, so that 10 informative loci are reached. Not decided.
-- **inStrain background.** `no_spike` covers 2.0% of the reference, above the 1% line for
-  the fallback of mapping to several streptococcal genomes. Not decided.
-- **NGAS and single-end TR caveat.** Whether the mis-split NGAS reads and the single-end SF370
-  runs bias the TR results. Not investigated.
+- **inStrain background.** The competitive reference (the plan's fallback) is in place; its
+  rerun is pending.
 - **Freezing.** Depths, σ, `ladder_min_informative`, `ladder_min_excess` and the detection
   rule are adopted, not frozen.
 
