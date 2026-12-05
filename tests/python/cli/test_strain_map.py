@@ -4,6 +4,7 @@ import argparse
 import bz2
 import gzip
 import io
+import json
 import random
 import shutil
 import stat
@@ -14,7 +15,7 @@ import pytest
 
 from hmp_project.cli import filter as filter_cli
 from hmp_project.cli import strain_map
-from hmp_project.manifest import open_dataset
+from hmp_project.manifest import Spec, open_dataset
 from hmp_project.manifest.sync import sync
 
 KEY = "HHS/HMQCP/SRS013950.tar.bz2"
@@ -225,5 +226,179 @@ def test_a_failing_stage_leaves_no_bam(tmp_path, shims, sample):
                 "bzip2",
             )
         )
+    assert not out.exists()
+    assert not list(out.parent.glob(".*"))
+
+
+def summary(pairs: int, concordant: int, discordant: int, lone_mates: int) -> str:
+    """The stderr bowtie2 prints for a paired run, from the counts that matter."""
+    rest = pairs - concordant
+    unaligned = rest - discordant
+    return f"""{pairs} reads; of these:
+  {pairs} (100.00%) were paired; of these:
+    {rest} (0.00%) aligned concordantly 0 times
+    {concordant} (0.00%) aligned concordantly exactly 1 time
+    0 (0.00%) aligned concordantly >1 times
+    ----
+    {rest} pairs aligned concordantly 0 times; of these:
+      {discordant} (0.00%) aligned discordantly 1 time
+    ----
+    {unaligned} pairs aligned 0 times concordantly or discordantly; of these:
+      {2 * unaligned} mates make up the pairs; of these:
+        {2 * unaligned - lone_mates} (0.00%) aligned 0 times
+        {lone_mates} (0.00%) aligned exactly 1 time
+        0 (0.00%) aligned >1 times
+50.00% overall alignment rate
+"""
+
+
+def test_concordant_share_is_of_the_pairs_that_aligned_at_all():
+    assert strain_map.concordant_share(summary(1000, 900, 20, 40)) == pytest.approx(900 / 940)
+    # SRR1659901's pattern: mates align alone, almost never together.
+    assert strain_map.concordant_share(summary(100000, 170, 100, 72000)) < 0.01
+    # DRR035018's pattern: single-end reads paired at random align "discordantly".
+    assert strain_map.concordant_share(summary(622831, 41, 469972, 100000)) < 0.001
+    # A host sample with almost no strain reads is not judged.
+    assert strain_map.concordant_share(summary(100000, 2, 1, 4)) is None
+    assert strain_map.concordant_share("") is None
+
+
+def spots(names: list[str]) -> bytes:
+    return b"".join(f"@{name} 1 length=10\nACGTACGTAC\n+\nIIIIIIIIII\n".encode() for name in names)
+
+
+PAIRED = spots([f"RUN.{n}/{mate}" for n in range(1, 4) for mate in (1, 2)])
+# fasterq-dump --split-spot on a single-end run: one read per spot, each named /1.
+SINGLE_END = spots([f"DRR035018.{n}/1" for n in range(1, 7)])
+
+
+def test_names_tell_pairs_from_single_end_reads():
+    assert strain_map.interleaved_names(PAIRED)
+    assert not strain_map.interleaved_names(SINGLE_END)
+    assert not strain_map.interleaved_names(b"")
+    # Mates shifted by one record are not pairs.
+    assert not strain_map.interleaved_names(spots(["R.1/1", "R.2/2", "R.3/1", "R.3/2"]))
+
+
+def test_a_pair_mapping_without_concordant_pairs_fails_loudly(tmp_path):
+    log = tmp_path / "log"
+    log.write_text(summary(100000, 170, 100, 72000))
+    with pytest.raises(RuntimeError, match="not proper mates"):
+        strain_map.check_pairing(strain_map.Mapping(paired=True), log)
+    # Single-ended mapping has no pairs to check, and a good pair mapping passes.
+    strain_map.check_pairing(strain_map.Mapping(paired=False), log)
+    log.write_text(summary(100000, 90000, 100, 2000))
+    strain_map.check_pairing(strain_map.Mapping(paired=True), log)
+
+
+def test_the_gate_keeps_bowtie2_s_summary(tmp_path):
+    log = tmp_path / "log"
+    gate = strain_map.map_command(
+        Path("idx"), Path("x.bam"), threads=1, min_mapq=0, paired=True, local=True, summary=log
+    )
+    assert "--no-unal --local -x idx --interleaved -" in gate[2]
+    assert f"2> {log}" in gate[2]
+    assert gate[2].endswith(f"status=$?; cat {log} >&2; exit $status")
+
+
+def bowtie2_printing(text: str) -> str:
+    """A stand-in for bowtie2 that discards the reads and prints ``text`` to stderr."""
+    return f"#!/bin/bash\ncat > /dev/null\ncat >&2 <<'OUT'\n{text}OUT\n"
+
+
+# Over a probe of mispaired reads: end to end, no pair aligns concordantly; with --local,
+# they do.
+MIS_SPLIT_BOWTIE2 = f"""#!/bin/bash
+cat > /dev/null
+case " $* " in
+  *" --local "*) cat >&2 <<'OUT'
+{summary(1000, 700, 50, 100)}OUT
+;;
+  *) cat >&2 <<'OUT'
+{summary(1000, 3, 10, 1500)}OUT
+;;
+esac
+"""
+
+FAKE_DUMP = ["sh", "-c", 'for a; do :; done; cat "$a"', "sh"]
+
+
+@pytest.fixture
+def archive(tmp_path, monkeypatch):
+    bin_dir = tmp_path / "shims"
+    bin_dir.mkdir()
+    script = bin_dir / "bowtie2"
+    script.write_text(MIS_SPLIT_BOWTIE2)
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+    path = tmp_path / "run.sra"
+    path.write_bytes(PAIRED)
+    return path
+
+
+def probe(archive: Path):
+    return strain_map.probe_layout(FAKE_DUMP, archive, Path("idx"), threads=1)
+
+
+def test_probe_maps_single_end_runs_unpaired(archive):
+    archive.write_bytes(SINGLE_END)
+    assert probe(archive) == strain_map.Mapping(paired=False)
+
+
+def test_probe_falls_back_to_local_pairs_for_mis_split_reads(archive):
+    # SRR1659901's 151 + 51 base mates: named as pairs, but concordant only when the first
+    # mate's foreign 50 bases are soft-clipped.
+    assert probe(archive) == strain_map.Mapping(paired=True, local=True)
+
+
+def test_probe_keeps_end_to_end_pairs_that_align(archive):
+    (archive.parent / "shims" / "bowtie2").write_text(bowtie2_printing(summary(1000, 900, 20, 40)))
+    assert probe(archive) == strain_map.Mapping(paired=True)
+
+
+def test_probe_gives_up_on_pairs_that_never_align_concordantly(archive):
+    (archive.parent / "shims" / "bowtie2").write_text(bowtie2_printing(summary(1000, 3, 10, 1500)))
+    assert probe(archive) == strain_map.Mapping(paired=False)
+
+
+RUN_KEY = "sra/DRR035018/DRR035018"
+
+
+@pytest.fixture
+def run_spec(tmp_path, make_provider, monkeypatch):
+    def make(reads: bytes) -> Spec:
+        provider = make_provider({RUN_KEY: reads})
+        path = tmp_path / "manifests" / "isolates.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"dataset": "sra", "accessions": ["DRR035018"]}))
+        spec = Spec.load(path)
+        sync(spec, tmp_path / "data", provider=provider, download=False)
+        monkeypatch.setattr(filter_cli, "open_dataset", lambda spec: open_dataset(spec, provider))
+        monkeypatch.setattr(filter_cli, "DUMP_COMMAND", FAKE_DUMP)
+        return spec
+
+    return make
+
+
+def test_an_sra_run_of_single_end_reads_is_mapped_unpaired(tmp_path, shims, run_spec, capsys):
+    spec = run_spec(SINGLE_END)
+    # Record how bowtie2 is called, and pass the reads on.
+    calls = tmp_path / "calls"
+    (tmp_path / "shims" / "bowtie2").write_text(f'#!/bin/bash\necho "$@" >> {calls}\ncat\n')
+    out = tmp_path / "out" / "DRR035018.bam"
+    strain_map.run(parse(str(spec.path), "--source", RUN_KEY, "--index", "idx", "--out", str(out)))
+    assert calls.read_text().splitlines()[-1] == "-p 4 --no-unal -x idx -U -"
+    assert out.read_bytes() == SINGLE_END
+    assert "(single)" in capsys.readouterr().out
+    assert not list(out.parent.glob(".*"))
+
+
+def test_an_sra_pair_mapping_without_concordant_pairs_leaves_no_bam(tmp_path, shims, run_spec):
+    spec = run_spec(PAIRED)
+    (tmp_path / "shims" / "bowtie2").write_text(bowtie2_printing(summary(100000, 170, 100, 72000)))
+    out = tmp_path / "out" / "DRR035018.bam"
+    argv = [str(spec.path), "--source", RUN_KEY, "--index", "idx", "--out", str(out)]
+    with pytest.raises(SystemExit, match="not proper mates"):
+        strain_map.run(parse(*argv, "--layout", "paired"))
     assert not out.exists()
     assert not list(out.parent.glob(".*"))
