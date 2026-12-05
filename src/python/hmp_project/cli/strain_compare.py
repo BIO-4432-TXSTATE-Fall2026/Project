@@ -13,6 +13,10 @@ table (``*_genomeWide_compare.tsv``, written because ``--stb`` is given) into on
 frac_same_strain, median_compared_frac``. ``merge`` concatenates those rows, sorted by arm
 and depth.
 
+* ``--genome BIN`` restricts ``compare`` to one bin of the ``.stb`` (inStrain compare's own
+  ``--genome``, in 1.12) and the summary to that bin's rows, so a reference index with
+  competitor genomes still reports on the reference alone: ``percent_compared`` is then a
+  share of that genome.
 * ``n_pairs`` is n choose 2 of the profiles. A pair inStrain leaves out of its table, or
   reports with no popANI (nothing compared), is not compared; so is a pair with no compared
   bases.
@@ -92,6 +96,11 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     compare.add_argument("--depth", type=int, required=True)
     compare.add_argument("--profiles", type=Path, nargs="+", required=True, metavar="DIR")
     compare.add_argument("--stb", type=Path, required=True)
+    compare.add_argument(
+        "--genome",
+        help="compare this stb bin only (inStrain compare --genome) and summarise its rows only; "
+        "the index may hold competitor genomes whose reads are not the baseline's",
+    )
     compare.add_argument("--out", type=Path, required=True, help="the one-row summary TSV")
     compare.add_argument(
         "--work-dir", type=Path, help="inStrain compare output dir (default: <out>.compare)"
@@ -136,6 +145,7 @@ def compare_command(
         "-o", str(work_dir), "-s", str(args.stb), "-p", str(args.threads),
         "-c", str(args.min_cov), "-f", str(args.min_freq), "-fdr", str(args.fdr),
         "--skip_plot_generation",
+        *(["--genome", args.genome] if args.genome else []),
     ]  # fmt: skip
 
 
@@ -177,6 +187,8 @@ def run_compare(args: argparse.Namespace) -> None:
     if len(profiled) >= 2:
         run_tool(compare_command(args, work_dir, profiled))
         rows = read_compare_table(find_compare_table(work_dir))
+        if args.genome:
+            rows = genome_rows(rows, args.genome)
     row = summarize(
         rows,
         arm=args.arm,
@@ -220,6 +232,12 @@ def find_compare_table(work_dir: Path) -> Path:
 def read_compare_table(path: Path) -> list[dict[str, str]]:
     with path.open(newline="") as f:
         return list(csv.DictReader(f, delimiter="\t"))
+
+
+def genome_rows(rows: list[dict[str, str]], genome: str) -> list[dict[str, str]]:
+    """The rows of ``genome`` in a genome-wide compare table (its ``genome`` column). A table
+    without that column is the one genome inStrain was asked for, and is kept whole."""
+    return [row for row in rows if row.get("genome", genome) == genome]
 
 
 def number(value: str | None) -> float | None:

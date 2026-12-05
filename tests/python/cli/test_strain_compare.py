@@ -116,6 +116,53 @@ def test_commands():
     assert (args.popani_threshold, args.min_compared_frac) == (0.99999, 0.5)
 
 
+def test_compare_passes_genome_and_summarises_that_genome_only(tmp_path, monkeypatch):
+    profiles = []
+    for name in "ab":
+        profiles.append(tmp_path / f"{name}.IS")
+        profiles[-1].mkdir()
+    work = tmp_path / "work"
+    commands = []
+    other = "other\ta\tb\t1\t10\t0\t0\t0.9\t0.9\t0.01\nother\ta\tc\t1\t10\t0\t0\t0.9\t0.9\t0.01\n"
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        (work / "output").mkdir(parents=True)
+        (work / "output" / "work_genomeWide_compare.tsv").write_text(GENOME_WIDE + other)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    out = tmp_path / "x.tsv"
+    args = parse(
+        "compare", "--arm", "x", "--depth", "1", "--profiles", *map(str, profiles),
+        "--stb", "s", "--out", str(out), "--work-dir", str(work), "--genome", "g",
+    )  # fmt: skip
+    sc.run(args)
+    command = commands[0]
+    assert command[command.index("--genome") + 1] == "g"
+    row = rows_of(out.read_text())[0]
+    assert row["n_pairs_compared"] == "3"
+    assert row["median_compared_frac"] == "0.8"
+
+
+def test_genome_rows_ignores_other_genomes():
+    rows = rows_of(GENOME_WIDE + "other\ta\tb\t1\t10\t0\t0\t0.9\t0.9\t0.01\n")
+    assert len(sc.genome_rows(rows, "g")) == 4
+    assert (
+        sc.summarize(sc.genome_rows(rows, "other"), arm="x", depth=1, n_profiles=2)[
+            "median_compared_frac"
+        ]
+        == "0.01"
+    )
+
+
+def test_compare_without_genome_has_no_genome_flag():
+    args = parse(
+        "compare", "--arm", "a", "--depth", "5", "--profiles", "p1", "p2", "--stb", "s",
+        "--out", "o.tsv",
+    )  # fmt: skip
+    assert "--genome" not in sc.compare_command(args, Path("work"))
+
+
 def test_compare_runs_instrain_and_writes_row(tmp_path, monkeypatch):
     profiles = []
     for name in "abc":

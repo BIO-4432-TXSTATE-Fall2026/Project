@@ -33,6 +33,11 @@ M3B), built with ``--build-index REF.fna``: a bowtie2 index at ``--index`` and t
 contig, the bin being the FASTA's file stem). The pilot's reference is NGAS322,
 ``GCF_001267805.1``, a RefSeq complete genome in ``reference/strains``.
 
+**Competitors.** ``--build-index REF.fna COMPETITOR.fna ...`` adds genomes of other
+streptococci to the same index, each its own bin (named by its file stem), so a read from an
+oral streptococcus maps to its own genome rather than the reference. bowtie2 picks each
+read's best hit across genomes; nothing else about the mapping changes.
+
 ``--min-mapq`` defaults to 0: inStrain applies its own read filters later.
 """
 
@@ -112,8 +117,10 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     parser.add_argument(
         "--build-index",
         type=Path,
+        nargs="+",
         metavar="REF.fna",
-        help="write the bowtie2 index at --index and its .stb instead of mapping",
+        help="write the bowtie2 index at --index and its .stb instead of mapping; the first "
+        "FASTA is the reference, the others competitor genomes, each its own bin",
     )
     parser.add_argument(
         "--resumes",
@@ -371,15 +378,25 @@ def stream_sra(
     return result, chosen[0]
 
 
-def build_index(reference: Path, index: Path, *, threads: int = 4) -> None:
-    """Write the bowtie2 index of ``reference`` at prefix ``index``, and its ``.stb``."""
-    if not reference.is_file():
-        raise SystemExit(f"{reference}: no such file")
+def build_index(references: list[Path], index: Path, *, threads: int = 4) -> None:
+    """Write the bowtie2 index of ``references`` at prefix ``index``, and its ``.stb``.
+
+    The first FASTA is the reference and the rest are competitor genomes that only catch
+    reads that fit them better; every FASTA is its own bin."""
+    for reference in references:
+        if not reference.is_file():
+            raise SystemExit(f"{reference}: no such file")
     index.parent.mkdir(parents=True, exist_ok=True)
-    write_stb(reference, stb_path(index))
+    write_stb(references, stb_path(index))
     try:
         subprocess.run(
-            ["bowtie2-build", "--threads", str(threads), str(reference), str(index)],
+            [
+                "bowtie2-build",
+                "--threads",
+                str(threads),
+                ",".join(map(str, references)),
+                str(index),
+            ],
             check=True,
             stdout=subprocess.DEVNULL,
         )
@@ -394,16 +411,23 @@ def bin_name(reference: Path) -> str:
     return name
 
 
-def write_stb(reference: Path, out: Path) -> None:
-    """``scaffold<TAB>bin`` for every sequence of ``reference``, the bin being its file stem.
-    The scaffold is the header's first word, which is the name bowtie2 gives the BAM."""
-    opener = gzip.open if reference.suffix == ".gz" else open
-    bin_ = bin_name(reference)
+def write_stb(references: list[Path], out: Path) -> None:
+    """``scaffold<TAB>bin`` for every sequence of ``references``, the bin being each file's
+    stem. The scaffold is the header's first word, which is the name bowtie2 gives the BAM."""
     rows = []
-    with opener(reference, "rt") as fasta:
-        for line in fasta:
-            if line.startswith(">"):
-                rows.append(f"{line[1:].split()[0]}\t{bin_}\n")
-    if not rows:
-        raise SystemExit(f"{reference}: no FASTA records")
+    bins = set()
+    for reference in references:
+        bin_ = bin_name(reference)
+        if bin_ in bins:
+            raise SystemExit(f"{reference}: bin {bin_} is named by two FASTAs")
+        bins.add(bin_)
+        opener = gzip.open if reference.suffix == ".gz" else open
+        found = 0
+        with opener(reference, "rt") as fasta:
+            for line in fasta:
+                if line.startswith(">"):
+                    rows.append(f"{line[1:].split()[0]}\t{bin_}\n")
+                    found += 1
+        if not found:
+            raise SystemExit(f"{reference}: no FASTA records")
     out.write_text("".join(rows))

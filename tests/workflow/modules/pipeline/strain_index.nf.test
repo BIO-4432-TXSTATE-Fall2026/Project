@@ -15,7 +15,8 @@ nextflow_process {
                 input[0] = file("${projectDir}/manifests/reference/strains.json")
                 input[1] = file("${projectDir}/manifests/reference/strains.lock.json")
                 input[2] = 'GCF_001267805.1'
-                input[3] = 'pyogenes-ref'
+                input[3] = 'GCF_000010705.1,GCF_000014205.1'
+                input[4] = 'pyogenes-ref'
                 """
             }
         }
@@ -26,6 +27,7 @@ nextflow_process {
             assert names.contains('pyogenes-ref.stb')
             assert names.contains('pyogenes-ref.1.bt2')
             assert names.contains('pyogenes-ref.rev.2.bt2')
+            assert path(process.out.fasta[0]).fileName.toString() == 'pyogenes-ref.fna'
         }
     }
 }

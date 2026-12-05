@@ -88,7 +88,7 @@ def test_mapping_needs_a_source_and_an_output():
 
 def test_stb_lists_every_contig_under_the_file_stem(tmp_path):
     ref = genome(tmp_path / "GCF_1.fna", {"NC_1.1": 300, "NZ_2.1": 150})
-    strain_map.write_stb(ref, tmp_path / "idx.stb")
+    strain_map.write_stb([ref], tmp_path / "idx.stb")
     assert (tmp_path / "idx.stb").read_text() == "NC_1.1\tGCF_1\nNZ_2.1\tGCF_1\n"
 
 
@@ -96,15 +96,50 @@ def test_stb_reads_gzip(tmp_path):
     plain = genome(tmp_path / "plain.fna", {"c1": 100})
     gz = tmp_path / "GCF_9.fna.gz"
     gz.write_bytes(gzip.compress(plain.read_bytes()))
-    strain_map.write_stb(gz, tmp_path / "idx.stb")
+    strain_map.write_stb([gz], tmp_path / "idx.stb")
     assert (tmp_path / "idx.stb").read_text() == "c1\tGCF_9\n"
+
+
+def test_stb_gives_each_genome_its_own_bin(tmp_path):
+    ref = genome(tmp_path / "GCF_1.fna", {"NC_1.1": 300})
+    other = genome(tmp_path / "GCF_2.fna", {"NC_2.1": 200, "NZ_3.1": 100})
+    strain_map.write_stb([ref, other], tmp_path / "idx.stb")
+    assert (tmp_path / "idx.stb").read_text() == ("NC_1.1\tGCF_1\nNC_2.1\tGCF_2\nNZ_3.1\tGCF_2\n")
+
+
+def test_stb_with_one_genome_is_the_single_bin_file(tmp_path):
+    ref = genome(tmp_path / "GCF_1.fna", {"a": 100, "b": 100})
+    strain_map.write_stb([ref], tmp_path / "idx.stb")
+    assert (tmp_path / "idx.stb").read_text() == "a\tGCF_1\nb\tGCF_1\n"
+
+
+def test_stb_rejects_two_fastas_with_one_bin_name(tmp_path):
+    (tmp_path / "x").mkdir()
+    one = genome(tmp_path / "GCF_1.fna", {"a": 100})
+    two = genome(tmp_path / "x/GCF_1.fna", {"b": 100})
+    with pytest.raises(SystemExit, match="two FASTAs"):
+        strain_map.write_stb([one, two], tmp_path / "idx.stb")
+
+
+def test_build_index_passes_every_genome_to_bowtie2_build(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(strain_map.subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+    ref = genome(tmp_path / "ref.fna", {"c1": 200})
+    other = genome(tmp_path / "other.fna", {"d1": 200})
+    strain_map.run(
+        parse("--build-index", str(ref), str(other), "--index", str(tmp_path / "out/idx"))
+    )
+    assert calls == [
+        ["bowtie2-build", "--threads", "4", f"{ref},{other}", str(tmp_path / "out/idx")]
+    ]
+    assert (tmp_path / "out/idx.stb").read_text() == "c1\tref\nd1\tother\n"
 
 
 def test_empty_reference_is_rejected(tmp_path):
     ref = tmp_path / "empty.fna"
     ref.write_text("")
     with pytest.raises(SystemExit, match="no FASTA records"):
-        strain_map.build_index(ref, tmp_path / "idx")
+        strain_map.build_index([ref], tmp_path / "idx")
 
 
 def test_build_index_runs_bowtie2_build(tmp_path, monkeypatch):

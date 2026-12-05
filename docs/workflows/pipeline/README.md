@@ -203,8 +203,10 @@ no claim.
 ### The strain part
 
 `STRAIN_INDEX` syncs `strain_spec` (`reference/strains`) into its task, indexes the genome
-`strain_reference` (*S. pyogenes* NGAS322, `GCF_001267805.1`, not an arm strain) with
-`strain-map --build-index`, and keeps the bowtie2 index, the `.stb` and the FASTA that inStrain reads. Then
+`strain_reference` (*S. pyogenes* NGAS322, `GCF_001267805.1`, not an arm strain) together with
+the `strain_competitors` (one genome of each other *Streptococcus* species, each its own `.stb`
+bin) with `strain-map --build-index`, and keeps the bowtie2 index, the `.stb` and the FASTA of
+all genomes that inStrain reads. `STRAIN_COMPARE` compares the reference's bin only. Then
 `STRAIN_MAP` streams each pool-source run (the shared strains' clone runs, `ISOLATE_MAP`) and each
 host of the ladder design (`HOST_MAP`, found in the HMP lockfiles of `filter_body_sites`) onto it
 as a BAM of mapped reads, under `results/strain/bam/`.
@@ -622,6 +624,7 @@ reads to the caller directly.
 | `ladder_n_boot`        | 2000                 | Bootstrap resamples of the contrasts' AUC and of `EXPLORE`'s; equals `LADDER_N_BOOT` |
 | `strain_spec`          | `reference/strains`  | The spec holding the reference genome |
 | `strain_reference`     | `GCF_001267805.1`    | The reference genome (*S. pyogenes* NGAS322), not an arm strain |
+| `strain_competitors`   | 12 accessions        | Competitor genomes in the index, one per other *Streptococcus* species of `strain_spec` (lowest accession); empty for the reference alone |
 | `strain_index`         | `pyogenes-ref`       | Prefix of the bowtie2 index and the `.stb` |
 | `strain_min_mapq`, `strain_layout` | 0, `auto` | Alignments below this MAPQ are dropped; `auto`, `paired` or `single` |
 | `strain_min_cov`, `strain_min_freq`, `strain_fdr` | 5, 0.05, 1e-6 | `inStrain profile` and `compare` thresholds (inStrain's defaults) |

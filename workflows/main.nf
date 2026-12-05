@@ -518,7 +518,8 @@ workflow STRAIN {
 
     main:
     spec = manifestSpec(params.strain_spec)
-    STRAIN_INDEX(spec, specLock(spec), params.strain_reference, params.strain_index)
+    STRAIN_INDEX(spec, specLock(spec), params.strain_reference, params.strain_competitors,
+                 params.strain_index)
     index = STRAIN_INDEX.out.index
 
     isolates = channel.fromList(isolateRecords())
@@ -560,8 +561,9 @@ workflow STRAIN {
         }
         [match[0][1], match[0][2], profile]
     }.groupTuple(by: [0, 1])
-    STRAIN_COMPARE(by_cell, stb, params.strain_min_cov, params.strain_min_freq, params.strain_fdr,
-                   params.strain_popani_threshold, params.strain_min_compared_frac)
+    STRAIN_COMPARE(by_cell, stb, params.strain_reference, params.strain_min_cov,
+                   params.strain_min_freq, params.strain_fdr, params.strain_popani_threshold,
+                   params.strain_min_compared_frac)
     STRAIN_BASELINE(STRAIN_COMPARE.out.table.collect())
 
     emit:
