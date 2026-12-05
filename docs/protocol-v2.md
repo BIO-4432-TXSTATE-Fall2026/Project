@@ -116,11 +116,19 @@ alleles, and inStrain made no same-strain call. These values are proposed for th
 - **Ladder load:** `ladder_depths = 100000,200000,400000`, `ladder_sigma = 0.3`; 12 hosts, the
   four arms, mix 0.5/0.5 and seed 1 unchanged. Pooling several runs per strain is not adopted:
   the 25 selected *S. pyogenes* loci cap power at any depth, and that limit is recorded.
-- **Ladder criterion:** the detection limit is the lowest depth at which `per_host` is rejected
-  (`p_acat < 0.05` and median `jsd_excess > 0`) while `shared_mix` and `shared_single` are
-  measured and not rejected, counting only depths where at least `ladder_min_measurable = 10`
-  loci are measurable in both `per_host` and `shared_mix`. `no_spike` is reported as the
-  background.
+- **Ladder test:** `p_acat` combines only the informative loci of a cohort, those with more
+  than one allele across its pooled reads (`jsd_obs > 0`), each permutation p capped at
+  `1 - 1/(n_perm + 1)`. A single-allele locus has `p_perm = 1` by construction and carries no
+  information about sharing; left in, its Cauchy term swamped every other locus and made
+  `p_acat = 1` in every arm of the 2026-12-04 rerun.
+- **Ladder criterion:** an arm is rejected at a depth when `p_acat < 0.05` and the median
+  `jsd_excess` over its informative loci exceeds `ladder_min_excess = 0.05`. The detection limit
+  is the lowest depth at which `per_host` is rejected while `shared_mix` and `shared_single` are
+  measured and not rejected, counting only depths where at least `ladder_min_informative = 10`
+  loci are informative in both `per_host` and `shared_mix`. The effect-size floor keeps a
+  significant but negligible difference (in the rerun, `shared_single` at 4e5: p about 0.045,
+  excess about 0.005, likely from each host taking a different sequencing run of the strain)
+  from counting as a detection. `no_spike` is reported as the background.
 - **HMP test:** a pair is summarised by `frac_diff`, the fraction of the loci both samples
   measure whose allele distributions differ (primary), and by the mean `jsd_excess` over them
   (secondary); the per-pair median is dropped. Run on the selected loci, with the polymorphic
