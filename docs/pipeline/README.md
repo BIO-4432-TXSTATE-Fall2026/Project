@@ -10,6 +10,8 @@ they produced.
 | [alleles.md](alleles.md) | `--pipeline filter`, `alleles`, `spike` | `results/{filter,alleles,spike}/`: gated reads, allele tables, the spike-in check |
 | [entropy.md](entropy.md) | `entropy` thresholds | the pre-registered values of the entropy stage |
 | [classify.md](classify.md) | `--pipeline classify` | `results/classify/`: the contaminant classifier, the `decontam` baseline and the transfer test |
+| [ladder.md](ladder.md) | `ladder`, `strain`, `subjects` | `results/ladder/`, `results/strain/`, `results/entropy/subjects.tsv`: the protocol v2 controls |
+| [explore.md](explore.md) | `entropy explore` | `results/entropy/explore-*.tsv`: the exploratory TR comparison (never a claim) |
 
 ## Pilot run
 
@@ -44,6 +46,12 @@ results to read first:
 | Does the gap hold as depth falls? | `h1.tsv`, `analysis == titration`, `other == control` |
 | Method check: does a known simulated clone read as clonal? | `h1.tsv`, `headline` and `mixed_model` against `contaminant` |
 | Does the classifier, trained on simulated clones, call the real clone clonal? | `results/classify/genus-calls.tsv`, the `salter:all` *Salmonella* row |
+| Does the between-sample test reject per-host strains and not shared ones, and at what depth? | `ladder.tsv`, `analysis == arm`: `n_informative`, `p_acat`, `median_informative_excess`; figure `ladder` |
+| Is the ladder informative enough to set a detection limit? | `ladder.tsv`, `n_informative` in `per_host` against `ladder_min_informative` (not met in the wave 4 rerun) |
+| Does the host alone cover the ladder loci? | `ladder.tsv`, `analysis == background` |
+| Do the mixed BAMs read as the right strain relationships in inStrain? | `baseline-ladder.tsv`: `median_popANI`, `frac_same_strain`, `median_compared_frac` |
+| Do samples of one subject share alleles more than samples of different subjects? | `results/entropy/subjects.tsv`, `metric == frac_diff`, `auc` and `q`; figure `subjects` |
+| How do the exploratory features differ between kit and target loci? (confounded; not a claim) | `explore-contrasts.tsv`, `explore-mi.tsv`, `explore-panel.tsv`; figures `explore-panel`, `explore-auc`, `explore-nmi`, `explore-entropy-length`, `explore-entropy-allele`; see [explore.md](explore.md) |
 
 Setup that is done once per clone (Pixi, Apptainer, `.env`, registry access) is in
 [HPC/RUNNING.md](../HPC/RUNNING.md). The process and parameter reference is

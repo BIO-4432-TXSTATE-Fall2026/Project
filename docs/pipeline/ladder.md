@@ -1,8 +1,23 @@
-# The real-read mixing ladder and the protocol v2 controls
+# The real-read mixing ladder, the subjects test and the inStrain baseline
 
-Stub: interface contracts for the protocol v2 work packages. The design and its reasons are in
-[../protocol-v2.md](../protocol-v2.md); this file fixes the names, columns and file shapes that
-the code shares, and is filled in once the ladder has run.
+The protocol v2 controls ([../protocol-v2.md](../protocol-v2.md)). This page records the design
+as run, the wave 4 results, what they do and do not show, and the file contracts the code
+shares. The protocol is not frozen: nothing here is a pass or fail criterion yet.
+
+## Summary
+
+- **The ladder cannot set a detection limit with this species and panel.** Only 25 selected
+  *S. pyogenes* panel loci exist, and no depth gives 10 informative loci in `per_host`.
+- `per_host` is rejected at 2e5 and 4e5 read pairs (`p_acat` 0.005, the floor at 200
+  permutations), but on only 4 and 5 informative loci. `shared_mix` is never rejected.
+  `shared_single` at 4e5 has p 0.045 but an excess of 0.005, below the 0.05 minimum, so it is
+  not rejected.
+- Nothing is measurable at 1e5. The `no_spike` background has 0 measurable loci on the ladder
+  species' loci.
+- The inStrain baseline separates the arms, but the `no_spike` background (2.0% of the
+  reference compared) is above the plan's 1% line. That is an open item.
+- HMP subjects: samples of one subject share alleles in stool and tongue dorsum, as expected.
+  Subgingival plaque has only 2 within-subject pairs and says nothing.
 
 ## Arms
 
@@ -17,6 +32,207 @@ the code shares, and is filled in once the ladder has run.
 
 In the shared arms host *i* (in the sorted order of the chosen hosts) takes run *i* of each
 strain, so run varies in every arm. At most 12 hosts per arm, because each clone has 12 runs.
+
+What each arm tests:
+
+| Arm | Expected | A wrong answer means |
+|---|---|---|
+| `shared_single` | shared | the test misses a single shared strain |
+| `shared_mix` | shared | the test misses a shared multi-strain source |
+| `per_host` | not shared | the test sees sharing where each host has its own strain |
+| `no_spike` | not shared | the host background alone looks shared |
+
+## Loads
+
+Settings of the wave 4 rerun, code at `773c45b`:
+
+| Setting | Value |
+|---|---|
+| `ladder_depths` | 100000, 200000, 400000 read pairs |
+| `ladder_sigma` | 0.3 |
+| Hosts | 12, from `tongue-dorsum-discovery` |
+| Mix | 0.5 / 0.5 (SF370, M3B) |
+| `ladder_seed` | 1 |
+| `strain_min_read_ani` | 0.98 |
+| `ladder_min_informative` | 10 |
+| `ladder_min_excess` | 0.05 |
+| α | 0.05 |
+
+The discovery jobs (leap2 1664909 and 1665229, 2026-12-04; depths 1e3 to 1e5, σ 0.7) left all
+three controls uninformative. The depths and σ above were adopted for the rerun (leap2 jobs
+1665487 and 1665573 for the classify fix, then 1665703 and 1665732 for the inStrain mapping
+fixes). They are not frozen.
+
+- `ladder-design.tsv` has 156 rows: 36 `per_host`, 36 `shared_single`, 72 `shared_mix` (two
+  strains per host and depth) and 12 `no_spike`.
+- The 12 host multipliers run from 0.65 to 1.55 (lognormal, median 1, σ 0.3). A host's
+  multiplier is the same in every arm and depth.
+- Each shared draw comes from one run's pool. The smallest shared pool is DRR035081 (an M3B
+  run), 0.71M pairs. The heaviest row is `shared_single` at 4e5 for host SRS019607: 528,826
+  pairs from the 713,196-pair pool of DRR035025, 74% of the pool.
+- `per_host` uses 12 *S. pyogenes* strains, one run each: NGAS327, NGAS602, NGAS632, NGAS764,
+  NGAS765, NGAS769, NGAS773, NGAS787, NGAS788, NGAS789, SAMEA4020957, SAMEA4021191.
+
+## Informative loci and the combined test
+
+A locus is **informative** when it is measurable and has more than one allele across the
+cohort (`jsd_obs > 0`). A single-allele locus ties every shuffle, so `p_perm = 1` by
+construction. Before the fix these loci went into `p_acat` and made it 1 in every arm. Now
+`p_acat` combines the informative loci only, and `median_informative_excess` is the median
+`jsd_excess` over them.
+
+## Detection rule (not frozen)
+
+An arm is rejected when `p_acat < α` and `median_informative_excess > ladder_min_excess`. A
+depth can set a candidate detection limit only when `per_host` and `shared_mix` each have at
+least `ladder_min_informative` informative loci. The candidate limit is the lowest such depth
+at which `per_host` is rejected while `shared_mix` and `shared_single` are not. The values
+10, 0.05 and 0.05 are the adopted settings, not frozen.
+
+## Results of the wave 4 rerun
+
+Source: `ladder.tsv`, rows `analysis == arm`, `loci == selected`, `binned == false`. The
+`binned == true` and `polymorphic` rows lead to the same decisions.
+
+| Arm | Depth | Measurable | Informative | Median informative excess | `p_acat` | Rejected |
+|---|---|---|---|---|---|---|
+| `per_host` | 1e5 | 1 | 0 | NA | NA | no |
+| `per_host` | 2e5 | 6 | 4 | 0.49 | 0.005 | yes |
+| `per_host` | 4e5 | 10 | 5 | 0.38 | 0.005 | yes |
+| `shared_mix` | 1e5 | 3 | 0 | NA | NA | no |
+| `shared_mix` | 2e5 | 6 | 2 | -0.006 | 0.995 | no |
+| `shared_mix` | 4e5 | 13 | 6 | -0.012 | 0.987 | no |
+| `shared_single` | 1e5 | 4 | 0 | NA | NA | no |
+| `shared_single` | 2e5 | 7 | 1 | -0.010 | 0.995 | no |
+| `shared_single` | 4e5 | 9 | 3 | 0.005 | 0.045 | no (excess below 0.05) |
+
+- 25 loci in every row (`n_loci`).
+- `p_acat` 0.005 is the floor at 200 permutations, so the two `per_host` rejections cannot
+  be stronger than this.
+- The `shared_mix` p of about 0.99 is the expected answer: shared alleles do not differ
+  between hosts.
+- `shared_single` at 4e5 has p 0.045 but an excess of 0.005. Each host takes a different
+  sequencing run of SF370, which likely explains the small residual difference.
+- No depth reaches 10 informative loci in `per_host` (4 at 2e5, 5 at 4e5). **The ladder
+  cannot set a detection limit with this species and panel.**
+
+Contrasts (`per_host` against a shared arm on per-locus `jsd_excess`; `selected`, unbinned;
+AUC with the bootstrap 95% interval over loci):
+
+| Depth | vs `shared_mix` | vs `shared_single` |
+|---|---|---|
+| 1e5 | 0.50 (1 measurable locus) | 0.50 (1 measurable locus) |
+| 2e5 | 0.89 (0.72 to 1.00), p 0.011 | 0.86 (0.67 to 1.00), p 0.009 |
+| 4e5 | 0.83 (0.68 to 0.94), p 0.002 | 0.72 (0.51 to 0.90), p 0.038 |
+
+The contrast against `no_spike` is NA at every depth, because `no_spike` has no measurable
+loci. The intervals are wide because 6 to 10 loci are compared.
+
+Figure `ladder` (`hmp_project figures`; plotted values in `ladder.tsv` beside it):
+
+- Left: median informative excess by depth and arm. `per_host` sits at 0.49 and 0.38; the
+  shared arms sit near 0. The grey line is the 0.05 minimum.
+- Middle: the fraction of loci with `p_perm < 0.05`. `per_host` 0.67 at 2e5 and 0.50 at 4e5;
+  `shared_single` 0.22 at 4e5; `shared_mix` 0.
+- Right: the contrast AUC with its interval.
+- The figure carries the note "no depth meets the candidate criteria (not frozen)".
+
+## `no_spike` background
+
+The host alone has 0 measurable loci on the ladder species' 25 loci, in every `loci` and
+`binned` setting. The hosts' own reads do not cover these loci, so the spiked arms are not
+mixed with a host background there. It also leaves the `no_spike` contrast with nothing to
+compare.
+
+## The 25-locus limit
+
+The panel has 25 selected *S. pyogenes* loci. An arm measures at most 13 of them and has at
+most 6 informative ones, so the combined test has little to work with. More depth helps
+slowly: `per_host` measures 1, 6 and 10 loci at 1e5, 2e5 and 4e5, and only some of them
+carry more than one allele.
+
+Consequence: the detection limit cannot be read from this ladder. It needs a species with
+more panel loci, or pooled runs (see Open items).
+
+## inStrain baseline
+
+`baseline-ladder.tsv`, after the mapping fix. Each arm has 66 host pairs, all compared in
+every row. The same-strain threshold is popANI 0.99999.
+
+| Arm | Depth | Median popANI | Same-strain pairs | Median compared fraction |
+|---|---|---|---|---|
+| `no_spike` | 0 | 0.99991 | 0% | 0.020 |
+| `per_host` | 1e5 | 0.9973 | 0% | 0.058 |
+| `per_host` | 2e5 | 0.9954 | 0% | 0.34 |
+| `per_host` | 4e5 | 0.9945 | 0% | 0.68 |
+| `shared_mix` | 1e5 | 0.99936 | 0% | 0.31 |
+| `shared_mix` | 2e5 | 0.99983 | 0% | 0.67 |
+| `shared_mix` | 4e5 | 0.99996 | 0% | 0.82 |
+| `shared_single` | 1e5 | 0.99996 | 1.5% | 0.29 |
+| `shared_single` | 2e5 | 0.999993 | 64% | 0.64 |
+| `shared_single` | 4e5 | 0.999997 | 85% | 0.79 |
+
+- `per_host` median popANI falls with depth (0.9973 to 0.9945) while the compared fraction
+  rises to 68% at 4e5.
+- `shared_single` reaches 64% and 85% same-strain pairs at 2e5 and 4e5.
+- `shared_mix` stays below the same-strain threshold (popANI 0.99996 at 4e5, 0 same-strain
+  pairs), as expected for a two-strain mix.
+- `no_spike` covers 2.0% of the reference, a background from oral streptococci. The plan's
+  fallback (mapping to several streptococcal genomes) was to be used if `no_spike` stayed
+  above about 1% compared. It is 2.0%. This is an open item for the user, not decided.
+
+### Mapping fixes found in the rerun
+
+- 4 SF370 runs (DRR035018, DRR035025, DRR035030, DRR035050) are single-end.
+- 7 per-host NGAS runs (SRR16598xx) are mis-split by the deposit: 151 and 51 bases, with read
+  1 carrying 50 bases of mate 2.
+- `strain-map` now probes the layout (single, paired or paired-local) and fails loudly on
+  near-zero concordant pairing.
+
+Open caveat for the TR side, not investigated: the mis-split NGAS reads may add artefactual
+alleles to the `per_host` arm, and the single-end SF370 runs give their hosts half the bases
+per fragment in `shared_single`.
+
+## HMP within- against between-subject results
+
+`subjects.tsv`. Primary metric `frac_diff`, secondary `mean_jsd_excess`; `q` is BH within site,
+metric and `loci`. The p floor is 1/1001. `auc` is P(between > within). Rows below are
+`loci == selected`, `metric == frac_diff`.
+
+| Site | Genus | Within / between pairs | AUC | `q` |
+|---|---|---|---|---|
+| stool | all (pooled) | 14 / 806 | 0.96 | NA |
+| stool | *Bacteroides* | 14 / 806 | 0.96 | 0.004 |
+| stool | *Parabacteroides* | 12 / 524 | 0.87 | 0.004 |
+| stool | *Alistipes* | 13 / 646 | 0.74 | 0.004 |
+| tongue dorsum | all (pooled) | 12 / 691 | 0.76 | NA |
+| tongue dorsum | *Prevotella* | 12 / 690 | 0.78 | 0.003 |
+| tongue dorsum | *Streptococcus* | 11 / 664 | 0.76 | 0.003 |
+| tongue dorsum | *Fusobacterium* | 11 / 671 | 0.73 | 0.003 |
+| subgingival plaque | all (pooled) | 2 / 19 | 0.37 | NA |
+
+- Stool and tongue dorsum show shared alleles within a subject: within-subject pairs differ at
+  fewer loci than between-subject pairs, and the genera listed pass at q < 0.05.
+- Subgingival plaque has only 2 within-subject pairs. Its rows are uninformative.
+- Many genera have too few loci or pairs for a call (AUC 0.5, q near 1).
+
+Figure `subjects`: per site and genus, the per-pair `frac_diff` within subject and between
+subjects, with AUC and `q` printed beside each genus.
+
+## Open items for the user
+
+- **Species and panel for a detection limit.** A species with more genomes (so more panel
+  loci), or pooled runs, so that 10 informative loci are reached. Not decided.
+- **inStrain background.** `no_spike` covers 2.0% of the reference, above the 1% line for
+  the fallback of mapping to several streptococcal genomes. Not decided.
+- **NGAS and single-end TR caveat.** Whether the mis-split NGAS reads and the single-end SF370
+  runs bias the TR results. Not investigated.
+- **Freezing.** Depths, σ, `ladder_min_informative`, `ladder_min_excess` and the detection
+  rule are adopted, not frozen.
+
+The exploratory TR comparison has its own page, [explore.md](explore.md).
+
+# Contracts
 
 ## Names
 
@@ -65,14 +281,16 @@ the spiked arms are scored on.
 
 Written by `hmp_project entropy ladder`. Columns:
 
-`analysis, arm, arm_b, depth, loci, binned, n_loci, n_measurable, median_reads,
-median_jsd_excess, frac_p05, p_acat, median_within_median, median_within_excess, auc, auc_lo,
-auc_hi, u, p`
+`analysis, arm, arm_b, depth, loci, binned, n_loci, n_measurable, n_informative,
+median_reads, median_jsd_excess, median_informative_excess, frac_p05, p_acat,
+median_within_median, median_within_excess, auc, auc_lo, auc_hi, u, p`
 
 - `analysis` is `arm`, `contrast` or `background`.
-- `arm` rows: one per arm × depth × `loci` × `binned`. `p_acat` is the ACAT (Cauchy)
-  combination of the measurable loci's `p_perm`; `frac_p05` the fraction of them with
-  `p_perm < 0.05`. `arm_b`, `auc`, `auc_lo`, `auc_hi`, `u`, `p` are empty.
+- `arm` rows: one per arm × depth × `loci` × `binned`. `n_informative` counts the measurable
+  loci with `jsd_obs > 0`. `p_acat` is the ACAT (Cauchy) combination of the informative
+  loci's `p_perm`; `median_informative_excess` is the median `jsd_excess` over them;
+  `frac_p05` is the fraction of the measurable loci with `p_perm < 0.05`. `arm_b`, `auc`,
+  `auc_lo`, `auc_hi`, `u`, `p` are empty.
 - `contrast` rows: `per_host` (`arm`) against each other arm (`arm_b`) at one depth, by locus:
   a one-sided Mann–Whitney of per-locus `jsd_excess` (per_host greater), `auc` = P(per_host >
   other) with a seeded bootstrap interval over loci. `no_spike` (depth 0) is contrasted at
@@ -118,25 +336,11 @@ metric × `loci`; NA where `p_subject_perm` is NA.
 label of the clone left out. `read_profile(path, held_out="none")` returns that fit, so a
 caller that passes nothing gets the fit on every clone.
 
-## Exploratory TR comparison
-
-Exploratory and confounded by depth, genus and source; it never feeds a claim. Written by
-`hmp_project entropy explore`:
-
-- `explore-panel.tsv`: `locus_id, genus, role, class, rep_length, motif_length, purity,
-  rep_over_motif, motif_gc, n_calls`
-- `explore-points.tsv`: `source, class, by_construction, cohort, genus, locus_id, sample,
-  depth, reads, modal_allele, rep_length, motif_length, purity, rep_over_motif, motif_gc,
-  chao_shen_units, within_null, within_excess`, capped per cohort with a seed.
-  `by_construction` is 1 for simulated spike-in rows.
-- `explore-contrasts.tsv`: `source, feature, stratum, n_contaminant, n_genuine, n_genera_c,
-  n_genera_g, auc, auc_lo, auc_hi`. `stratum` is `all` or a tract-length bin; the bootstrap
-  resamples genera, not loci.
-- `explore-mi.tsv`: `source, class, feature_a, feature_b, nmi, n`, plus conditional rows for
-  I(entropy; class | length bin).
-
 ## inStrain baseline
 
 `baseline-ladder.tsv`: `arm, depth, n_pairs, n_pairs_compared, median_popANI,
 frac_same_strain, median_compared_frac`, from inStrain `profile` and `compare` on BAMs mixed to
 the same `pairs` as `ladder-design.tsv`.
+
+The exploratory TR comparison tables (`explore-*.tsv`) are described in
+[explore.md](explore.md).
