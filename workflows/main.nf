@@ -464,7 +464,7 @@ workflow LADDER_SCORE {
     locus
 
     main:
-    LADDER(locus, params.ladder_n_boot, params.entropy_seed)
+    LADDER(locus, params.ladder_n_boot, params.entropy_n_perm, params.entropy_seed)
 
     emit:
     tables = announceDone(LADDER.out.ladder, 'Ladder')

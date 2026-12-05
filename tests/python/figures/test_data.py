@@ -135,13 +135,20 @@ def test_format_prints_negative_zero_unsigned():
 def _ladder(rows: list[dict]) -> pd.DataFrame:
     base = {"analysis": "arm", "arm": "", "arm_b": np.nan, "depth": 0, "loci": "selected",
             "binned": "false", "median_jsd_excess": np.nan, "frac_p05": np.nan,
-            "p_acat": np.nan, "n_measurable": np.nan, "auc": np.nan, "auc_lo": np.nan,
+            "p_acat": np.nan, "n_measurable": np.nan, "n_informative": np.nan,
+            "median_informative_excess": np.nan, "auc": np.nan, "auc_lo": np.nan,
             "auc_hi": np.nan}  # fmt: skip
     return pd.DataFrame([{**base, **row} for row in rows])
 
 
 def _arm(arm: str, depth: int, p: float, m: float, n: int = 10) -> dict:
-    return {"arm": arm, "depth": depth, "p_acat": p, "median_jsd_excess": m, "n_measurable": n}
+    return {
+        "arm": arm,
+        "depth": depth,
+        "p_acat": p,
+        "median_informative_excess": m,
+        "n_informative": n,
+    }
 
 
 def _quiet(depth: int) -> list[dict]:
@@ -173,8 +180,8 @@ def test_candidate_limit_lowest_depth_where_only_per_host_detects():
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05, 10) == 1000
-    assert data.candidate_limit(rows, 0.001, 10) is None
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) == 1000
+    assert data.candidate_limit(rows, 0.001, 10, 0.05) is None
 
 
 def test_candidate_limit_none_when_no_depth_qualifies():
@@ -194,11 +201,11 @@ def test_candidate_limit_none_when_no_depth_qualifies():
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05, 10) is None
-    assert data.candidate_limit(rows.iloc[0:0], 0.05, 10) is None
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) is None
+    assert data.candidate_limit(rows.iloc[0:0], 0.05, 10, 0.05) is None
 
 
-def test_candidate_limit_needs_enough_measurable_loci():
+def test_candidate_limit_needs_enough_informative_loci():
     # per_host is rejected at 100 on 9 loci and at 1000 on 10; shared_mix has 9 at 10000
     rows = data.ladder_rows(
         _ladder(
@@ -213,9 +220,32 @@ def test_candidate_limit_needs_enough_measurable_loci():
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05, 10) == 10000
-    assert data.candidate_limit(rows, 0.05, 9) == 100
-    assert data.candidate_limit(rows.assign(n_measurable=np.nan), 0.05, 10) is None
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) == 10000
+    assert data.candidate_limit(rows, 0.05, 9, 0.05) == 100
+    assert data.candidate_limit(rows.assign(n_informative=np.nan), 0.05, 10, 0.05) is None
+
+
+def test_candidate_limit_needs_excess_above_minimum():
+    # per_host is significant at 100 but its excess is below min_excess; at 1000 the
+    # shared_single is significant with a negligible excess, so it is not rejected
+    rows = data.ladder_rows(
+        _ladder(
+            [
+                _arm("per_host", 100, 0.01, 0.04),
+                *_quiet(100),
+                _arm("per_host", 1000, 0.01, 0.4),
+                _arm("shared_mix", 1000, 0.6, 0.0),
+                _arm("shared_single", 1000, 0.01, 0.005),
+            ]
+        )
+    )
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) == 1000
+    assert data.candidate_limit(rows, 0.05, 10, 0.5) is None
+    # a shared arm with a real excess is rejected
+    rows.loc[
+        (rows["arm"] == "shared_single") & (rows["depth"] == 1000), "median_informative_excess"
+    ] = 0.2
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) is None
 
 
 def test_candidate_limit_needs_shared_single_measured_and_not_rejected():
@@ -233,7 +263,7 @@ def test_candidate_limit_needs_shared_single_measured_and_not_rejected():
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05, 10) is None
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) is None
 
 
 def test_ladder_background():
@@ -340,7 +370,7 @@ def test_candidate_limit_needs_a_measured_shared_mix():
             ]
         )
     )
-    assert data.candidate_limit(rows, 0.05, 10) == 10000
+    assert data.candidate_limit(rows, 0.05, 10, 0.05) == 10000
 
 
 def test_entropy_by_length_keeps_isolate_rows():

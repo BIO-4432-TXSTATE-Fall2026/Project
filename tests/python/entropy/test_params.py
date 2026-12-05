@@ -55,7 +55,8 @@ LADDER = {
     "entropy_subjects_n_perm": params.SUBJECT_N_PERM,
     "ladder_species": params.LADDER_SPECIES,
     "ladder_n_boot": params.LADDER_N_BOOT,
-    "ladder_min_measurable": params.LADDER_MIN_MEASURABLE,
+    "ladder_min_informative": params.LADDER_MIN_INFORMATIVE,
+    "ladder_min_excess": params.LADDER_MIN_EXCESS,
 }
 
 

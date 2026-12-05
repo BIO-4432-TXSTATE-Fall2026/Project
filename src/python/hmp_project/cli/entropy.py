@@ -142,6 +142,12 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     p = sub.add_parser("ladder", help="the real-read mixing ladder table")
     p.add_argument("--locus-entropy", type=Path, required=True, metavar="TSV")
     p.add_argument("--n-boot", type=int, default=params.LADDER_N_BOOT)
+    p.add_argument(
+        "--n-perm",
+        type=int,
+        default=params.N_PERM,
+        help="permutations behind the locus table's p_perm (caps the combined p)",
+    )
     p.add_argument("--seed", type=int, default=params.SEED)
     p.add_argument("--out", type=Path, default=Path("ladder.tsv"))
     p.set_defaults(handler=run_ladder)

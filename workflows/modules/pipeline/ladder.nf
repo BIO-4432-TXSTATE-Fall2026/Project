@@ -9,6 +9,7 @@ process LADDER {
     input:
     path locus_table       // results/entropy/locus-entropy.tsv, with ladder:<arm>@<depth> cohorts
     val n_boot             // bootstrap resamples of the contrasts' AUC
+    val n_perm             // permutations behind the locus table's p_perm
     val seed
 
     output:
@@ -17,11 +18,11 @@ process LADDER {
     script:
     """
     ${params.cli} entropy ladder --locus-entropy ${locus_table} --n-boot ${n_boot} \\
-        --seed ${seed} --out ladder.tsv
+        --n-perm ${n_perm} --seed ${seed} --out ladder.tsv
     """
 
     stub:
     """
-    printf 'analysis\\tarm\\tarm_b\\tdepth\\tloci\\tbinned\\tn_loci\\tn_measurable\\tmedian_reads\\tmedian_jsd_excess\\tfrac_p05\\tp_acat\\tmedian_within_median\\tmedian_within_excess\\tauc\\tauc_lo\\tauc_hi\\tu\\tp\\n' > ladder.tsv
+    printf 'analysis\\tarm\\tarm_b\\tdepth\\tloci\\tbinned\\tn_loci\\tn_measurable\\tn_informative\\tmedian_reads\\tmedian_jsd_excess\\tmedian_informative_excess\\tfrac_p05\\tp_acat\\tmedian_within_median\\tmedian_within_excess\\tauc\\tauc_lo\\tauc_hi\\tu\\tp\\n' > ladder.tsv
     """
 }
