@@ -12,9 +12,17 @@ any command that reads FASTQ on stdin, so this module adds the command and nothi
 A ``bash -c`` with ``pipefail`` runs the three tools, so a failure in any of them fails the
 task. The BAM appears under ``--out`` only if every stage exited cleanly.
 
-**Layout.** An SRA run is unpacked by ``fasterq-dump --split-spot``, which writes the two
-mates of a spot one after the other, so it is mapped as interleaved pairs and only proper
-pairs (``-f 2``) are kept. An HMP sample is a tarball whose members (``.1``, ``.2``,
+**Layout.** An SRA run is unpacked by ``fasterq-dump --split-spot``, which writes the
+reads of a spot one after the other. Whether those are mates is a property of the run, not
+of the source: a single-end run (SF370's ``DRR035018``) yields unrelated reads that
+bowtie2 would pair at random, and a run deposited with the wrong read boundaries
+(the NGAS runs' 151 + 51 bases for a 101 + 101 spot) has a first mate that carries half
+of the other. So under ``--layout auto`` the run's first reads are probed before the real
+mapping: reads whose names are not ``/1`` ``/2`` of one spot are mapped single-ended, and
+named pairs are mapped as interleaved pairs end to end, then in ``--local`` mode, whichever
+first aligns concordantly, else single-ended. Only proper pairs (``-f 2``) are kept from a
+pair mapping, and a pair mapping that ends with almost no concordant pairs fails the task
+instead of leaving a near-empty BAM. An HMP sample is a tarball whose members (``.1``, ``.2``,
 ``.singleton``) arrive one after the other, so the two mates cannot be fed to the mapper
 in step without buffering a member on disk; every mate is mapped single-ended instead and
 only mapped reads (``-F 4``) are kept. ``--layout`` overrides the choice by source.
@@ -32,9 +40,14 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import itertools
+import math
+import re
 import shlex
 import subprocess
+import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from hmp_project.cli import filter as filter_cli
@@ -42,6 +55,29 @@ from hmp_project.manifest import Spec
 
 LAYOUTS = ("auto", "paired", "single")
 FASTA_SUFFIXES = (".gz", ".fna", ".fasta", ".fa")
+
+#: Spots the layout probe reads from the front of a run.
+PROBE_SPOTS = 50_000
+#: A layout is accepted if at least this share of the pairs with an aligned mate align
+#: concordantly. A well-formed run is far above it; the mis-paired runs were near zero.
+PROBE_CONCORDANT = 0.3
+#: A pair mapping whose concordant share ends below this fails the task.
+MIN_CONCORDANT = 0.1
+#: Fewer aligned pairs than this are too few to judge the share.
+MIN_JUDGED = 50
+
+
+@dataclass(frozen=True)
+class Mapping:
+    """How the reads are given to bowtie2: as interleaved pairs or single-ended, end to
+    end or locally (soft-clipping the bases that do not align)."""
+
+    paired: bool
+    local: bool = False
+
+    @property
+    def name(self) -> str:
+        return ("paired" if self.paired else "single") + ("-local" if self.local else "")
 
 
 def add_parser(commands: argparse._SubParsersAction) -> None:
@@ -69,7 +105,8 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
         "--layout",
         choices=LAYOUTS,
         default="auto",
-        help="auto: interleaved pairs for an SRA run, single-ended for an HMP sample",
+        help="auto: an SRA run is probed (pairs end to end, pairs local, else single-ended); "
+        "an HMP sample is single-ended",
     )
     parser.add_argument("--decompressor", choices=("lbzip2", "bzip2"), default="lbzip2")
     parser.add_argument(
@@ -100,13 +137,19 @@ def run(args: argparse.Namespace) -> None:
     except ValueError as error:
         raise SystemExit(f"{spec.name}: {error}") from None
     sample = filter_cli.sample_name(args.source)
-    paired = resolve_layout(args.layout, spec.dataset)
+    mapping = Mapping(paired=resolve_layout(args.layout, spec.dataset))
+    partial = partial_path(args.out)
+    summary = summary_path(args.out)
     gate = map_command(
-        args.index, args.out, threads=args.threads, min_mapq=args.min_mapq, paired=paired
+        args.index,
+        args.out,
+        threads=args.threads,
+        min_mapq=args.min_mapq,
+        paired=mapping.paired,
+        summary=summary,
     )
     provider = filter_cli.open_dataset(spec).provider
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    partial = partial_path(args.out)
     partial_index = Path(f"{partial}.bai")
     # The mapper's stdout is empty -- the BAM goes to its own file -- so the stream's FASTQ
     # writer receives no reads; its output file is a placeholder that is thrown away.
@@ -114,17 +157,22 @@ def run(args: argparse.Namespace) -> None:
         placeholder = Path(scratch) / f"{sample}.fastq.gz"
         try:
             if spec.dataset == "sra":
-                result = stream_sra(args, provider, obj, sample, placeholder, gate)
+                result, mapping = stream_sra(
+                    args, provider, obj, sample, placeholder, gate, mapping
+                )
             else:
                 result = stream_sample(args, provider, obj, placeholder, gate)
+            check_pairing(mapping, summary)
             index_bam(partial, args.threads)
         except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
             partial.unlink(missing_ok=True)
             partial_index.unlink(missing_ok=True)
             raise SystemExit(f"{sample}: {error}") from None
+        finally:
+            summary.unlink(missing_ok=True)
     partial_index.replace(Path(f"{args.out}.bai"))
     partial.replace(args.out)
-    print(f"{sample}: streamed {result.seen} reads, mapped reads in {args.out}")
+    print(f"{sample}: streamed {result.seen} reads ({mapping.name}), mapped reads in {args.out}")
 
 
 def resolve_layout(layout: str, dataset: str) -> bool:
@@ -142,19 +190,122 @@ def partial_path(out: Path) -> Path:
     return out.with_name(f".{out.name}.part")
 
 
-def map_command(index: Path, out: Path, *, threads: int, min_mapq: int, paired: bool) -> list[str]:
+def summary_path(out: Path) -> Path:
+    return out.with_name(f".{out.name}.bowtie2.log")
+
+
+def map_command(
+    index: Path,
+    out: Path,
+    *,
+    threads: int,
+    min_mapq: int,
+    paired: bool,
+    local: bool = False,
+    summary: Path | None = None,
+) -> list[str]:
     """The gate: a ``bash -c`` that reads FASTQ on stdin and writes the sorted BAM of mapped
-    reads to ``out``'s partial file. ``pipefail`` makes any tool's failure the gate's."""
+    reads to ``out``'s partial file. ``pipefail`` makes any tool's failure the gate's.
+    With ``summary``, bowtie2's alignment summary is kept in that file as well as echoed to
+    stderr, for :func:`check_pairing`."""
     partial = str(partial_path(out))
     reads = ["--interleaved", "-"] if paired else ["-U", "-"]
     # -f 2 keeps proper pairs only, which also drops pairs with an unmapped mate; inStrain
     # would discard unpaired alignments of paired reads in any case.
     keep = ["-f", "2", "-F", "4"] if paired else ["-F", "4"]
-    mapper = ["bowtie2", "-p", str(threads), "--no-unal", "-x", str(index), *reads]
+    mapper = ["bowtie2", "-p", str(threads), "--no-unal", *(["--local"] * local)]
+    mapper += ["-x", str(index), *reads]
     view = ["samtools", "view", "-u", "-q", str(min_mapq), *keep, "-"]
     sort = ["samtools", "sort", "-@", str(threads), "-T", partial, "-O", "bam", "-o", partial, "-"]
-    pipeline = " | ".join(shlex.join(part) for part in (mapper, view, sort))
-    return ["bash", "-c", f"set -o pipefail; {pipeline}"]
+    mapper_text = shlex.join(mapper)
+    if summary is not None:
+        mapper_text += f" 2> {shlex.quote(str(summary))}"
+    pipeline = " | ".join([mapper_text, shlex.join(view), shlex.join(sort)])
+    if summary is None:
+        return ["bash", "-c", f"set -o pipefail; {pipeline}"]
+    echo = f"cat {shlex.quote(str(summary))} >&2"
+    return ["bash", "-c", f"set -o pipefail; {pipeline}; status=$?; {echo}; exit $status"]
+
+
+def concordant_share(summary: str) -> float | None:
+    """Of the pairs that bowtie2 aligned at all (concordantly, discordantly, or with one
+    mate), the share that aligned concordantly; ``None`` if too few aligned to say."""
+
+    def count(pattern: str) -> int:
+        match = re.search(pattern, summary)
+        return int(match.group(1)) if match else 0
+
+    concordant = count(r"(\d+) \([\d.]+%\) aligned concordantly exactly 1 time") + count(
+        r"(\d+) \([\d.]+%\) aligned concordantly >1 times"
+    )
+    discordant = count(r"(\d+) \([\d.]+%\) aligned discordantly 1 time")
+    mates = re.search(
+        r"mates make up the pairs; of these:\s+\d+ \([\d.]+%\) aligned 0 times\s+"
+        r"(\d+) \([\d.]+%\) aligned exactly 1 time\s+(\d+) \([\d.]+%\) aligned >1 times",
+        summary,
+    )
+    lone = math.ceil((int(mates.group(1)) + int(mates.group(2))) / 2) if mates else 0
+    aligned = concordant + discordant + lone
+    return concordant / aligned if aligned >= MIN_JUDGED else None
+
+
+def check_pairing(mapping: Mapping, summary: Path) -> None:
+    """Fail a pair mapping that left almost no concordant pairs: its BAM would be nearly
+    empty, which is the reads being mispaired, not the run having no strain."""
+    if not mapping.paired or not summary.is_file():
+        return
+    share = concordant_share(summary.read_text())
+    if share is not None and share < MIN_CONCORDANT:
+        raise RuntimeError(
+            f"only {share:.1%} of the aligned pairs are concordant under {mapping.name} "
+            "mapping, so the reads are not proper mates; rerun with --layout single"
+        )
+
+
+def interleaved_names(fastq: bytes) -> bool:
+    """Whether the records come as ``name/1``, ``name/2`` of one spot, over and over."""
+    headers = fastq.split(b"\n")[0::4]
+    if headers and not headers[-1]:
+        headers.pop()
+    if len(headers) < 2:
+        return False
+    for first, second in zip(headers[0::2], headers[1::2], strict=False):
+        one, two = first.split(None, 1)[0], second.split(None, 1)[0]
+        if not (one.endswith(b"/1") and two.endswith(b"/2") and one[:-2] == two[:-2]):
+            return False
+    return True
+
+
+def probe_layout(dump: list[str], archive: Path, index: Path, *, threads: int) -> Mapping:
+    """Choose how to map the run in ``archive`` from its first ``PROBE_SPOTS`` spots."""
+    unpack = subprocess.Popen(
+        [*dump, str(archive)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    )
+    try:
+        lines = list(itertools.islice(unpack.stdout, 8 * PROBE_SPOTS))
+    finally:
+        unpack.kill()
+        unpack.wait()
+    # A cut last pair must not shift the interleaving.
+    head = b"".join(lines[: len(lines) // 8 * 8])
+    if not interleaved_names(head):
+        return Mapping(paired=False)
+    for mapping in (Mapping(paired=True), Mapping(paired=True, local=True)):
+        share = concordant_share(probe_summary(head, mapping, index, threads))
+        if share is None or share >= PROBE_CONCORDANT:
+            return mapping
+    return Mapping(paired=False)
+
+
+def probe_summary(fastq: bytes, mapping: Mapping, index: Path, threads: int) -> str:
+    command = ["bowtie2", "-p", str(threads), "--no-unal", *(["--local"] * mapping.local)]
+    command += ["-x", str(index), "--interleaved", "-"]
+    done = subprocess.run(
+        command, input=fastq, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=False
+    )
+    if done.returncode != 0:
+        raise RuntimeError(f"bowtie2 probe exited with status {done.returncode}")
+    return done.stderr.decode(errors="replace")
 
 
 def index_bam(bam: Path, threads: int) -> None:
@@ -175,7 +326,14 @@ def stream_sample(args, provider, obj, placeholder: Path, gate: list[str]):
     )
 
 
-def stream_sra(args, provider, obj, sample: str, placeholder: Path, gate: list[str]):
+def stream_sra(
+    args, provider, obj, sample: str, placeholder: Path, gate: list[str], mapping: Mapping
+) -> tuple[filter_cli.FilterResult, Mapping]:
+    """Stream the run through ``gate``. Under ``--layout auto`` the gate is rewritten, in
+    place, once the archive is fetched and its first reads have been probed."""
+    dump = [*filter_cli.DUMP_COMMAND, "--threads", str(args.threads)]
+    chosen = [mapping]
+
     def fetch(path: Path) -> int:
         written = 0
         body = provider.open_stream(obj)
@@ -185,17 +343,30 @@ def stream_sra(args, provider, obj, sample: str, placeholder: Path, gate: list[s
                     written += f.write(chunk)
         finally:
             body.close()
+        if args.layout == "auto" and written == obj.size:
+            chosen[0] = probe_layout(dump, path, args.index, threads=args.threads)
+            print(f"{sample}: reads are mapped {chosen[0].name}", file=sys.stderr)
+            gate[:] = map_command(
+                args.index,
+                args.out,
+                threads=args.threads,
+                min_mapq=args.min_mapq,
+                paired=chosen[0].paired,
+                local=chosen[0].local,
+                summary=summary_path(args.out),
+            )
         return written
 
-    return filter_cli.filter_sra(
+    result = filter_cli.filter_sra(
         fetch,
         placeholder,
         gate=gate,
         workdir=placeholder.parent,
         name=sample,
-        dump=[*filter_cli.DUMP_COMMAND, "--threads", str(args.threads)],
+        dump=dump,
         size=obj.size,
     )
+    return result, chosen[0]
 
 
 def build_index(reference: Path, index: Path, *, threads: int = 4) -> None:
