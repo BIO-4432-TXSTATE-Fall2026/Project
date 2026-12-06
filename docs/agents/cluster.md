@@ -24,3 +24,11 @@ Heavy pipeline steps run on the leap2 SLURM cluster (`leap2.txstate.edu`). For t
   it, and the tasks exit 255 with "no space left on device".
 - Pass `--apptainer_tmpdir /scratch/$USER/apptainer-tmp` to every `slurm,apptainer` run, so
   extraction goes to the shared scratch filesystem instead (see `conf/apptainer.config`).
+
+## Stopping a run
+
+- Stop a head job with `scancel --full --signal=INT <head-jobid>`. Nextflow then kills its
+  own task jobs and exits.
+- Without `--full` (or `--batch`), `scancel --signal` signals only the job's steps, not the
+  batch shell that runs Nextflow, so the run carries on and keeps submitting tasks.
+- Afterwards check `squeue -u $USER` is empty.
