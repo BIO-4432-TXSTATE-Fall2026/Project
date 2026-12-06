@@ -156,32 +156,38 @@ more panel loci, or pooled runs (see Open items).
 
 ## inStrain baseline
 
-`baseline-ladder.tsv`, after the mapping fix. Each arm has 66 host pairs, all compared in
-every row. The same-strain threshold is popANI 0.99999.
+`baseline-ladder.tsv` from leap2 job 1674098 (code `dca86e0`): the mapping fixes and the
+competitive reference, profiled and compared on the *S. pyogenes* bin only. Each arm has 66
+host pairs, all compared in every row. The same-strain threshold is popANI 0.99999.
 
 | Arm | Depth | Median popANI | Same-strain pairs | Median compared fraction |
 |---|---|---|---|---|
-| `no_spike` | 0 | 0.99991 | 0% | 0.020 |
-| `per_host` | 1e5 | 0.9973 | 0% | 0.058 |
-| `per_host` | 2e5 | 0.9954 | 0% | 0.34 |
-| `per_host` | 4e5 | 0.9945 | 0% | 0.68 |
-| `shared_mix` | 1e5 | 0.99936 | 0% | 0.31 |
-| `shared_mix` | 2e5 | 0.99983 | 0% | 0.67 |
-| `shared_mix` | 4e5 | 0.99996 | 0% | 0.82 |
-| `shared_single` | 1e5 | 0.99996 | 1.5% | 0.29 |
-| `shared_single` | 2e5 | 0.999993 | 64% | 0.64 |
-| `shared_single` | 4e5 | 0.999997 | 85% | 0.79 |
+| `no_spike` | 0 | 0.99992 | 0% | 0.013 |
+| `per_host` | 1e5 | 0.9973 | 0% | 0.047 |
+| `per_host` | 2e5 | 0.9957 | 0% | 0.30 |
+| `per_host` | 4e5 | 0.9948 | 0% | 0.64 |
+| `shared_mix` | 1e5 | 0.99939 | 0% | 0.29 |
+| `shared_mix` | 2e5 | 0.99983 | 0% | 0.64 |
+| `shared_mix` | 4e5 | 0.99995 | 0% | 0.80 |
+| `shared_single` | 1e5 | 0.99998 | 1.5% | 0.26 |
+| `shared_single` | 2e5 | 0.999995 | 74% | 0.60 |
+| `shared_single` | 4e5 | 0.999997 | 85% | 0.77 |
 
-- `per_host` median popANI falls with depth (0.9973 to 0.9945) while the compared fraction
-  rises to 68% at 4e5.
-- `shared_single` reaches 64% and 85% same-strain pairs at 2e5 and 4e5.
-- `shared_mix` stays below the same-strain threshold (popANI 0.99996 at 4e5, 0 same-strain
+- `per_host` median popANI falls with depth (0.9973 to 0.9948) while the compared fraction
+  rises to 64% at 4e5: different strains, increasingly visible.
+- `shared_single` reaches 74% and 85% same-strain pairs at 2e5 and 4e5.
+- `shared_mix` stays below the same-strain threshold (popANI 0.99995 at 4e5, 0 same-strain
   pairs), as expected for a two-strain mix.
-- `no_spike` covers 2.0% of the reference, a background from oral streptococci. The plan's
-  fallback (mapping to several streptococcal genomes) applies above about 1% compared, so the
-  reference now carries one genome of each other streptococcal species in `reference/strains`
-  (`strain_competitors`) and inStrain compares the reference bin only. The table above
-  predates that change; the rerun with the competitive reference is pending.
+- `no_spike` covers 1.3% of the reference, down from 2.0% with the single-genome reference
+  (wave 4 rerun, job 1665732, code `773c45b`). The competitors are one genome of each other
+  streptococcal species in `reference/strains` (`strain_competitors`), the plan's fallback for
+  a background above about 1%. The background is still above that line. Not checked: it may
+  come from streptococci with no genome in `reference/strains` (for example
+  *S. parasanguinis*, *S. infantis*, *S. vestibularis*, which are in `hmp-target`), or from
+  regions conserved across the genus.
+- Against the single-genome reference, every arm's compared fraction fell by 2 to 5 points
+  and `shared_single` at 2e5 rose from 64% to 74% same-strain pairs; the arms' order is
+  unchanged.
 
 ### Mapping fixes found in the rerun
 
@@ -240,8 +246,10 @@ subjects, with AUC and `q` printed beside each genus.
 
 - **Species and panel for a detection limit.** A species with more genomes (so more panel
   loci), or pooled runs, so that 10 informative loci are reached. Not decided.
-- **inStrain background.** The competitive reference (the plan's fallback) is in place; its
-  rerun is pending.
+- **inStrain background.** With the competitive reference `no_spike` covers 1.3% of the
+  reference, still above the 1% line. Adding the `hmp-target` streptococci with no genome in
+  `reference/strains` as further competitors is the next step if the line is to be met. Not
+  decided.
 - **Freezing.** Depths, σ, `ladder_min_informative`, `ladder_min_excess` and the detection
   rule are adopted, not frozen.
 
@@ -369,7 +377,7 @@ be kept off the reference. A BAM with no mapped reads on the reference gets an e
 `--genome <strain_reference>` (inStrain 1.12.2's own flag, in `inStrain compare --help`) and
 the summary keeps that bin's rows, so `median_compared_frac` is relative to the *S. pyogenes*
 genome. Arms, hosts, strains, loads and thresholds are unchanged. The index changes, so every
-`ISOLATE_MAP` and `HOST_MAP` task reruns. The rerun with the competitive reference is pending.
+`ISOLATE_MAP` and `HOST_MAP` task reruns.
 
 The exploratory TR comparison tables (`explore-*.tsv`) are described in
 [explore.md](explore.md).
