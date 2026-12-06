@@ -361,7 +361,11 @@ The index holds the *S. pyogenes* reference `strain_reference` (`GCF_001267805.1
 competitor genomes (`strain_competitors`): for each other *Streptococcus* species in
 `reference/strains`, its lowest accession. This is the plan's fallback for a `no_spike`
 background above 1%. Each genome is its own `.stb` bin (bin = accession), bowtie2 sends each
-read to its best hit across genomes, and `profile` covers the whole BAM. `compare` is run with
+read to its best hit across genomes, and `profile` covers only the reference bin's scaffolds
+(`--genome`, passed to inStrain as `--scaffolds_to_profile`): profiling the competitors too
+made a tongue-dorsum host's profiles exceed the 1 h task limit, and their reads only need to
+be kept off the reference. A BAM with no mapped reads on the reference gets an empty profile.
+`compare` is run with
 `--genome <strain_reference>` (inStrain 1.12.2's own flag, in `inStrain compare --help`) and
 the summary keeps that bin's rows, so `median_compared_frac` is relative to the *S. pyogenes*
 genome. Arms, hosts, strains, loads and thresholds are unchanged. The index changes, so every

@@ -84,6 +84,11 @@ def add_parser(commands: argparse._SubParsersAction) -> None:
     profile.add_argument("--min-read-ani", type=float, default=0.95)
     profile.add_argument("--min-mapq", type=int, default=-1)
     profile.add_argument(
+        "--genome",
+        help="profile the scaffolds of this stb bin only (inStrain --scaffolds_to_profile); "
+        "the competitor genomes of a competitive reference only take reads away",
+    )
+    profile.add_argument(
         "--pairing-filter",
         default="all_reads",
         choices=("paired_only", "non_discordant", "all_reads"),
@@ -127,14 +132,25 @@ def run(args: argparse.Namespace) -> None:
     args.handler(args)
 
 
-def profile_command(args: argparse.Namespace) -> list[str]:
+def profile_command(args: argparse.Namespace, scaffolds: Path | None = None) -> list[str]:
     return [
         "inStrain", "profile", str(args.bam), str(args.fasta),
         "-o", str(args.out_dir), "-s", str(args.stb), "-p", str(args.threads),
         "-c", str(args.min_cov), "-f", str(args.min_freq), "-fdr", str(args.fdr),
         "-l", str(args.min_read_ani), "--min_mapq", str(args.min_mapq),
         "--pairing_filter", args.pairing_filter, "--skip_plot_generation",
+        *(["--scaffolds_to_profile", str(scaffolds)] if scaffolds else []),
     ]  # fmt: skip
+
+
+def bin_scaffolds(stb: Path, genome: str) -> list[str]:
+    """The scaffolds of ``stb`` (``scaffold<TAB>bin``) whose bin is ``genome``."""
+    out = []
+    for line in stb.read_text().splitlines():
+        scaffold, _, bin_ = line.partition("\t")
+        if bin_.strip() == genome:
+            out.append(scaffold)
+    return out
 
 
 def compare_command(
@@ -154,19 +170,32 @@ def run_profile(args: argparse.Namespace) -> None:
         if not path.is_file():
             raise SystemExit(f"{path}: no such file")
     args.out_dir.parent.mkdir(parents=True, exist_ok=True)
-    if mapped_reads(args.bam) == 0:
+    scaffolds = bin_scaffolds(args.stb, args.genome) if args.genome else []
+    if args.genome and not scaffolds:
+        raise SystemExit(f"{args.stb}: no scaffold in bin {args.genome}")
+    if mapped_reads(args.bam, scaffolds) == 0:
         args.out_dir.mkdir(parents=True, exist_ok=True)
-        (args.out_dir / EMPTY).write_text(f"{args.bam.name} has no mapped reads\n")
-        print(f"{args.bam}: no mapped reads; wrote an empty profile")
+        where = f" on {args.genome}" if args.genome else ""
+        (args.out_dir / EMPTY).write_text(f"{args.bam.name} has no mapped reads{where}\n")
+        print(f"{args.bam}: no mapped reads{where}; wrote an empty profile")
         return
-    run_tool(profile_command(args))
+    if not scaffolds:
+        run_tool(profile_command(args))
+        return
+    listing = args.out_dir.parent / f".{args.out_dir.name}.scaffolds.txt"
+    listing.write_text("".join(f"{name}\n" for name in scaffolds))
+    try:
+        run_tool(profile_command(args, listing))
+    finally:
+        listing.unlink(missing_ok=True)
 
 
-def mapped_reads(bam: Path) -> int:
-    """The mapped reads in ``bam`` (``samtools view -c -F 4``)."""
+def mapped_reads(bam: Path, regions: list[str] | None = None) -> int:
+    """The mapped reads in ``bam`` (``samtools view -c -F 4``), on ``regions`` (scaffold
+    names, which need the BAM's index) when given."""
     try:
         done = subprocess.run(
-            ["samtools", "view", "-c", "-F", "4", str(bam)],
+            ["samtools", "view", "-c", "-F", "4", str(bam), *(regions or [])],
             check=True,
             capture_output=True,
             text=True,

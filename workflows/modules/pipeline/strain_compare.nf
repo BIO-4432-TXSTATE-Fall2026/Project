@@ -22,6 +22,7 @@ process STRAIN_PROFILE {
     val min_freq
     val fdr
     val min_read_ani
+    val genome                                  // the stb bin profiled (the reference)
 
     output:
     tuple val(sample), path("${sample}.IS"), emit: profile
@@ -30,7 +31,7 @@ process STRAIN_PROFILE {
     """
     ${params.cli} strain-compare profile --bam ${bam} --fasta ${fasta} --stb ${stb} \\
         --out-dir ${sample}.IS --threads ${task.cpus} --min-cov ${min_cov} \\
-        --min-freq ${min_freq} --fdr ${fdr} --min-read-ani ${min_read_ani}
+        --min-freq ${min_freq} --fdr ${fdr} --min-read-ani ${min_read_ani} --genome ${genome}
     """
 
     stub:

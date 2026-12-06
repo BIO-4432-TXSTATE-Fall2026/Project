@@ -257,6 +257,54 @@ def test_profile_of_an_empty_bam_writes_a_marker(tmp_path, monkeypatch):
     assert (out / sc.EMPTY).is_file()
 
 
+def _profile_inputs(tmp_path):
+    for name in ("m.bam", "r.fna"):
+        (tmp_path / name).write_text("")
+    (tmp_path / "r.stb").write_text("NC_1.1\tREF\nNC_2.1\tREF\nNZ_9.1\tOTHER\n")
+    return [
+        "profile", "--bam", str(tmp_path / "m.bam"), "--fasta", str(tmp_path / "r.fna"),
+        "--stb", str(tmp_path / "r.stb"), "--out-dir", str(tmp_path / "m.IS"),
+    ]  # fmt: skip
+
+
+def test_bin_scaffolds_lists_one_bin(tmp_path):
+    _profile_inputs(tmp_path)
+    assert sc.bin_scaffolds(tmp_path / "r.stb", "REF") == ["NC_1.1", "NC_2.1"]
+
+
+def test_profile_with_genome_profiles_that_bin_only(tmp_path, monkeypatch):
+    seen = []
+
+    def fake_run(command, **kwargs):
+        seen.append(command)
+        if command[:2] == ["samtools", "view"]:
+            return subprocess.CompletedProcess(command, 0, stdout="12\n")
+        listing = Path(command[command.index("--scaffolds_to_profile") + 1])
+        assert listing.read_text() == "NC_1.1\nNC_2.1\n"
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    sc.run(parse(*_profile_inputs(tmp_path), "--genome", "REF"))
+    assert seen[0][-2:] == ["NC_1.1", "NC_2.1"]
+    assert seen[1][:2] == ["inStrain", "profile"]
+    assert not list(tmp_path.glob(".m.IS.scaffolds.txt"))
+
+
+def test_reads_only_on_competitors_give_an_empty_profile(tmp_path, monkeypatch):
+    def fake_run(command, **kwargs):
+        assert command[:2] == ["samtools", "view"], f"ran {command}"
+        return subprocess.CompletedProcess(command, 0, stdout="0\n")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    sc.run(parse(*_profile_inputs(tmp_path), "--genome", "REF"))
+    assert (tmp_path / "m.IS" / sc.EMPTY).is_file()
+
+
+def test_profile_with_an_unknown_genome_fails(tmp_path):
+    with pytest.raises(SystemExit, match="no scaffold in bin"):
+        sc.run(parse(*_profile_inputs(tmp_path), "--genome", "MISSING"))
+
+
 def test_compare_leaves_empty_profiles_out(tmp_path, monkeypatch):
     profiles = []
     for name in "abcd":
